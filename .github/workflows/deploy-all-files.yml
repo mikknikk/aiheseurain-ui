@@ -1,6 +1,10 @@
 name: Deploy all repository files
 
 on:
+  push:
+    branches:
+      - main
+
   workflow_dispatch:
 
 permissions:
