@@ -1,0 +1,78 @@
+name: Deploy to server
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy root directories
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install SSH configuration
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy directories
+        env:
+          REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
+          REMOTE_PATH: ${{ secrets.REMOTE_PATH }}
+          REMOTE_PORT: ${{ secrets.REMOTE_PORT }}
+          REMOTE_USER: ${{ secrets.REMOTE_USER }}
+        run: |
+          set -euo pipefail
+
+          SSH_COMMAND="ssh -p $REMOTE_PORT \
+            -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=yes \
+            -o BatchMode=yes"
+
+          echo "Connecting to server..."
+
+          $SSH_COMMAND "$REMOTE_USER@$REMOTE_HOST" \
+            "mkdir -p '$REMOTE_PATH'"
+
+          echo "Deploying root directories..."
+
+          for dir in */; do
+            [ -d "$dir" ] || continue
+
+            dir="${dir%/}"
+
+            echo "Deploying: $dir"
+
+            $SSH_COMMAND "$REMOTE_USER@$REMOTE_HOST" \
+              "mkdir -p '$REMOTE_PATH/$dir'"
+
+            rsync -az \
+              --itemize-changes \
+              -e "$SSH_COMMAND" \
+              "$dir/" \
+              "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/$dir/"
+          done
+
+          echo "Deployment completed successfully."
