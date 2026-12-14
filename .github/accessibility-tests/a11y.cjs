@@ -71,15 +71,17 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
         params.get("topic") === "testi" && params.get("q") === "testihakua";
     });
 
+    await page.goBack();
+    await page.waitForFunction(() => !new URL(location.href).searchParams.has("guid"));
+    assert.equal(new URL(page.url()).searchParams.get("topic"), "testi");
+    assert.equal(new URL(page.url()).searchParams.get("q"), "testihakua");
+    await page.goForward();
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("guid") === "test-guid-1");
+
     await page.getByRole("button", { name: /Saavutettavuuden testijulkaisu/ }).click();
     await page.waitForFunction(() => !new URL(location.href).searchParams.has("guid"));
     assert.equal(new URL(page.url()).searchParams.get("topic"), "testi");
     assert.equal(new URL(page.url()).searchParams.get("q"), "testihakua");
-
-    await page.goBack();
-    await page.waitForFunction(() => new URL(location.href).searchParams.get("topic") === null);
-    await page.goForward();
-    await page.waitForFunction(() => new URL(location.href).searchParams.get("topic") === "testi");
     assert.equal(await page.getByLabel("Hae julkaisuista").inputValue(), "testihakua");
 
     // A GUID without explicit topic context stays on all publications.
