@@ -304,19 +304,13 @@
 
   function updateReportUrl(article, method = "pushState") {
     const url = new URL(window.location.href);
-    const topicContext = url.searchParams.get("topic");
-    const typeContext = url.searchParams.get("type");
 
-    url.searchParams.delete("topic");
-    url.searchParams.delete("type");
-    url.searchParams.delete("guid");
-
-    // Keep only filters that already define the current page.
-    // From "Kaikki julkaisut", a report URL has no inferred topic/type.
+    // Opening/closing a report changes only its GUID. Topic, type and
+    // search parameters are page context and must remain untouched.
     if (article) {
-      if (topicContext) url.searchParams.set("topic", topicContext);
-      if (typeContext) url.searchParams.set("type", typeContext);
       url.searchParams.set("guid", article.guid);
+    } else {
+      url.searchParams.delete("guid");
     }
 
     window.history[method]({}, "", url);
