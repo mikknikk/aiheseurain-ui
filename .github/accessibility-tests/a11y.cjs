@@ -72,7 +72,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(expandedAxe.violations.length, 0,
       "Axe violations (expanded): " + expandedAxe.violations.map(v => v.id + ": " + v.help).join("; "));
 
-    await page.getByLabel("Hae julkaisuista").fill("testihakua");
+    await page.getByLabel("Hae julkaisuista").fill("ei-osumaa-xyz");
     await page.getByText("Hakuehdoilla ei löytynyt julkaisuja.").waitFor();
     await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
