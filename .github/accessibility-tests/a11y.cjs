@@ -90,6 +90,13 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
     assert.equal(new URL(page.url()).searchParams.get("topic"), null);
 
+    // Start the keyboard interaction from a fresh, collapsed all-publications view.
+    // The GUID URL above intentionally opens the article, so reusing that page would
+    // make Enter close it instead of opening it.
+    await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
+    await page.getByRole("button", { name: /Saavutettavuuden testijulkaisu/ }).waitFor();
+
     const initialAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
       .analyze();
@@ -97,8 +104,22 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       "Axe violations (initial): " + initialAxe.violations.map(v => v.id + ": " + v.help).join("; "));
 
     await page.keyboard.press("Tab");
-    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("skip-link")), true,
-      "First Tab should focus the skip link.");
+    const skipLinkFocus = await page.evaluate(() => {
+      const element = document.activeElement;
+      const style = element ? getComputedStyle(element) : null;
+      const rect = element?.getBoundingClientRect();
+      return {
+        isSkipLink: element?.classList.contains("skip-link") || false,
+        outlineStyle: style?.outlineStyle,
+        outlineWidth: style?.outlineWidth,
+        visibleInViewport: !!rect && rect.width > 0 && rect.height > 0 &&
+          rect.top >= 0 && rect.top < innerHeight
+      };
+    });
+    assert.equal(skipLinkFocus.isSkipLink, true, "First Tab should focus the skip link.");
+    assert.equal(skipLinkFocus.outlineStyle, "solid", "Keyboard focus must have a visible outline.");
+    assert.notEqual(skipLinkFocus.outlineWidth, "0px", "Keyboard focus outline must not be suppressed.");
+    assert.equal(skipLinkFocus.visibleInViewport, true, "The focused skip link must be visible in the viewport.");
 
     const articleButton = page.getByRole("button", { name: /Saavutettavuuden testijulkaisu/ });
     await articleButton.focus();
