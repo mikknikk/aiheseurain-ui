@@ -222,7 +222,29 @@
 
       state.articles = results.flat();
       state.articles.sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
+
+      // Open a specific report when the reader is opened from Valvomo.
+      const params = new URLSearchParams(window.location.search);
+      const requestedTopic = params.get("topic");
+      const requestedType = params.get("type");
+      const requestedGuid = params.get("guid");
+      if (requestedTopic && requestedType && requestedGuid) {
+        const requestedArticle = state.articles.find(article =>
+          article.topicId === requestedTopic &&
+          article.taskTypeId === requestedType &&
+          article.id === requestedTopic + "/" + requestedType + "/" + requestedGuid
+        );
+        if (requestedArticle) {
+          state.activeTopic = requestedArticle.topicId;
+          state.expandedId = requestedArticle.id;
+        }
+      }
+
       render();
+      if (state.expandedId) {
+        const expandedCard = el.list.querySelector(".article-card.expanded");
+        if (expandedCard) expandedCard.scrollIntoView({ block: "start" });
+      }
       setStatus(state.errors.length ? "Osittainen lataus" : "Julkaisut ajan tasalla", state.errors.length > 0);
       el.updated.textContent = state.generatedAt
         ? "Syötehakemisto luotu " + formatDate(new Date(state.generatedAt), true)
