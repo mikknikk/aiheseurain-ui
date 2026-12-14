@@ -354,7 +354,7 @@
     summary.className = "article-summary";
     summary.setAttribute("aria-expanded", String(expanded));
     summary.setAttribute("aria-controls", panelId);
-    summary.setAttribute("aria-label", (expanded ? "Sulje julkaisu: " : "Avaa julkaisu: ") + article.title);
+    summary.setAttribute("aria-label", (expanded ? "Sulje julkaisu: " : "Lue julkaisu: ") + article.title);
 
     const meta = document.createElement("span");
     meta.className = "article-meta";
