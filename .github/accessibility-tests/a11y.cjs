@@ -1,0 +1,74 @@
+const { chromium } = require("playwright");
+const AxeBuilder = require("@axe-core/playwright").default;
+const assert = require("node:assert/strict");
+
+const index = {
+  version: 1,
+  feeds: [{ topic_id: "testi", task_type_id: "news-report", path: "testi/news-report.xml" }]
+};
+const rss = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Testisyöte</title>
+    <item>
+      <title>Saavutettavuuden testijulkaisu</title>
+      <guid>test-guid-1</guid>
+      <pubDate>Mon, 14 Dec 2026 10:00:00 +0200</pubDate>
+      <description><![CDATA[<p>Lyhyt kuvaus testihakua varten.</p>]]></description>
+      <content:encoded><![CDATA[
+        <h2>Julkaisun sisältö</h2>
+        <p>Tämä on testisisältöä. <a href="https://example.com/">Esimerkkilinkki</a>.</p>
+        <ul><li>Ensimmäinen kohta</li><li>Toinen kohta</li></ul>
+        <img src="https://example.com/image.png" alt="Esimerkkikuva">
+      ]]></content:encoded>
+    </item>
+  </channel>
+</rss>`;
+
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+
+  await page.route("**/feeds/index.json", route => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify(index)
+  }));
+  await page.route("**/feeds/testi/news-report.xml", route => route.fulfill({
+    status: 200, contentType: "application/rss+xml", body: rss
+  }));
+
+  try {
+    await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
+    await page.getByRole("button", { name: /Avaa julkaisu: Saavutettavuuden testijulkaisu/ }).waitFor();
+
+    const initialAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    assert.equal(initialAxe.violations.length, 0,
+      "Axe violations (initial): " + initialAxe.violations.map(v => v.id + ": " + v.help).join("; "));
+
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("skip-link")), true,
+      "First Tab should focus the skip link.");
+
+    await page.getByRole("button", { name: /Avaa julkaisu: Saavutettavuuden testijulkaisu/ }).click();
+    await page.getByRole("region", { name: "Saavutettavuuden testijulkaisu" }).waitFor();
+
+    const expandedAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    assert.equal(expandedAxe.violations.length, 0,
+      "Axe violations (expanded): " + expandedAxe.violations.map(v => v.id + ": " + v.help).join("; "));
+
+    await page.getByLabel("Hae julkaisuista").fill("testihakua");
+    await page.getByText("Hakuehdoilla ei löytynyt julkaisuja.").waitFor();
+    assert.deepEqual(errors, [], "Browser console errors: " + errors.join("; "));
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
