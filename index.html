@@ -10,59 +10,63 @@
   <script src="app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Siirry sisältöön</a>
+
   <header class="topbar">
-    <a class="brand" href="./" aria-label="Aiheseurain – etusivu">
+    <a class="brand" href="./">
       <span class="brand-mark" aria-hidden="true">A</span>
       <span><strong>Aiheseurain</strong><small>Julkaisujen lukija</small></span>
     </a>
     <div class="topbar-meta">
       <span id="status" class="status" role="status" aria-live="polite">Ladataan julkaisuja…</span>
-      <button id="refresh-button" class="icon-button" type="button" title="Päivitä julkaisut" aria-label="Päivitä julkaisut">↻</button>
+      <button id="refresh-button" class="icon-button" type="button" aria-label="Päivitä julkaisut">
+        <span aria-hidden="true">↻</span>
+      </button>
     </div>
   </header>
 
   <div class="app-layout">
-    <aside class="sidebar" aria-label="Aihevalikko">
+    <aside class="sidebar">
       <div class="sidebar-heading">
         <h2>Aiheet</h2>
-        <span id="topic-count" class="count">0</span>
+        <span id="topic-count" class="count" aria-label="Aiheiden määrä">0</span>
       </div>
-      <nav id="topic-list" class="topic-list">
-        <button class="topic-button active" type="button" data-topic="all">Kaikki julkaisut</button>
+      <nav id="topic-list" class="topic-list" aria-label="Suodata aiheittain">
+        <button class="topic-button active" type="button" data-topic="all" aria-pressed="true">Kaikki julkaisut</button>
       </nav>
-      <div class="sidebar-foot">
+      <p class="sidebar-foot">
         <span class="live-dot" aria-hidden="true"></span>
-        <span>Julkaisut päivittyvät syötteistä</span>
-      </div>
+        Julkaisut päivittyvät syötteistä
+      </p>
     </aside>
 
-    <main class="main-content">
-      <section class="page-heading">
+    <main id="main-content" class="main-content" tabindex="-1">
+      <div class="page-heading">
         <div>
           <p class="eyebrow">HENKILÖKOHTAINEN TIEDONLUKU</p>
           <h1 id="page-title">Kaikki julkaisut</h1>
           <p id="page-description" class="page-description">Aiheseuraimen seuranta-aiheiden uusimmat raportit yhdessä paikassa.</p>
         </div>
-        <label class="search-wrap">
-          <span class="visually-hidden">Hae julkaisuista</span>
-          <span aria-hidden="true">⌕</span>
-          <input id="search-input" type="search" placeholder="Hae julkaisuista…" autocomplete="off">
-        </label>
-      </section>
+        <div class="search-wrap">
+          <label for="search-input">Hae julkaisuista</label>
+          <input id="search-input" type="search" placeholder="Kirjoita hakusana…" autocomplete="off" aria-describedby="result-summary">
+        </div>
+      </div>
 
-      <section class="feed-toolbar" aria-label="Julkaisujen suodatus">
-        <div id="result-summary" class="result-summary">Valmistellaan näkymää…</div>
-        <label class="sort-control">Järjestys
+      <div class="feed-toolbar">
+        <p id="result-summary" class="result-summary" role="status" aria-live="polite" aria-atomic="true">Valmistellaan näkymää…</p>
+        <div class="sort-control">
+          <label for="sort-select">Järjestys</label>
           <select id="sort-select">
             <option value="newest">Uusimmat ensin</option>
             <option value="oldest">Vanhimmat ensin</option>
           </select>
-        </label>
-      </section>
+        </div>
+      </div>
 
-      <div id="error-area" class="error-area" hidden></div>
-      <section id="article-list" class="article-list" aria-live="polite" aria-busy="true">
-        <div class="loading-card"><span class="spinner" aria-hidden="true"></span>Ladataan syötteitä…</div>
+      <div id="error-area" class="error-area" role="alert" aria-live="assertive" hidden></div>
+      <section id="article-list" class="article-list" aria-label="Julkaisut" aria-busy="true">
+        <p class="loading-card"><span class="spinner" aria-hidden="true"></span>Ladataan syötteitä…</p>
       </section>
       <footer class="page-footer">Aiheseurain · <span id="updated-at">Päivitysaika ei tiedossa</span></footer>
     </main>
