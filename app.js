@@ -273,7 +273,10 @@
       ? requestedTopic
       : "all";
     state.search = params.get("q") || "";
+    const requestedSort = params.get("sort");
+    state.sort = requestedSort === "oldest" ? "oldest" : "newest";
     el.search.value = state.search;
+    el.sort.value = state.sort;
 
     const requestedArticle = requestedGuid
       ? state.articles.find(article =>
@@ -291,6 +294,7 @@
     url.searchParams.delete("topic");
     url.searchParams.delete("q");
     url.searchParams.delete("guid");
+    url.searchParams.set("sort", state.sort);
 
     if (state.activeTopic !== "all") {
       url.searchParams.set("topic", state.activeTopic);
@@ -489,7 +493,8 @@
     render();
   });
   el.sort.addEventListener("change", event => {
-    state.sort = event.target.value;
+    state.sort = event.target.value === "oldest" ? "oldest" : "newest";
+    updateFilterUrl("pushState");
     render();
   });
   el.refresh.addEventListener("click", loadAll);
