@@ -8,6 +8,7 @@ Staattinen, selaimessa toimiva käyttöliittymä Aiheseuraimen julkaisujen lukem
 - Syötteet ladataan indeksissä ilmoitetuista poluista.
 - RSS-julkaisut näytetään uusimmasta vanhimpaan.
 - Aiheita voi suodattaa, julkaisuja hakea ja avata lukijan sisällä.
+- Aiheiden näyttönimet määritellään `topics.json`-tiedostossa. Näin erisnimien ja suomenkielisten aiheotsikoiden kirjoitusasu säilyy oikeana; puuttuville nimille käytetään automaattista virkkeenomaista muotoilua.
 - Sisältönä käytetään ensisijaisesti RSS:n `content:encoded`-kenttää ja sen puuttuessa `description`-kenttää.
 - RSS:n HTML-sisältö puhdistetaan ennen näyttämistä.
 - Käyttöliittymä on rakennettu näppäimistöä, ruudunlukijoita, suurennusta, pientä näyttöä ja vähennetyn liikkeen asetusta ajatellen.
