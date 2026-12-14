@@ -27,7 +27,8 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
 
@@ -82,6 +83,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
 
     assert.deepEqual(errors, [], "Browser console errors: " + errors.join("; "));
   } finally {
+    await context.close();
     await browser.close();
   }
 })().catch(error => {
