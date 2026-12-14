@@ -10,7 +10,8 @@
     sort: "newest",
     expandedId: null,
     errors: [],
-    generatedAt: null
+    generatedAt: null,
+    topicLabels: {}
   };
 
   const el = {
@@ -69,7 +70,7 @@
         id: feed.topic_id + "/" + (feed.task_type_id || "rss") + "/" + guid,
         topicId: feed.topic_id,
         taskTypeId: feed.task_type_id || "rss",
-        topicLabel: humanize(feed.topic_id),
+        topicLabel: topicLabel(feed.topic_id),
         title,
         date: parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null,
         preview: plainText(description || content).slice(0, 280),
@@ -170,6 +171,19 @@
     setStatus("Päivitetään…");
 
     try {
+      try {
+        const labels = JSON.parse(await fetchText(new URL("topics.json", window.location.href)));
+        if (labels && typeof labels === "object" && !Array.isArray(labels)) {
+          state.topicLabels = Object.fromEntries(
+            Object.entries(labels).filter(([key, value]) =>
+              typeof key === "string" && typeof value === "string" && value.trim()
+            ).map(([key, value]) => [key, value.trim()])
+          );
+        }
+      } catch {
+        state.topicLabels = {};
+      }
+
       const index = JSON.parse(await fetchText(INDEX_URL));
       if (!index || !Array.isArray(index.feeds)) {
         throw new Error("feeds/index.json ei sisällä feeds-listaa.");
@@ -192,7 +206,7 @@
           if (!parser) throw new Error("Tiedostomuotoa ei tueta: " + extension);
           return parser(await fetchText(url), feed);
         } catch (error) {
-          state.errors.push(humanize(feed.topic_id) + ": " + error.message);
+          state.errors.push(topicLabel(feed.topic_id) + ": " + error.message);
           return [];
         }
       }));
@@ -253,7 +267,7 @@
     el.topics.replaceChildren();
     el.topics.append(makeTopicButton("all", "Kaikki julkaisut", state.articles.length));
     for (const topic of topics) {
-      el.topics.append(makeTopicButton(topic, humanize(topic), counts.get(topic) || 0));
+      el.topics.append(makeTopicButton(topic, topicLabel(topic), counts.get(topic) || 0));
     }
   }
 
@@ -294,7 +308,7 @@
       return state.sort === "newest" ? -diff : diff;
     });
 
-    const selectedTopic = state.activeTopic === "all" ? null : humanize(state.activeTopic);
+    const selectedTopic = state.activeTopic === "all" ? null : topicLabel(state.activeTopic);
     el.title.textContent = selectedTopic || "Kaikki julkaisut";
     el.description.textContent = selectedTopic
       ? "Aiheen uusimmat julkaisut ja raportit."
