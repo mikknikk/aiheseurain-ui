@@ -265,27 +265,35 @@
     const requestedTopic = params.get("topic");
     const requestedType = params.get("type");
     const requestedGuid = params.get("guid");
-    const requestedArticle = requestedTopic && requestedType && requestedGuid
+
+    // A report identifier alone must not change the current page into an
+    // article's topic/type page. Filters are context, not part of the identity.
+    state.activeTopic = requestedTopic || "all";
+    const requestedArticle = requestedGuid
       ? state.articles.find(article =>
-          article.topicId === requestedTopic &&
-          article.taskTypeId === requestedType &&
-          article.guid === requestedGuid
+          article.guid === requestedGuid &&
+          (!requestedTopic || article.topicId === requestedTopic) &&
+          (!requestedType || article.taskTypeId === requestedType)
         )
       : null;
 
     state.expandedId = requestedArticle ? requestedArticle.id : null;
-    if (requestedArticle) state.activeTopic = requestedArticle.topicId;
   }
 
   function updateReportUrl(article, method = "pushState") {
     const url = new URL(window.location.href);
+    const topicContext = url.searchParams.get("topic");
+    const typeContext = url.searchParams.get("type");
+
     url.searchParams.delete("topic");
     url.searchParams.delete("type");
     url.searchParams.delete("guid");
 
+    // Keep only filters that were already defining the current page.
+    // From "Kaikki julkaisut", the shareable URL contains only the GUID.
     if (article) {
-      url.searchParams.set("topic", article.topicId);
-      url.searchParams.set("type", article.taskTypeId);
+      if (topicContext) url.searchParams.set("topic", topicContext);
+      if (typeContext) url.searchParams.set("type", typeContext);
       url.searchParams.set("guid", article.guid);
     }
 
