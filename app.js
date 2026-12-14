@@ -87,9 +87,18 @@
   }
 
   function humanize(value) {
-    return String(value || "")
+    const text = String(value || "")
       .replace(/[-_]+/g, " ")
-      .replace(/\b\w/g, char => char.toLocaleUpperCase("fi"));
+      .trim()
+      .toLocaleLowerCase("fi");
+
+    return text
+      ? text.charAt(0).toLocaleUpperCase("fi") + text.slice(1)
+      : "";
+  }
+
+  function topicLabel(topicId) {
+    return state.topicLabels[topicId] || humanize(topicId);
   }
 
   function safeContent(html) {
