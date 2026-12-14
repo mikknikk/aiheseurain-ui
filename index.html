@@ -27,13 +27,16 @@
 
   <div class="app-layout">
     <aside class="sidebar">
-      <div class="sidebar-heading">
-        <h2>Aiheet</h2>
-        <span id="topic-count" class="count" aria-label="Aiheiden määrä">0</span>
-      </div>
-      <nav id="topic-list" class="topic-list" aria-label="Suodata aiheittain">
-        <button class="topic-button active" type="button" data-topic="all" aria-pressed="true">Kaikki julkaisut</button>
-      </nav>
+      <details id="topic-disclosure" class="topic-disclosure">
+        <summary class="sidebar-heading">
+          <h2>Aiheet</h2>
+          <span id="topic-count" class="count" aria-label="Aiheiden määrä">0</span>
+          <span class="topic-disclosure-icon" aria-hidden="true">⌄</span>
+        </summary>
+        <nav id="topic-list" class="topic-list" aria-label="Suodata aiheittain">
+          <button class="topic-button active" type="button" data-topic="all" aria-pressed="true">Kaikki julkaisut</button>
+        </nav>
+      </details>
       <p class="sidebar-foot">
         <span class="live-dot" aria-hidden="true"></span>
         Julkaisut päivittyvät syötteistä
