@@ -49,7 +49,6 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .sidebar-heading::-webkit-details-marker { display: none; }
 .sidebar-heading h2 { margin: 0; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #526158; }
 .topic-disclosure-icon { display: none; }
-.topic-disclosure:not([open]) > .topic-list { display: grid; }
 .count { min-width: 28px; padding: 3px 7px; border-radius: 20px; background: #edf1ed; color: #425148; text-align: center; font-size: 12px; }
 .topic-list { display: grid; gap: 5px; }
 .topic-button { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #3f4e45; text-align: left; font-size: 14px; line-height: 1.4; }
