@@ -40,14 +40,6 @@
     el.status.classList.toggle("error", isError);
   }
 
-  function textOf(parent, selectors) {
-    for (const selector of selectors) {
-      const node = parent.querySelector(selector);
-      if (node && node.textContent.trim()) return node.textContent.trim();
-    }
-    return "";
-  }
-
   function firstChildText(parent, localName) {
     const node = Array.from(parent.children).find(child =>
       child.localName && child.localName.toLowerCase() === localName.toLowerCase()
@@ -59,28 +51,29 @@
     const doc = new DOMParser().parseFromString(xmlText, "application/xml");
     if (doc.querySelector("parsererror")) throw new Error("RSS-tiedoston XML-rakenne ei ole kelvollinen.");
 
-    const items = Array.from(doc.getElementsByTagName("item"));
-    return items.map((item, index) => {
+    return Array.from(doc.getElementsByTagName("item")).map((item, index) => {
       const title = firstChildText(item, "title") || "Nimetön julkaisu";
       const description = firstChildText(item, "description");
       const encodedNode = Array.from(item.children).find(node =>
-        node.localName === "encoded" && node.namespaceURI === "http://purl.org/rss/1.0/modules/content/"
+        node.localName === "encoded" &&
+        node.namespaceURI === "http://purl.org/rss/1.0/modules/content/"
       ) || Array.from(item.children).find(node => node.nodeName.toLowerCase() === "content:encoded");
       const encoded = encodedNode ? encodedNode.textContent.trim() : "";
       const content = encoded || description || "<p>Tälle julkaisulle ei ole sisältöä.</p>";
       const dateText = firstChildText(item, "pubDate") || firstChildText(item, "date");
-      const date = dateText ? new Date(dateText) : null;
+      const parsedDate = dateText ? new Date(dateText) : null;
       const link = firstChildText(item, "link");
       const guid = firstChildText(item, "guid") || link || title + "-" + index;
+
       return {
-        id: feed.topic_id + "/" + feed.task_type_id + "/" + guid,
+        id: feed.topic_id + "/" + (feed.task_type_id || "rss") + "/" + guid,
         topicId: feed.topic_id,
-        taskTypeId: feed.task_type_id,
+        taskTypeId: feed.task_type_id || "rss",
         topicLabel: humanize(feed.topic_id),
         title,
-        date: date && !Number.isNaN(date.getTime()) ? date : null,
-        dateText,
+        date: parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null,
         preview: plainText(description || content).slice(0, 280),
+        searchableContent: plainText(content),
         content,
         link,
         source: feed.path
@@ -90,13 +83,13 @@
 
   function plainText(html) {
     const doc = new DOMParser().parseFromString(String(html), "text/html");
-    return (doc.body.textContent || "").replace(/\\s+/g, " ").trim();
+    return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
   }
 
   function humanize(value) {
     return String(value || "")
       .replace(/[-_]+/g, " ")
-      .replace(/\\b\\w/g, char => char.toLocaleUpperCase("fi"));
+      .replace(/\b\w/g, char => char.toLocaleUpperCase("fi"));
   }
 
   function safeContent(html) {
@@ -107,11 +100,13 @@
       "IMG", "LI", "OL", "P", "PRE", "S", "SMALL", "SPAN", "STRONG", "SUB",
       "SUP", "TABLE", "TBODY", "TD", "TFOOT", "TH", "THEAD", "TR", "U", "UL"
     ]);
+
     const urlAllowed = value => {
       try {
-        const url = new URL(value, window.location.href);
-        return ["http:", "https:"].includes(url.protocol);
-      } catch { return false; }
+        return ["http:", "https:"].includes(new URL(value, window.location.href).protocol);
+      } catch {
+        return false;
+      }
     };
 
     function clean(node) {
@@ -121,20 +116,22 @@
             if (["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "FORM", "INPUT", "BUTTON"].includes(child.tagName)) {
               child.remove();
             } else {
+              clean(child);
               child.replaceWith(...Array.from(child.childNodes));
             }
             continue;
           }
+
           for (const attr of Array.from(child.attributes)) {
             const name = attr.name.toLowerCase();
             if (child.tagName === "A" && name === "href" && urlAllowed(attr.value)) continue;
             if (child.tagName === "IMG" && name === "src" && urlAllowed(attr.value)) continue;
             if (child.tagName === "IMG" && ["alt", "width", "height"].includes(name)) continue;
-            if (child.tagName === "TD" || child.tagName === "TH") {
-              if (["colspan", "rowspan"].includes(name) && /^\\d{1,2}$/.test(attr.value)) continue;
-            }
+            if ((child.tagName === "TD" || child.tagName === "TH") &&
+                ["colspan", "rowspan"].includes(name) && /^\d{1,2}$/.test(attr.value)) continue;
             child.removeAttribute(attr.name);
           }
+
           if (child.tagName === "A") {
             child.setAttribute("rel", "noopener noreferrer");
             child.setAttribute("target", "_blank");
@@ -166,21 +163,24 @@
     setStatus("Päivitetään…");
 
     try {
-      const indexText = await fetchText(INDEX_URL);
-      const index = JSON.parse(indexText);
-      if (!index || !Array.isArray(index.feeds)) throw new Error("feeds/index.json ei sisällä feeds-listaa.");
+      const index = JSON.parse(await fetchText(INDEX_URL));
+      if (!index || !Array.isArray(index.feeds)) {
+        throw new Error("feeds/index.json ei sisällä feeds-listaa.");
+      }
+
       state.generatedAt = index.generated_at || null;
       state.feeds = index.feeds.filter(feed =>
-        feed && typeof feed.path === "string" && typeof feed.topic_id === "string"
+        feed && typeof feed.path === "string" &&
+        typeof feed.topic_id === "string" && feed.path.endsWith(".xml")
       );
 
       const results = await Promise.all(state.feeds.map(async feed => {
         try {
           const url = new URL(feed.path, INDEX_URL);
           const extension = url.pathname.split(".").pop().toLowerCase();
-          const parser = parserRegistry[extension] || parserRegistry["application/rss+xml"];
-          const content = await fetchText(url);
-          return parser(content, feed);
+          const parser = parserRegistry[extension];
+          if (!parser) throw new Error("Tiedostomuotoa ei tueta: " + extension);
+          return parser(await fetchText(url), feed);
         } catch (error) {
           state.errors.push(humanize(feed.topic_id) + ": " + error.message);
           return [];
@@ -190,11 +190,11 @@
       state.articles = results.flat();
       state.articles.sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
       render();
-      const successful = state.feeds.length - state.errors.length;
       setStatus(state.errors.length ? "Osittainen lataus" : "Julkaisut ajan tasalla", state.errors.length > 0);
       el.updated.textContent = state.generatedAt
         ? "Syötehakemisto luotu " + formatDate(new Date(state.generatedAt), true)
         : "Syötehakemiston päivitysaika ei tiedossa";
+
       if (!state.feeds.length) setStatus("Ei julkaisuja");
       if (state.errors.length) {
         el.errors.hidden = false;
@@ -205,6 +205,7 @@
       }
     } catch (error) {
       state.articles = [];
+      state.feeds = [];
       render();
       setStatus("Lataus epäonnistui", true);
       el.errors.hidden = false;
@@ -228,18 +229,19 @@
 
   function topicCounts() {
     const counts = new Map();
-    for (const article of state.articles) counts.set(article.topicId, (counts.get(article.topicId) || 0) + 1);
+    for (const article of state.articles) {
+      counts.set(article.topicId, (counts.get(article.topicId) || 0) + 1);
+    }
     return counts;
   }
 
   function renderTopics() {
     const counts = topicCounts();
-    const topics = Array.from(new Set(state.feeds.map(feed => feed.topic_id))).sort((a, b) => a.localeCompare(b, "fi"));
+    const topics = Array.from(new Set(state.feeds.map(feed => feed.topic_id)))
+      .sort((a, b) => a.localeCompare(b, "fi"));
     el.topicCount.textContent = String(topics.length);
     el.topics.replaceChildren();
-
-    const allButton = makeTopicButton("all", "Kaikki julkaisut", state.articles.length);
-    el.topics.append(allButton);
+    el.topics.append(makeTopicButton("all", "Kaikki julkaisut", state.articles.length));
     for (const topic of topics) {
       el.topics.append(makeTopicButton(topic, humanize(topic), counts.get(topic) || 0));
     }
@@ -268,9 +270,9 @@
     const query = state.search.toLocaleLowerCase("fi").trim();
     let articles = state.articles.filter(article => {
       const topicMatches = state.activeTopic === "all" || article.topicId === state.activeTopic;
-      const textMatches = !query || (article.title + " " + article.preview + " " + article.topicLabel)
-        .toLocaleLowerCase("fi").includes(query);
-      return topicMatches && textMatches;
+      const searchable = (article.title + " " + article.preview + " " +
+        article.topicLabel + " " + article.searchableContent).toLocaleLowerCase("fi");
+      return topicMatches && (!query || searchable.includes(query));
     });
 
     articles.sort((a, b) => {
@@ -352,7 +354,7 @@
     body.className = "article-body";
     body.hidden = !expanded;
     body.innerHTML = safeContent(article.content);
-    if (article.link && /^https?:\\/\\//i.test(article.link)) {
+    if (article.link && /^https?:\/\//i.test(article.link)) {
       const source = document.createElement("a");
       source.className = "article-source";
       source.href = article.link;
