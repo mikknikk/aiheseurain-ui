@@ -299,7 +299,7 @@
     el.description.textContent = selectedTopic
       ? "Aiheen uusimmat julkaisut ja raportit."
       : "Aiheseuraimen seuranta-aiheiden uusimmat raportit yhdessä paikassa.";
-    el.summary.textContent = articles.length + (articles.length === 1 ? " julkaisua" : " julkaisua");
+    el.summary.textContent = articles.length + " julkaisua";
     el.list.replaceChildren();
 
     if (!articles.length) {
@@ -379,7 +379,7 @@
     body.id = panelId;
     body.hidden = !expanded;
     body.setAttribute("role", "region");
-    body.setAttribute("aria-labelledby", headingId);
+    body.setAttribute("aria-label", "Julkaisun sisältö: " + article.title);
     body.innerHTML = safeContent(article.content);
     if (article.link && /^https?:\/\//i.test(article.link)) {
       const source = document.createElement("a");
