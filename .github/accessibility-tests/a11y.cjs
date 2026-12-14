@@ -50,6 +50,8 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.getByRole("button", { name: "Testiaihe oikein", exact: true }).waitFor();
     assert.equal(await page.locator("#article-list .article-topic").first().textContent(), "Testiaihe oikein",
       "The configured topic label should be used in article metadata.");
+    assert.match(await page.locator("#article-list .article-date").first().textContent(), /12\.00/,
+      "The publication date should include the time in Helsinki time.");
 
     const initialAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
