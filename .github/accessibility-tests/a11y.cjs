@@ -53,7 +53,9 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("skip-link")), true,
       "First Tab should focus the skip link.");
 
-    await page.getByRole("button", { name: /Avaa julkaisu: Saavutettavuuden testijulkaisu/ }).click();
+    const articleButton = page.getByRole("button", { name: /Avaa julkaisu: Saavutettavuuden testijulkaisu/ });
+    await articleButton.focus();
+    await page.keyboard.press("Enter");
     await page.getByRole("region", { name: "Saavutettavuuden testijulkaisu" }).waitFor();
 
     const expandedAxe = await new AxeBuilder({ page })
@@ -64,6 +66,20 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
 
     await page.getByLabel("Hae julkaisuista").fill("testihakua");
     await page.getByText("Hakuehdoilla ei löytynyt julkaisuja.").waitFor();
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.getByLabel("Hae julkaisuista").fill("");
+    const mobileOverflow = await page.evaluate(() =>
+      document.documentElement.scrollWidth > document.documentElement.clientWidth
+    );
+    assert.equal(mobileOverflow, false, "The page must not overflow horizontally at 320 CSS pixels.");
+
+    const mobileAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    assert.equal(mobileAxe.violations.length, 0,
+      "Axe violations (mobile): " + mobileAxe.violations.map(v => v.id + ": " + v.help).join("; "));
+
     assert.deepEqual(errors, [], "Browser console errors: " + errors.join("; "));
   } finally {
     await browser.close();
