@@ -75,8 +75,7 @@
         preview: plainText(description || content).slice(0, 280),
         searchableContent: plainText(content),
         content,
-        link,
-        source: feed.path
+        link
       };
     });
   }
@@ -95,10 +94,11 @@
   function safeContent(html) {
     const parsed = new DOMParser().parseFromString(String(html), "text/html");
     const allowed = new Set([
-      "A", "B", "BLOCKQUOTE", "BR", "CAPTION", "CODE", "DD", "DEL", "DIV", "DL",
-      "DT", "EM", "FIGCAPTION", "FIGURE", "H1", "H2", "H3", "H4", "HR", "I",
-      "IMG", "LI", "OL", "P", "PRE", "S", "SMALL", "SPAN", "STRONG", "SUB",
-      "SUP", "TABLE", "TBODY", "TD", "TFOOT", "TH", "THEAD", "TR", "U", "UL"
+      "A", "B", "BLOCKQUOTE", "BR", "CAPTION", "CODE", "COL", "COLGROUP", "DD",
+      "DEL", "DIV", "DL", "DT", "EM", "FIGCAPTION", "FIGURE", "H1", "H2", "H3",
+      "H4", "HR", "I", "IMG", "LI", "OL", "P", "PRE", "S", "SMALL", "SPAN",
+      "STRONG", "SUB", "SUP", "TABLE", "TBODY", "TD", "TFOOT", "TH", "THEAD",
+      "TR", "U", "UL"
     ]);
 
     const urlAllowed = value => {
@@ -126,15 +126,18 @@
             const name = attr.name.toLowerCase();
             if (child.tagName === "A" && name === "href" && urlAllowed(attr.value)) continue;
             if (child.tagName === "IMG" && name === "src" && urlAllowed(attr.value)) continue;
-            if (child.tagName === "IMG" && ["alt", "width", "height"].includes(name)) continue;
+            if (child.tagName === "IMG" && ["alt", "width", "height", "title"].includes(name)) continue;
             if ((child.tagName === "TD" || child.tagName === "TH") &&
-                ["colspan", "rowspan"].includes(name) && /^\d{1,2}$/.test(attr.value)) continue;
+                ["colspan", "rowspan", "scope"].includes(name) &&
+                (name === "scope" || /^\d{1,2}$/.test(attr.value))) continue;
             child.removeAttribute(attr.name);
           }
 
+          if (child.tagName === "IMG" && !child.hasAttribute("alt")) {
+            child.setAttribute("alt", "");
+          }
           if (child.tagName === "A") {
             child.setAttribute("rel", "noopener noreferrer");
-            child.setAttribute("target", "_blank");
           }
           clean(child);
         } else if (child.nodeType !== Node.TEXT_NODE) {
@@ -156,7 +159,11 @@
   async function loadAll() {
     el.refresh.disabled = true;
     el.list.setAttribute("aria-busy", "true");
-    el.list.innerHTML = '<div class="loading-card"><span class="spinner" aria-hidden="true"></span>Ladataan syötteitä…</div>';
+    el.list.replaceChildren();
+    const loading = document.createElement("p");
+    loading.className = "loading-card";
+    loading.textContent = "Ladataan syötteitä…";
+    el.list.append(loading);
     el.errors.hidden = true;
     el.errors.textContent = "";
     state.errors = [];
@@ -177,6 +184,9 @@
       const results = await Promise.all(state.feeds.map(async feed => {
         try {
           const url = new URL(feed.path, INDEX_URL);
+          if (url.origin !== INDEX_URL.origin || !url.pathname.startsWith(new URL("../feeds/", INDEX_URL).pathname)) {
+            throw new Error("Syötteen polku ei kuulu julkaisualueeseen.");
+          }
           const extension = url.pathname.split(".").pop().toLowerCase();
           const parser = parserRegistry[extension];
           if (!parser) throw new Error("Tiedostomuotoa ei tueta: " + extension);
@@ -198,7 +208,7 @@
       if (!state.feeds.length) setStatus("Ei julkaisuja");
       if (state.errors.length) {
         el.errors.hidden = false;
-        const box = document.createElement("div");
+        const box = document.createElement("p");
         box.className = "error-card";
         box.textContent = "Kaikkia syötteitä ei voitu ladata: " + state.errors.join(" · ");
         el.errors.append(box);
@@ -209,7 +219,7 @@
       render();
       setStatus("Lataus epäonnistui", true);
       el.errors.hidden = false;
-      const box = document.createElement("div");
+      const box = document.createElement("p");
       box.className = "error-card";
       box.textContent = "Julkaisuja ei voitu ladata. Tarkista, että lukijaan ja /feeds/index.json-tiedostoon pääsee selaimella. " + error.message;
       el.errors.append(box);
@@ -252,15 +262,19 @@
     button.type = "button";
     button.className = "topic-button" + (state.activeTopic === id ? " active" : "");
     button.dataset.topic = id;
+    button.setAttribute("aria-pressed", String(state.activeTopic === id));
     button.append(document.createTextNode(label));
     const total = document.createElement("span");
     total.className = "topic-total";
+    total.setAttribute("aria-hidden", "true");
     total.textContent = String(count);
     button.append(total);
     button.addEventListener("click", () => {
       state.activeTopic = id;
       state.expandedId = null;
       render();
+      const selected = el.topics.querySelector('[data-topic="' + CSS.escape(id) + '"]');
+      if (selected) selected.focus({ preventScroll: true });
     });
     return button;
   }
@@ -285,11 +299,11 @@
     el.description.textContent = selectedTopic
       ? "Aiheen uusimmat julkaisut ja raportit."
       : "Aiheseuraimen seuranta-aiheiden uusimmat raportit yhdessä paikassa.";
-    el.summary.textContent = articles.length + (articles.length === 1 ? " julkaisu" : " julkaisua");
+    el.summary.textContent = articles.length + (articles.length === 1 ? " julkaisua" : " julkaisua");
     el.list.replaceChildren();
 
     if (!articles.length) {
-      const empty = document.createElement("div");
+      const empty = document.createElement("p");
       empty.className = "empty-state";
       empty.textContent = state.articles.length
         ? "Hakuehdoilla ei löytynyt julkaisuja."
@@ -298,18 +312,26 @@
       return;
     }
 
-    for (const article of articles) el.list.append(makeArticleCard(article));
+    articles.forEach((article, index) => el.list.append(makeArticleCard(article, index)));
   }
 
-  function makeArticleCard(article) {
+  function makeArticleCard(article, index) {
     const card = document.createElement("article");
     const expanded = state.expandedId === article.id;
+    const headingId = "article-heading-" + index;
+    const panelId = "article-panel-" + index;
     card.className = "article-card" + (expanded ? " expanded" : "");
+
+    const heading = document.createElement("h2");
+    heading.className = "article-heading";
+    heading.id = headingId;
 
     const summary = document.createElement("button");
     summary.type = "button";
     summary.className = "article-summary";
     summary.setAttribute("aria-expanded", String(expanded));
+    summary.setAttribute("aria-controls", panelId);
+    summary.setAttribute("aria-label", (expanded ? "Sulje julkaisu: " : "Avaa julkaisu: ") + article.title);
 
     const meta = document.createElement("span");
     meta.className = "article-meta";
@@ -336,6 +358,7 @@
     toggleText.textContent = expanded ? "Sulje julkaisu" : "Lue julkaisu";
     const chevron = document.createElement("span");
     chevron.className = "chevron";
+    chevron.setAttribute("aria-hidden", "true");
     chevron.textContent = "⌄";
     toggle.append(toggleText, chevron);
 
@@ -343,24 +366,27 @@
     summary.addEventListener("click", () => {
       state.expandedId = expanded ? null : article.id;
       render();
-      if (!expanded) {
-        const opened = document.querySelector(".article-card.expanded");
-        if (opened) opened.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      }
+      const updatedButton = document.querySelector(
+        '[aria-controls="' + panelId + '"]'
+      );
+      if (updatedButton) updatedButton.focus({ preventScroll: true });
     });
-    card.append(summary);
+    heading.append(summary);
+    card.append(heading);
 
     const body = document.createElement("div");
     body.className = "article-body";
+    body.id = panelId;
     body.hidden = !expanded;
+    body.setAttribute("role", "region");
+    body.setAttribute("aria-labelledby", headingId);
     body.innerHTML = safeContent(article.content);
     if (article.link && /^https?:\/\//i.test(article.link)) {
       const source = document.createElement("a");
       source.className = "article-source";
       source.href = article.link;
-      source.target = "_blank";
       source.rel = "noopener noreferrer";
-      source.textContent = "Avaa alkuperäinen lähde ↗";
+      source.textContent = "Avaa alkuperäinen lähde";
       body.append(source);
     }
     card.append(body);
