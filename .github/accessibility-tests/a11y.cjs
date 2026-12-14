@@ -53,6 +53,41 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.match(await page.locator("#article-list .article-date").first().textContent(), /12\.00/,
       "The publication date should include the time in Helsinki time.");
 
+    // Topic and search filters must be reflected in the URL and restored on navigation.
+    await page.getByLabel("Hae julkaisuista").fill("testihakua");
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "testihakua");
+    assert.equal(new URL(page.url()).searchParams.get("topic"), null,
+      "Searching from the all-publications page must not invent a topic filter.");
+
+    await page.getByRole("button", { name: "Testiaihe oikein", exact: true }).click();
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("topic") === "testi");
+    assert.equal(new URL(page.url()).searchParams.get("q"), "testihakua",
+      "Changing topic should preserve the current search term.");
+
+    await page.getByRole("button", { name: /Saavutettavuuden testijulkaisu/ }).click();
+    await page.waitForFunction(() => {
+      const params = new URL(location.href).searchParams;
+      return params.get("guid") === "test-guid-1" &&
+        params.get("topic") === "testi" && params.get("q") === "testihakua";
+    });
+
+    await page.getByRole("button", { name: /Saavutettavuuden testijulkaisu/ }).click();
+    await page.waitForFunction(() => !new URL(location.href).searchParams.has("guid"));
+    assert.equal(new URL(page.url()).searchParams.get("topic"), "testi");
+    assert.equal(new URL(page.url()).searchParams.get("q"), "testihakua");
+
+    await page.goBack();
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("topic") === null);
+    await page.goForward();
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("topic") === "testi");
+    assert.equal(await page.getByLabel("Hae julkaisuista").inputValue(), "testihakua");
+
+    // A GUID without explicit topic context stays on all publications.
+    await page.goto("http://127.0.0.1:4173/?guid=test-guid-1", { waitUntil: "networkidle" });
+    await page.getByRole("region", { name: "Saavutettavuuden testijulkaisu" }).waitFor();
+    await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("topic"), null);
+
     const initialAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
       .analyze();
