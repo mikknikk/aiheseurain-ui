@@ -68,6 +68,7 @@
 
       return {
         id: feed.topic_id + "/" + (feed.task_type_id || "rss") + "/" + guid,
+        guid,
         topicId: feed.topic_id,
         taskTypeId: feed.task_type_id || "rss",
         topicLabel: topicLabel(feed.topic_id),
@@ -223,22 +224,7 @@
       state.articles = results.flat();
       state.articles.sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
 
-      // Open a specific report when the reader is opened from Valvomo.
-      const params = new URLSearchParams(window.location.search);
-      const requestedTopic = params.get("topic");
-      const requestedType = params.get("type");
-      const requestedGuid = params.get("guid");
-      if (requestedTopic && requestedType && requestedGuid) {
-        const requestedArticle = state.articles.find(article =>
-          article.topicId === requestedTopic &&
-          article.taskTypeId === requestedType &&
-          article.id === requestedTopic + "/" + requestedType + "/" + requestedGuid
-        );
-        if (requestedArticle) {
-          state.activeTopic = requestedArticle.topicId;
-          state.expandedId = requestedArticle.id;
-        }
-      }
+      applyLocationToState();
 
       render();
       if (state.expandedId) {
@@ -272,6 +258,38 @@
       el.refresh.disabled = false;
       el.list.setAttribute("aria-busy", "false");
     }
+  }
+
+  function applyLocationToState() {
+    const params = new URLSearchParams(window.location.search);
+    const requestedTopic = params.get("topic");
+    const requestedType = params.get("type");
+    const requestedGuid = params.get("guid");
+    const requestedArticle = requestedTopic && requestedType && requestedGuid
+      ? state.articles.find(article =>
+          article.topicId === requestedTopic &&
+          article.taskTypeId === requestedType &&
+          article.guid === requestedGuid
+        )
+      : null;
+
+    state.expandedId = requestedArticle ? requestedArticle.id : null;
+    if (requestedArticle) state.activeTopic = requestedArticle.topicId;
+  }
+
+  function updateReportUrl(article, method = "pushState") {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("topic");
+    url.searchParams.delete("type");
+    url.searchParams.delete("guid");
+
+    if (article) {
+      url.searchParams.set("topic", article.topicId);
+      url.searchParams.set("type", article.taskTypeId);
+      url.searchParams.set("guid", article.guid);
+    }
+
+    window.history[method]({}, "", url);
   }
 
   function formatDate(date, includeTime = false) {
@@ -318,6 +336,7 @@
     button.addEventListener("click", () => {
       state.activeTopic = id;
       state.expandedId = null;
+      updateReportUrl(null, "replaceState");
       render();
       const selected = el.topics.querySelector('[data-topic="' + CSS.escape(id) + '"]');
       if (selected) selected.focus({ preventScroll: true });
@@ -410,6 +429,7 @@
     summary.append(meta, title, preview, toggle);
     summary.addEventListener("click", () => {
       state.expandedId = expanded ? null : article.id;
+      updateReportUrl(expanded ? null : article, expanded ? "replaceState" : "pushState");
       render();
       const updatedButton = document.querySelector(
         '[aria-controls="' + panelId + '"]'
@@ -447,6 +467,14 @@
     render();
   });
   el.refresh.addEventListener("click", loadAll);
+  window.addEventListener("popstate", () => {
+    applyLocationToState();
+    render();
+    if (state.expandedId) {
+      const expandedCard = el.list.querySelector(".article-card.expanded");
+      if (expandedCard) expandedCard.scrollIntoView({ block: "start" });
+    }
+  });
 
   loadAll();
 })();
