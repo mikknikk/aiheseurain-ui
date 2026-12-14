@@ -265,10 +265,16 @@
     const requestedTopic = params.get("topic");
     const requestedType = params.get("type");
     const requestedGuid = params.get("guid");
+    const availableTopics = new Set(state.feeds.map(feed => feed.topic_id));
 
-    // A report identifier alone must not change the current page into an
-    // article's topic/type page. Filters are context, not part of the identity.
-    state.activeTopic = requestedTopic || "all";
+    // GUID identifies a publication; it must not infer the page's filters.
+    // Only explicit URL context selects a topic page.
+    state.activeTopic = requestedTopic && availableTopics.has(requestedTopic)
+      ? requestedTopic
+      : "all";
+    state.search = params.get("q") || "";
+    el.search.value = state.search;
+
     const requestedArticle = requestedGuid
       ? state.articles.find(article =>
           article.guid === requestedGuid &&
@@ -280,6 +286,22 @@
     state.expandedId = requestedArticle ? requestedArticle.id : null;
   }
 
+  function updateFilterUrl(method = "replaceState") {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("topic");
+    url.searchParams.delete("q");
+    url.searchParams.delete("guid");
+
+    if (state.activeTopic !== "all") {
+      url.searchParams.set("topic", state.activeTopic);
+    }
+    if (state.search.trim()) {
+      url.searchParams.set("q", state.search.trim());
+    }
+
+    window.history[method]({}, "", url);
+  }
+
   function updateReportUrl(article, method = "pushState") {
     const url = new URL(window.location.href);
     const topicContext = url.searchParams.get("topic");
@@ -289,8 +311,8 @@
     url.searchParams.delete("type");
     url.searchParams.delete("guid");
 
-    // Keep only filters that were already defining the current page.
-    // From "Kaikki julkaisut", the shareable URL contains only the GUID.
+    // Keep only filters that already define the current page.
+    // From "Kaikki julkaisut", a report URL has no inferred topic/type.
     if (article) {
       if (topicContext) url.searchParams.set("topic", topicContext);
       if (typeContext) url.searchParams.set("type", typeContext);
@@ -344,7 +366,7 @@
     button.addEventListener("click", () => {
       state.activeTopic = id;
       state.expandedId = null;
-      updateReportUrl(null, "replaceState");
+      updateFilterUrl("pushState");
       render();
       const selected = el.topics.querySelector('[data-topic="' + CSS.escape(id) + '"]');
       if (selected) selected.focus({ preventScroll: true });
@@ -468,6 +490,8 @@
 
   el.search.addEventListener("input", event => {
     state.search = event.target.value;
+    state.expandedId = null;
+    updateFilterUrl("replaceState");
     render();
   });
   el.sort.addEventListener("change", event => {
