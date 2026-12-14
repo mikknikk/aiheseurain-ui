@@ -121,10 +121,35 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.notEqual(skipLinkFocus.outlineWidth, "0px", "Keyboard focus outline must not be suppressed.");
     assert.equal(skipLinkFocus.visibleInViewport, true, "The focused skip link must be visible in the viewport.");
 
-    const articleButton = page.getByRole("button", { name: /Saavutettavuuden testijulkaisu/ });
-    await articleButton.focus();
+    // Reach the report with real sequential Tab navigation (do not call focus()).
+    let reportFocused = false;
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press("Tab");
+      reportFocused = await page.evaluate(() => {
+        const active = document.activeElement;
+        return !!active && active.matches(".article-summary");
+      });
+      if (reportFocused) break;
+    }
+    assert.equal(reportFocused, true, "Sequential Tab navigation must reach the report control.");
+    const reportFocusStyle = await page.evaluate(() => {
+      const style = getComputedStyle(document.activeElement);
+      const rect = document.activeElement.getBoundingClientRect();
+      return {
+        outlineStyle: style.outlineStyle,
+        outlineWidth: style.outlineWidth,
+        outlineOffset: style.outlineOffset,
+        boxShadow: style.boxShadow,
+        visibleInViewport: rect.width > 0 && rect.height > 0 &&
+          rect.top >= 0 && rect.top < innerHeight
+      };
+    });
+    assert.equal(reportFocusStyle.outlineStyle, "solid", "Report keyboard focus must have a visible outline.");
+    assert.equal(reportFocusStyle.outlineWidth, "4px", "Report keyboard focus outline must be prominent.");
+    assert.notEqual(reportFocusStyle.boxShadow, "none", "Report keyboard focus must have a contrasting inner ring.");
+    assert.equal(reportFocusStyle.visibleInViewport, true, "Focused report control must be visible in the viewport.");
     await page.keyboard.press("Enter");
-    await page.getByRole("region", { name: "Saavutettavuuden testijulkaisu" }).waitFor();
+    await page.getByRole("region", { name: "Julkaisun sisältö: Saavutettavuuden testijulkaisu" }).waitFor();
 
     const expandedAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
