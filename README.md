@@ -10,12 +10,17 @@ Staattinen, selaimessa toimiva käyttöliittymä Aiheseuraimen julkaisujen lukem
 - Aiheita voi suodattaa, julkaisuja hakea ja avata lukijan sisällä.
 - Sisältönä käytetään ensisijaisesti RSS:n `content:encoded`-kenttää ja sen puuttuessa `description`-kenttää.
 - RSS:n HTML-sisältö puhdistetaan ennen näyttämistä.
+- Käyttöliittymä on rakennettu näppäimistöä, ruudunlukijoita, suurennusta, pientä näyttöä ja vähennetyn liikkeen asetusta ajatellen.
 
 Sovellus ei tarvitse palvelinpuolen ohjelmaa, tietokantaa, JavaScript-kirjastoja eikä build-vaihetta.
 
+## Saavutettavuuden automaattiset testit
+
+GitHub Actions ajaa Playwright- ja axe-core-testit Chromiumilla. Testit tarkastavat sivun WCAG 2.2 AA -sääntöjen mukaisesti sekä perustoimintoja näppäimistöllä. Testit eivät korvaa manuaalista ruudunlukija- tai käyttäjätestausta.
+
 ## Julkaisu palvelimelle
 
-GitHub Actions -workflow `.github/workflows/deploy.yml` synkronoi lukijan tiedostot palvelimelle jokaisella `main`-haaran päivityksellä.
+GitHub Actions -workflow `.github/workflows/deploy-all-files.yml` synkronoi repositorion tiedostot palvelimelle jokaisella `main`-haaran päivityksellä.
 
 Aseta repositorion Actions-secrets:
 
