@@ -47,7 +47,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
     await page.getByRole("button", { name: /Saavutettavuuden testijulkaisu/ }).waitFor();
-    await page.getByRole("button", { name: /Testiaihe oikein/ }).waitFor();
+    await page.getByRole("button", { name: "Testiaihe oikein", exact: true }).waitFor();
     assert.equal(await page.locator("#article-list .article-topic").first().textContent(), "Testiaihe oikein",
       "The configured topic label should be used in article metadata.");
 
