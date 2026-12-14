@@ -32,6 +32,10 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
 
+  await page.route("**/topics.json", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ testi: "Testiaihe oikein" })
+  }));
   await page.route("**/feeds/index.json", route => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify(index)
   }));
@@ -43,6 +47,9 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
     await page.getByRole("button", { name: /Avaa julkaisu: Saavutettavuuden testijulkaisu/ }).waitFor();
+    await page.getByRole("button", { name: /Testiaihe oikein/ }).waitFor();
+    assert.equal(await page.locator("#article-list .article-topic").first().textContent(), "Testiaihe oikein",
+      "The configured topic label should be used in article metadata.");
 
     const initialAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
