@@ -256,6 +256,7 @@
     if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "Päivämäärä tuntematon";
     return new Intl.DateTimeFormat("fi-FI", {
       dateStyle: "medium",
+      timeZone: "Europe/Helsinki",
       ...(includeTime ? { timeStyle: "short" } : {})
     }).format(date);
   }
@@ -363,7 +364,7 @@
     const date = document.createElement("time");
     date.className = "article-date";
     if (article.date) date.dateTime = article.date.toISOString();
-    date.textContent = article.date ? formatDate(article.date) : "Päivämäärä tuntematon";
+    date.textContent = article.date ? formatDate(article.date, true) : "Päivämäärä tuntematon";
     meta.append(topic, date);
 
     const title = document.createElement("span");
