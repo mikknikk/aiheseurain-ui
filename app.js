@@ -18,6 +18,7 @@
     status: document.querySelector("#status"),
     refresh: document.querySelector("#refresh-button"),
     topics: document.querySelector("#topic-list"),
+    topicDisclosure: document.querySelector("#topic-disclosure"),
     topicCount: document.querySelector("#topic-count"),
     title: document.querySelector("#page-title"),
     description: document.querySelector("#page-description"),
@@ -366,8 +367,13 @@
       state.expandedId = null;
       updateFilterUrl("pushState");
       render();
-      const selected = el.topics.querySelector('[data-topic="' + CSS.escape(id) + '"]');
-      if (selected) selected.focus({ preventScroll: true });
+      if (window.matchMedia("(max-width: 760px)").matches) {
+        el.topicDisclosure.open = false;
+        el.topicDisclosure.querySelector("summary").focus({ preventScroll: true });
+      } else {
+        const selected = el.topics.querySelector('[data-topic="' + CSS.escape(id) + '"]');
+        if (selected) selected.focus({ preventScroll: true });
+      }
     });
     return button;
   }
@@ -484,6 +490,19 @@
     }
     card.append(body);
     return card;
+  }
+
+  const mobileTopicLayout = window.matchMedia("(max-width: 760px)");
+  function syncTopicDisclosure() {
+    // Keep the topic list permanently visible on desktop; use the native
+    // disclosure control on mobile.
+    el.topicDisclosure.open = !mobileTopicLayout.matches;
+  }
+  syncTopicDisclosure();
+  if (mobileTopicLayout.addEventListener) {
+    mobileTopicLayout.addEventListener("change", syncTopicDisclosure);
+  } else {
+    mobileTopicLayout.addListener(syncTopicDisclosure);
   }
 
   el.search.addEventListener("input", event => {
