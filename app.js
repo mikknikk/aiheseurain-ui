@@ -468,7 +468,10 @@
       const updatedButton = document.querySelector(
         '[aria-controls="' + panelId + '"]'
       );
-      if (updatedButton) updatedButton.focus({ preventScroll: true });
+      if (updatedButton) {
+        updatedButton.focus({ preventScroll: true });
+        if (expanded) updatedButton.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
     });
     heading.append(summary);
     card.append(heading);
@@ -506,7 +509,10 @@
         const updatedSummary = el.list.querySelector(
           '[aria-controls="' + panelId + '"]'
         );
-        if (updatedSummary) updatedSummary.focus({ preventScroll: true });
+        if (updatedSummary) {
+          updatedSummary.focus({ preventScroll: true });
+          updatedSummary.scrollIntoView({ block: "start", behavior: "smooth" });
+        }
       });
       body.append(closeButton);
     }
