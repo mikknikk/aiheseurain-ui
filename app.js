@@ -491,8 +491,14 @@
     if (expanded) {
       const closeButton = document.createElement("button");
       closeButton.type = "button";
-      closeButton.className = "article-close";
-      closeButton.textContent = "Sulje julkaisu";
+      closeButton.className = "article-toggle article-close";
+      const closeText = document.createElement("span");
+      closeText.textContent = "Sulje julkaisu";
+      const closeChevron = document.createElement("span");
+      closeChevron.className = "chevron";
+      closeChevron.setAttribute("aria-hidden", "true");
+      closeChevron.textContent = "⌄";
+      closeButton.append(closeText, closeChevron);
       closeButton.addEventListener("click", () => {
         state.expandedId = null;
         updateReportUrl(null, "replaceState");
