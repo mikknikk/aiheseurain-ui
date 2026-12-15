@@ -110,6 +110,20 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 .article-body th { background: #f1f5f1; }
 .article-body iframe, .article-body object, .article-body embed, .article-body form { display: none !important; }
 .article-source { display: inline-block; margin-top: 15px; font-size: 14px; font-weight: 650; }
+.article-close {
+  display: block;
+  min-height: 44px;
+  margin-top: 24px;
+  padding: 9px 16px;
+  border: 1px solid #8eae96;
+  border-radius: 8px;
+  background: var(--green-pale);
+  color: var(--green-dark);
+  font-size: 14px;
+  font-weight: 700;
+}
+.article-close:hover { background: #dcebe0; }
+.article-close:focus-visible { outline-offset: 3px; }
 .loading-card, .empty-state, .error-card { padding: 28px 20px; border: 1px dashed #b8c6ba; border-radius: 12px; background: #fff; color: #46564b; text-align: center; font-size: 14px; line-height: 1.7; }
 .spinner { display: inline-block; width: 14px; height: 14px; margin-right: 9px; border: 2px solid #dce8de; border-top-color: var(--green); border-radius: 50%; vertical-align: -2px; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
