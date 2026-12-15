@@ -75,7 +75,7 @@
         topicLabel: topicLabel(feed.topic_id),
         title,
         date: parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null,
-        preview: plainText(description || content).slice(0, 280),
+        preview: plainText(description || content),
         searchableContent: plainText(content),
         content,
         link
