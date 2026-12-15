@@ -488,6 +488,22 @@
       source.textContent = "Avaa alkuperäinen lähde";
       body.append(source);
     }
+    if (expanded) {
+      const closeButton = document.createElement("button");
+      closeButton.type = "button";
+      closeButton.className = "article-close";
+      closeButton.textContent = "Sulje julkaisu";
+      closeButton.addEventListener("click", () => {
+        state.expandedId = null;
+        updateReportUrl(null, "replaceState");
+        render();
+        const updatedSummary = el.list.querySelector(
+          '[aria-controls="' + panelId + '"]'
+        );
+        if (updatedSummary) updatedSummary.focus({ preventScroll: true });
+      });
+      body.append(closeButton);
+    }
     card.append(body);
     return card;
   }
