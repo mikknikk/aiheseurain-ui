@@ -368,7 +368,7 @@
       month: "numeric",
       year: "numeric",
       timeZone: "Europe/Helsinki",
-      ...(includeTime ? { timeStyle: "short" } : {})
+      ...(includeTime ? { hour: "2-digit", minute: "2-digit" } : {})
     }).format(date);
   }
 
