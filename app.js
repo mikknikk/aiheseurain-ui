@@ -672,9 +672,9 @@
       const updatedButton = updatedCard?.querySelector(".article-summary");
       if (updatedButton) {
         updatedButton.focus({ preventScroll: true });
-        if (expanded) {
-          // Check visibility after rendering: collapsing the previously open
-          // card may have shifted this card substantially.
+        if (!expanded) {
+          // Opening this card may collapse the previously open card and shift
+          // the new card. Check its position only after the new layout exists.
           const top = updatedCard.getBoundingClientRect().top;
           if (top < 0 || top >= window.innerHeight) {
             updatedCard.scrollIntoView({ block: "start", behavior: "smooth" });
