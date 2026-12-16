@@ -66,6 +66,17 @@ button:disabled { cursor: not-allowed; opacity: .65; }
   font-size: 14px;
   line-height: 1.35;
 }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 .topic-button:hover { background: #f0f4f0; color: var(--ink); }
 .topic-button[aria-pressed="true"] { border-color: #b7cdbb; background: var(--green-pale); color: #173f2b; font-weight: 650; }
 .topic-label { flex: 1 1 auto; min-width: 0; }
