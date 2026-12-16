@@ -242,7 +242,7 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   background: rgba(255, 255, 255, .92);
   font-size: 12px;
 }
-.article-summary { padding-right: 210px; }
+.article-summary { padding-right: 22px; padding-top: 58px; }
 @media (max-width: 760px) {
   .mark-unread-button { top: 9px; right: 9px; min-height: 32px; padding: 4px 8px; }
   .article-summary { padding-right: 16px; padding-top: 52px; }
