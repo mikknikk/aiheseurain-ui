@@ -82,10 +82,15 @@
     </main>
 
     <aside class="date-sidebar" aria-label="Päivähakemisto">
-      <h2 class="date-sidebar-heading">Päivät</h2>
-      <nav id="date-list" class="date-list" aria-label="Siirry julkaisupäivään">
-        <p class="date-list-empty">Päivämääriä ei vielä ole.</p>
-      </nav>
+      <details id="date-disclosure" class="date-disclosure">
+        <summary class="date-sidebar-heading">
+          <span>Päivät</span>
+          <span class="date-disclosure-icon" aria-hidden="true">⌄</span>
+        </summary>
+        <nav id="date-list" class="date-list" aria-label="Siirry julkaisupäivään">
+          <p class="date-list-empty">Päivämääriä ei vielä ole.</p>
+        </nav>
+      </details>
     </aside>
   </div>
 </body>
