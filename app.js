@@ -528,7 +528,7 @@
     chevron.textContent = "⌄";
     toggle.append(toggleText, chevron);
 
-    summary.append(meta, title, preview, toggle);
+    summary.append(title, preview, toggle);
     summary.addEventListener("click", () => {
       state.expandedId = expanded ? null : article.id;
       if (!expanded) setRead(article.id, true);
@@ -542,7 +542,7 @@
         if (expanded) updatedButton.scrollIntoView({ block: "start", behavior: "smooth" });
       }
     });
-    heading.append(summary);
+    heading.append(meta, summary);
     card.append(heading);
 
     if (isRead) {
@@ -560,7 +560,7 @@
           el.showAll;
         focusTarget.focus({ preventScroll: true });
       });
-      card.append(unreadButton);
+      meta.append(unreadButton);
     }
 
     const body = document.createElement("div");
