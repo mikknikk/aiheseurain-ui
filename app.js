@@ -33,7 +33,8 @@
     errors: document.querySelector("#error-area"),
     list: document.querySelector("#article-list"),
     updated: document.querySelector("#updated-at"),
-    markAllRead: document.querySelector("#mark-all-read")
+    markAllRead: document.querySelector("#mark-all-read"),
+    dateList: document.querySelector("#date-list")
   };
 
   const parserRegistry = {
@@ -367,6 +368,26 @@
     }).format(date);
   }
 
+  function dayKey(date) {
+    if (!date) return "unknown";
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Helsinki",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).formatToParts(date);
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    return values.year + "-" + values.month + "-" + values.day;
+  }
+
+  function dayLabel(date) {
+    if (!date) return "Päivämäärä tuntematon";
+    return new Intl.DateTimeFormat("fi-FI", {
+      dateStyle: "full",
+      timeZone: "Europe/Helsinki"
+    }).format(date);
+  }
+
   function topicCounts() {
     const counts = new Map();
     for (const article of state.articles) {
@@ -453,6 +474,7 @@
     el.summary.textContent = articles.length + " julkaisua · " + readCount + " luettu · " + (articles.length - readCount) + " lukematonta";
     el.markAllRead.disabled = !articles.some(article => !state.readIds.has(article.id));
     el.list.replaceChildren();
+    el.dateList.replaceChildren();
 
     if (!articles.length) {
       const empty = document.createElement("p");
@@ -469,10 +491,52 @@
           ? "Kaikki hakuehtoja vastaavat julkaisut on jo luettu."
           : "Hakuehdoilla ei löytynyt julkaisuja.";
       el.list.append(empty);
+      const noDates = document.createElement("p");
+      noDates.className = "date-list-empty";
+      noDates.textContent = "Ei päivämääriä";
+      el.dateList.append(noDates);
       return;
     }
 
-    articles.forEach((article, index) => el.list.append(makeArticleCard(article, index)));
+    let previousDay = null;
+    const days = new Set();
+    articles.forEach((article, index) => {
+      const key = dayKey(article.date);
+      if (key !== previousDay) {
+        const separator = document.createElement("h2");
+        separator.className = "day-separator";
+        separator.id = "day-" + key;
+        separator.tabIndex = -1;
+        const dateLabel = dayLabel(article.date);
+        if (article.date) {
+          const time = document.createElement("time");
+          time.dateTime = key;
+          time.textContent = dateLabel;
+          separator.append(time);
+        } else {
+          separator.textContent = dateLabel;
+        }
+        el.list.append(separator);
+        previousDay = key;
+      }
+      el.list.append(makeArticleCard(article, index));
+      if (!days.has(key)) {
+        days.add(key);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "date-nav-button";
+        button.textContent = dayLabel(article.date);
+        button.setAttribute("aria-label", "Siirry päivään " + dayLabel(article.date));
+        button.addEventListener("click", () => {
+          const target = document.getElementById("day-" + key);
+          if (target) {
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ block: "start", behavior: "smooth" });
+          }
+        });
+        el.dateList.append(button);
+      }
+    });
   }
 
   function makeArticleCard(article, index) {
