@@ -693,6 +693,9 @@
     };
     summary.addEventListener("click", toggleArticle);
     metaToggle.addEventListener("click", toggleArticle);
+    meta.addEventListener("click", event => {
+      if (event.target === meta) toggleArticle();
+    });
     heading.append(meta, summary);
     card.append(heading);
 
