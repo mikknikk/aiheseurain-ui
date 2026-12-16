@@ -634,12 +634,12 @@
       if (!expanded) setRead(article.id, true);
       updateReportUrl(expanded ? null : article, expanded ? "replaceState" : "pushState");
       render();
-      const updatedButton = document.querySelector(
-        '[aria-controls="' + panelId + '"]'
-      );
+      const updatedCard = Array.from(el.list.querySelectorAll(".article-card"))
+        .find(item => item.dataset.articleId === article.id);
+      const updatedButton = updatedCard?.querySelector(".article-summary");
       if (updatedButton) {
         updatedButton.focus({ preventScroll: true });
-        if (expanded) updatedButton.scrollIntoView({ block: "start", behavior: "smooth" });
+        if (expanded) updatedCard.scrollIntoView({ block: "start", behavior: "smooth" });
       }
     });
     heading.append(meta, summary);
@@ -695,12 +695,12 @@
         state.expandedId = null;
         updateReportUrl(null, "replaceState");
         render();
-        const updatedSummary = el.list.querySelector(
-          '[aria-controls="' + panelId + '"]'
-        );
+        const updatedCard = Array.from(el.list.querySelectorAll(".article-card"))
+          .find(item => item.dataset.articleId === article.id);
+        const updatedSummary = updatedCard?.querySelector(".article-summary");
         if (updatedSummary) {
           updatedSummary.focus({ preventScroll: true });
-          updatedSummary.scrollIntoView({ block: "start", behavior: "smooth" });
+          updatedCard.scrollIntoView({ block: "start", behavior: "smooth" });
         }
       });
       body.append(closeButton);
