@@ -82,12 +82,12 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .topic-label { flex: 1 1 auto; min-width: 0; }
 .topic-button .topic-unread {
   flex: 0 0 auto;
-  padding: 3px 6px;
-  border: 1px solid #e8efe8;
+  padding: 3px 7px;
+  border: 1px solid #e0a12b;
   border-radius: 6px;
-  background: #e8efe8;
-  color: #705126;
-  font-size: 10px;
+  background: #ffedc2;
+  color: #663c00;
+  font-size: 12px;
   font-weight: 750;
   white-space: nowrap;
 }
@@ -99,9 +99,9 @@ button:disabled { cursor: not-allowed; opacity: .65; }
   white-space: nowrap;
 }
 .topic-button[aria-pressed="true"] .topic-unread {
-  border-color: #e8efe8;
-  background: #e8efe8;
-  color: #705126;
+  border-color: #e0a12b;
+  background: #ffedc2;
+  color: #663c00;
 }
 .topic-button[aria-pressed="true"] .topic-total { color: #526158; }
 .sidebar-foot { margin: auto 0 0; padding: 18px 10px 0; color: #526158; font-size: 12px; line-height: 1.5; }
@@ -215,7 +215,7 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   }
   .topic-list { display: grid; gap: 4px; padding: 8px 0 2px; }
   .topic-button { width: 100%; min-height: 44px; padding: 9px 10px; white-space: normal; }
-  .topic-button .topic-unread { font-size: 10px; }
+  .topic-button .topic-unread { font-size: 12px; }
   .topic-button .topic-total { font-size: 11px; }
   .sidebar-foot { display: none; }
   .main-content { padding: 30px 17px 22px; }
@@ -257,7 +257,8 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 .article-read-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #b17a35; }
 .article-read-status.is-read { color: #526158; font-weight: 500; background: #edf1ed; }
 .article-read-status.is-read::before { background: #72917a; }
-.article-read-status.is-unread { color: #705126; background: #e8efe8; }
+.article-read-status.is-unread { color: #663c00; background: #ffedc2; }
+.article-read-status.is-unread::before { background: #b7791f; }
 .mark-unread-button { display: inline-flex; align-items: center; margin: 0 0 0 6px; }
 @media (max-width: 760px) {
   .feed-toolbar { flex-wrap: wrap; }
