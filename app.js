@@ -382,10 +382,14 @@
 
   function dayLabel(date) {
     if (!date) return "Päivämäärä tuntematon";
-    return new Intl.DateTimeFormat("fi-FI", {
-      dateStyle: "full",
+    const parts = new Intl.DateTimeFormat("fi-FI", {
+      day: "numeric",
+      month: "numeric",
+      year: "numeric",
       timeZone: "Europe/Helsinki"
-    }).format(date);
+    }).formatToParts(date);
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    return values.day + "." + values.month + "." + values.year;
   }
 
   function topicCounts() {
