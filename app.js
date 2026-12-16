@@ -395,34 +395,45 @@
   function topicCounts() {
     const counts = new Map();
     for (const article of state.articles) {
-      counts.set(article.topicId, (counts.get(article.topicId) || 0) + 1);
+      const current = counts.get(article.topicId) || { total: 0, unread: 0 };
+      current.total += 1;
+      if (!state.readIds.has(article.id)) current.unread += 1;
+      counts.set(article.topicId, current);
     }
     return counts;
   }
 
   function renderTopics() {
     const counts = topicCounts();
+    const totalUnread = state.articles.filter(article => !state.readIds.has(article.id)).length;
     const topics = Array.from(new Set(state.feeds.map(feed => feed.topic_id)))
       .sort((a, b) => a.localeCompare(b, "fi"));
     el.topicCount.textContent = String(topics.length);
     el.topics.replaceChildren();
-    el.topics.append(makeTopicButton("all", "Kaikki julkaisut", state.articles.length));
+    el.topics.append(makeTopicButton("all", "Kaikki julkaisut", totalUnread, state.articles.length));
     for (const topic of topics) {
-      el.topics.append(makeTopicButton(topic, topicLabel(topic), counts.get(topic) || 0));
+      const count = counts.get(topic) || { total: 0, unread: 0 };
+      el.topics.append(makeTopicButton(topic, topicLabel(topic), count.unread, count.total));
     }
   }
 
-  function makeTopicButton(id, label, count) {
+  function makeTopicButton(id, label, unreadCount, totalCount) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "topic-button" + (state.activeTopic === id ? " active" : "");
     button.dataset.topic = id;
     button.setAttribute("aria-pressed", String(state.activeTopic === id));
-    button.append(document.createTextNode(label));
+    const topicLabelNode = document.createElement("span");
+    topicLabelNode.className = "topic-label";
+    topicLabelNode.textContent = label;
+    button.append(topicLabelNode);
+    const unread = document.createElement("span");
+    unread.className = "topic-unread";
+    unread.textContent = unreadCount + " lukematonta";
+    button.append(unread);
     const total = document.createElement("span");
     total.className = "topic-total";
-    total.setAttribute("aria-hidden", "true");
-    total.textContent = String(count);
+    total.textContent = "yht. " + totalCount;
     button.append(total);
     button.addEventListener("click", () => {
       state.activeTopic = id;
