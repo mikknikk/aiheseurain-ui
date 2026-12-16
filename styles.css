@@ -73,6 +73,9 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 .article-list { display: grid; gap: 12px; }
 .article-card { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 2px 8px rgba(26, 47, 34, .025); }
 .article-card.expanded { border-color: #9eb9a3; box-shadow: var(--shadow); }
+.article-card.is-unread { background: #f1f6f1; }
+.article-card.is-unread .article-summary { background: #f1f6f1; }
+.article-card.is-unread .article-summary:hover { background: #eaf2ec; }
 .article-heading { margin: 0; font-size: inherit; font-weight: inherit; }
 .article-summary { display: block; width: 100%; min-height: 44px; padding: 19px 22px 18px; border: 0; background: transparent; color: inherit; text-align: left; }
 .article-summary:hover { background: #fbfdfb; }
@@ -200,11 +203,11 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 }
 .mark-all-read-button:hover:not(:disabled), .mark-unread-button:hover { border-color: #789b80; background: #eaf2ec; }
 .mark-all-read-button:disabled { opacity: .48; cursor: default; }
-.article-read-status { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; font-weight: 650; }
+.article-read-status { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 0 2px; padding: 2px 7px; border-radius: 20px; background: #f0f3f0; font-size: 11px; font-weight: 650; }
 .article-read-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #b17a35; }
-.article-read-status.is-read { color: #526158; font-weight: 500; }
+.article-read-status.is-read { color: #526158; font-weight: 500; background: #edf1ed; }
 .article-read-status.is-read::before { background: #72917a; }
-.article-read-status.is-unread { color: #81551f; }
+.article-read-status.is-unread { color: #705126; background: #e8efe8; }
 .mark-unread-button { display: block; margin: 0 0 16px; }
 @media (max-width: 760px) {
   .feed-toolbar { flex-wrap: wrap; }
