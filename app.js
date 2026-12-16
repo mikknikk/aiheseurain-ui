@@ -630,7 +630,12 @@
     date.className = "article-date";
     if (article.date) date.dateTime = article.date.toISOString();
     date.textContent = article.date ? formatDate(article.date, true) : "Päivämäärä tuntematon";
-    meta.append(topic, date);
+    const metaToggle = document.createElement("button");
+    metaToggle.type = "button";
+    metaToggle.className = "article-meta-toggle";
+    metaToggle.setAttribute("aria-expanded", String(expanded));
+    metaToggle.setAttribute("aria-controls", panelId);
+    metaToggle.append(topic, date);
 
     const title = document.createElement("span");
     title.className = "article-title";
@@ -639,7 +644,8 @@
     const readStatus = document.createElement("span");
     readStatus.className = "article-read-status" + (state.readIds.has(article.id) ? " is-read" : " is-unread");
     readStatus.textContent = isRead ? "Luettu" : "Lukematon";
-    meta.append(readStatus);
+    metaToggle.append(readStatus);
+    meta.append(metaToggle);
 
     const preview = document.createElement("span");
     preview.className = "article-preview";
@@ -656,7 +662,7 @@
     toggle.append(toggleText, chevron);
 
     summary.append(title, preview, toggle);
-    summary.addEventListener("click", () => {
+    const toggleArticle = () => {
       const cardTopVisible = (() => {
         const top = card.getBoundingClientRect().top;
         return top >= 0 && top < window.innerHeight;
@@ -674,7 +680,9 @@
           updatedCard.scrollIntoView({ block: "start", behavior: "smooth" });
         }
       }
-    });
+    };
+    summary.addEventListener("click", toggleArticle);
+    metaToggle.addEventListener("click", toggleArticle);
     heading.append(meta, summary);
     card.append(heading);
 
