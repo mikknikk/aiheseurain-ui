@@ -238,3 +238,90 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   .mark-unread-button { min-height: 30px; padding: 3px 7px; }
   .article-summary { padding-top: 8px; }
 }
+
+
+/* Publication dates and the day-jump index */
+.app-layout { grid-template-columns: 260px minmax(0, 1fr) 190px; }
+.main-content { max-width: none; min-width: 0; }
+.date-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: calc(100vh - 20px);
+  overflow-y: auto;
+  padding: 30px 14px 22px;
+  border-left: 1px solid var(--line);
+  background: #fbfcfb;
+}
+.date-sidebar-heading {
+  margin: 0 0 13px;
+  padding: 0 8px;
+  color: #526158;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.date-list { display: grid; gap: 4px; }
+.date-nav-button {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #405047;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.date-nav-button:hover { border-color: #c5d4c8; background: #f0f4f0; color: var(--ink); }
+.date-list-empty { margin: 0; padding: 0 8px; color: #68766d; font-size: 12px; }
+.day-separator {
+  margin: 26px 0 0;
+  padding: 0 2px 9px;
+  border-bottom: 1px solid #cbd8cd;
+  color: #344b3b;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.day-separator:first-child { margin-top: 0; }
+.day-separator:focus { outline-offset: 5px; }
+@media (max-width: 1050px) and (min-width: 761px) {
+  .app-layout { grid-template-columns: 220px minmax(0, 1fr) 160px; }
+  .date-sidebar { padding-right: 9px; padding-left: 9px; }
+  .main-content { padding-right: 28px; padding-left: 28px; }
+}
+@media (max-width: 760px) {
+  .app-layout { display: flex; flex-direction: column; }
+  .sidebar { order: 0; }
+  .date-sidebar {
+    position: static;
+    order: 1;
+    max-height: none;
+    overflow: visible;
+    padding: 10px 16px 12px;
+    border-left: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .date-sidebar-heading { margin: 0 0 7px; padding: 0 2px; font-size: 12px; }
+  .date-list {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 2px 5px;
+  }
+  .date-nav-button {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 36px;
+    padding: 6px 10px;
+    border-color: #d3ddd5;
+    background: #fff;
+    white-space: nowrap;
+  }
+  .date-list-empty { padding: 3px 2px; }
+  .main-content { order: 2; }
+}
