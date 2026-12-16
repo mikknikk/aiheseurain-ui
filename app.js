@@ -525,6 +525,7 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "date-nav-button";
+        button.dataset.day = key;
         button.textContent = dayLabel(article.date);
         button.setAttribute("aria-label", "Siirry päivään " + dayLabel(article.date));
         button.addEventListener("click", () => {
@@ -537,7 +538,38 @@
         el.dateList.append(button);
       }
     });
+    updateActiveDate();
   }
+
+  function updateActiveDate() {
+    const separators = Array.from(el.list.querySelectorAll(".day-separator"));
+    if (!separators.length) return;
+    const readingLine = 170;
+    let active = separators[0];
+    for (const separator of separators) {
+      if (separator.getBoundingClientRect().top <= readingLine) active = separator;
+      else break;
+    }
+    const activeKey = active.id.slice(4);
+    for (const button of el.dateList.querySelectorAll(".date-nav-button")) {
+      const isActive = button.dataset.day === activeKey;
+      button.classList.toggle("active", isActive);
+      if (isActive) button.setAttribute("aria-current", "date");
+      else button.removeAttribute("aria-current");
+    }
+  }
+
+  let activeDateUpdatePending = false;
+  function scheduleActiveDateUpdate() {
+    if (activeDateUpdatePending) return;
+    activeDateUpdatePending = true;
+    window.requestAnimationFrame(() => {
+      activeDateUpdatePending = false;
+      updateActiveDate();
+    });
+  }
+  window.addEventListener("scroll", scheduleActiveDateUpdate, { passive: true });
+  window.addEventListener("resize", scheduleActiveDateUpdate);
 
   function makeArticleCard(article, index) {
     const card = document.createElement("article");
