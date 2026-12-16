@@ -191,3 +191,23 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   .article-card { border: 1px solid CanvasText; }
   .live-dot, .status::before { forced-color-adjust: none; }
 }
+
+/* Reading state */
+.feed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
+.mark-all-read-button, .mark-unread-button {
+  min-height: 38px; padding: 7px 12px; border: 1px solid #b7cdbb; border-radius: 7px;
+  background: #f4f8f4; color: #214d38; font-size: 13px; font-weight: 650;
+}
+.mark-all-read-button:hover:not(:disabled), .mark-unread-button:hover { border-color: #789b80; background: #eaf2ec; }
+.mark-all-read-button:disabled { opacity: .48; cursor: default; }
+.article-read-status { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; font-weight: 650; }
+.article-read-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #b17a35; }
+.article-read-status.is-read { color: #526158; font-weight: 500; }
+.article-read-status.is-read::before { background: #72917a; }
+.article-read-status.is-unread { color: #81551f; }
+.mark-unread-button { display: block; margin: 0 0 16px; }
+@media (max-width: 760px) {
+  .feed-toolbar { flex-wrap: wrap; }
+  .feed-actions { width: 100%; }
+  .mark-all-read-button { min-height: 40px; }
+}
