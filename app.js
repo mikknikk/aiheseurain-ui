@@ -429,11 +429,25 @@
     button.append(topicLabelNode);
     const unread = document.createElement("span");
     unread.className = "topic-unread";
-    unread.textContent = unreadCount + " lukematonta";
+    const unreadNumber = document.createElement("span");
+    unreadNumber.setAttribute("aria-hidden", "true");
+    unreadNumber.textContent = String(unreadCount);
+    unread.append(unreadNumber);
+    const unreadDescription = document.createElement("span");
+    unreadDescription.className = "visually-hidden";
+    unreadDescription.textContent = " lukematonta";
+    unread.append(unreadDescription);
     button.append(unread);
     const total = document.createElement("span");
     total.className = "topic-total";
-    total.textContent = "yht. " + totalCount;
+    const totalNumber = document.createElement("span");
+    totalNumber.setAttribute("aria-hidden", "true");
+    totalNumber.textContent = String(totalCount);
+    total.append(totalNumber);
+    const totalDescription = document.createElement("span");
+    totalDescription.className = "visually-hidden";
+    totalDescription.textContent = " julkaisua yhteensä";
+    total.append(totalDescription);
     button.append(total);
     button.addEventListener("click", () => {
       state.activeTopic = id;
