@@ -503,7 +503,7 @@
     articles.forEach((article, index) => {
       const key = dayKey(article.date);
       if (key !== previousDay) {
-        const separator = document.createElement("h2");
+        const separator = document.createElement("div");
         separator.className = "day-separator";
         separator.id = "day-" + key;
         separator.tabIndex = -1;
