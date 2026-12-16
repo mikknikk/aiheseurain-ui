@@ -566,13 +566,19 @@
         button.setAttribute("aria-label", "Siirry päivään " + dayLabel(article.date));
         button.addEventListener("click", () => {
           const target = document.getElementById("day-" + key);
-          if (target) {
+          if (!target) return;
+          if (window.matchMedia("(max-width: 760px)").matches) {
+            // Close the date index before scrolling so its layout change
+            // cannot move the destination away from the requested position.
+            el.dateDisclosure.open = false;
+            el.dateDisclosure.querySelector("summary").focus({ preventScroll: true });
+            requestAnimationFrame(() => {
+              target.focus({ preventScroll: true });
+              target.scrollIntoView({ block: "start", behavior: "smooth" });
+            });
+          } else {
             target.focus({ preventScroll: true });
             target.scrollIntoView({ block: "start", behavior: "smooth" });
-            if (window.matchMedia("(max-width: 760px)").matches) {
-              el.dateDisclosure.open = false;
-              el.dateDisclosure.querySelector("summary").focus({ preventScroll: true });
-            }
           }
         });
         el.dateList.append(button);
