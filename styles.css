@@ -138,6 +138,9 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   border-radius: 8px;
 }
 .article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 9px; color: #526158; font-size: 12px; font-weight: 500; }
+.article-meta-toggle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 5px; }
+.article-meta-toggle:hover .article-topic { background: #dcebe0; }
+.article-meta-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .article-topic { padding: 4px 8px; border-radius: 5px; background: #eaf2ec; color: #214d38; font-weight: 650; }
 .article-date { letter-spacing: .01em; }
 .article-title { display: block; max-width: 850px; font-family: Georgia, "Times New Roman", serif; font-size: 21px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; }
