@@ -83,10 +83,10 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .topic-button .topic-unread {
   flex: 0 0 auto;
   padding: 3px 7px;
-  border: 1px solid #e0a12b;
+  border: 1px solid #60a5fa;
   border-radius: 6px;
-  background: #ffedc2;
-  color: #663c00;
+  background: #dbeafe;
+  color: #1e40af;
   font-size: 12px;
   font-weight: 750;
   white-space: nowrap;
@@ -99,9 +99,9 @@ button:disabled { cursor: not-allowed; opacity: .65; }
   white-space: nowrap;
 }
 .topic-button[aria-pressed="true"] .topic-unread {
-  border-color: #e0a12b;
-  background: #ffedc2;
-  color: #663c00;
+  border-color: #60a5fa;
+  background: #dbeafe;
+  color: #1e40af;
 }
 .topic-button[aria-pressed="true"] .topic-total { color: #526158; }
 .sidebar-foot { margin: auto 0 0; padding: 18px 10px 0; color: #526158; font-size: 12px; line-height: 1.5; }
@@ -257,8 +257,8 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 .article-read-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #b17a35; }
 .article-read-status.is-read { color: #526158; font-weight: 500; background: #edf1ed; }
 .article-read-status.is-read::before { background: #72917a; }
-.article-read-status.is-unread { color: #663c00; background: #ffedc2; }
-.article-read-status.is-unread::before { background: #b7791f; }
+.article-read-status.is-unread { color: #1e40af; background: #dbeafe; }
+.article-read-status.is-unread::before { background: #2563eb; }
 .mark-unread-button { display: inline-flex; align-items: center; margin: 0 0 0 6px; }
 @media (max-width: 760px) {
   .feed-toolbar { flex-wrap: wrap; }
