@@ -89,8 +89,8 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 .article-topic { padding: 4px 8px; border-radius: 5px; background: #eaf2ec; color: #214d38; font-weight: 650; }
 .article-date { letter-spacing: .01em; }
 .article-title { display: block; max-width: 850px; font-family: Georgia, "Times New Roman", serif; font-size: 21px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; }
-.article-preview { display: block; overflow: hidden; max-width: 850px; max-height: 3.2em; margin-top: 8px; color: #526158; font-size: 14px; line-height: 1.6; transition: max-height .25s ease; }
-.expanded .article-preview { max-height: 1000px; }
+.article-preview { display: -webkit-box; overflow: hidden; max-width: 850px; margin-top: 8px; color: #526158; font-size: 14px; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.expanded .article-preview { display: block; overflow: visible; -webkit-line-clamp: unset; }
 .article-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 13px; color: #245c3e; font-size: 13px; font-weight: 700; }
 .article-toggle .chevron { font-size: 18px; transition: transform .18s; }
 .expanded .article-toggle .chevron { transform: rotate(180deg); }
