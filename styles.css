@@ -232,7 +232,7 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 /* Keep the read-state action in the metadata row, beside topic and date. */
 .article-heading > .article-meta { margin: 0; padding: 14px 22px 0; }
 .article-summary { padding-top: 8px; }
-.mark-unread-button { min-height: 30px; padding: 3px 8px; font-size: 12px; }
+.mark-unread-button { min-height: 30px; margin-left: auto; padding: 3px 8px; font-size: 12px; flex: 0 0 auto; }
 @media (max-width: 760px) {
   .article-heading > .article-meta { padding: 12px 16px 0; }
   .mark-unread-button { min-height: 30px; padding: 3px 7px; }
