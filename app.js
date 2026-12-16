@@ -11,7 +11,8 @@
     expandedId: null,
     errors: [],
     generatedAt: null,
-    topicLabels: {}
+    topicLabels: {},
+    readIds: new Set()
   };
 
   const el = {
@@ -27,7 +28,8 @@
     summary: document.querySelector("#result-summary"),
     errors: document.querySelector("#error-area"),
     list: document.querySelector("#article-list"),
-    updated: document.querySelector("#updated-at")
+    updated: document.querySelector("#updated-at"),
+    markAllRead: document.querySelector("#mark-all-read")
   };
 
   const parserRegistry = {
@@ -36,6 +38,31 @@
     "text/xml": parseRss,
     "xml": parseRss
   };
+
+  const READ_STORAGE_KEY = "aiheseurain-lukija-read-v1";
+
+  function loadReadIds() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(READ_STORAGE_KEY) || "[]");
+      state.readIds = new Set(Array.isArray(saved) ? saved.filter(id => typeof id === "string") : []);
+    } catch {
+      state.readIds = new Set();
+    }
+  }
+
+  function saveReadIds() {
+    try {
+      localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(Array.from(state.readIds)));
+    } catch {
+      setStatus("Lukutilan tallennus ei onnistunut", true);
+    }
+  }
+
+  function setRead(articleId, read) {
+    if (read) state.readIds.add(articleId);
+    else state.readIds.delete(articleId);
+    saveReadIds();
+  }
 
   function setStatus(message, isError = false) {
     el.status.textContent = message;
@@ -378,27 +405,33 @@
     return button;
   }
 
-  function render() {
-    renderTopics();
+  function getVisibleArticles() {
     const query = state.search.toLocaleLowerCase("fi").trim();
-    let articles = state.articles.filter(article => {
+    const articles = state.articles.filter(article => {
       const topicMatches = state.activeTopic === "all" || article.topicId === state.activeTopic;
       const searchable = (article.title + " " + article.preview + " " +
         article.topicLabel + " " + article.searchableContent).toLocaleLowerCase("fi");
       return topicMatches && (!query || searchable.includes(query));
     });
-
     articles.sort((a, b) => {
       const diff = (a.date?.getTime() || 0) - (b.date?.getTime() || 0);
       return state.sort === "newest" ? -diff : diff;
     });
+    return articles;
+  }
+
+  function render() {
+    renderTopics();
+    const articles = getVisibleArticles();
 
     const selectedTopic = state.activeTopic === "all" ? null : topicLabel(state.activeTopic);
     el.title.textContent = selectedTopic || "Kaikki julkaisut";
     el.description.textContent = selectedTopic
       ? "Aiheen uusimmat julkaisut ja raportit."
       : "Aiheseuraimen seuranta-aiheiden uusimmat raportit yhdessä paikassa.";
-    el.summary.textContent = articles.length + " julkaisua";
+    const readCount = articles.filter(article => state.readIds.has(article.id)).length;
+    el.summary.textContent = articles.length + " julkaisua · " + readCount + " luettu · " + (articles.length - readCount) + " lukematonta";
+    el.markAllRead.disabled = !articles.some(article => !state.readIds.has(article.id));
     el.list.replaceChildren();
 
     if (!articles.length) {
@@ -446,6 +479,10 @@
     title.className = "article-title";
     title.textContent = article.title;
 
+    const readStatus = document.createElement("span");
+    readStatus.className = "article-read-status" + (state.readIds.has(article.id) ? " is-read" : " is-unread");
+    readStatus.textContent = state.readIds.has(article.id) ? "Luettu" : "Lukematon";
+
     const preview = document.createElement("span");
     preview.className = "article-preview";
     preview.textContent = article.preview;
@@ -460,9 +497,10 @@
     chevron.textContent = "⌄";
     toggle.append(toggleText, chevron);
 
-    summary.append(meta, title, preview, toggle);
+    summary.append(meta, title, readStatus, preview, toggle);
     summary.addEventListener("click", () => {
       state.expandedId = expanded ? null : article.id;
+      if (!expanded) setRead(article.id, true);
       updateReportUrl(expanded ? null : article, expanded ? "replaceState" : "pushState");
       render();
       const updatedButton = document.querySelector(
@@ -492,6 +530,18 @@
       body.append(source);
     }
     if (expanded) {
+      const unreadButton = document.createElement("button");
+      unreadButton.type = "button";
+      unreadButton.className = "mark-unread-button";
+      unreadButton.textContent = "Merkitse lukemattomaksi";
+      unreadButton.addEventListener("click", () => {
+        setRead(article.id, false);
+        render();
+        const updatedButton = el.list.querySelector('[aria-controls="' + panelId + '"]');
+        if (updatedButton) updatedButton.focus({ preventScroll: true });
+      });
+      body.prepend(unreadButton);
+
       const closeButton = document.createElement("button");
       closeButton.type = "button";
       closeButton.className = "article-toggle article-close";
@@ -544,6 +594,11 @@
     updateFilterUrl("pushState");
     render();
   });
+  el.markAllRead.addEventListener("click", () => {
+    for (const article of getVisibleArticles()) state.readIds.add(article.id);
+    saveReadIds();
+    render();
+  });
   el.refresh.addEventListener("click", loadAll);
   window.addEventListener("popstate", () => {
     applyLocationToState();
@@ -554,5 +609,6 @@
     }
   });
 
+  loadReadIds();
   loadAll();
 })();
