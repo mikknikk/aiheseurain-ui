@@ -421,7 +421,9 @@
       const topicMatches = state.activeTopic === "all" || article.topicId === state.activeTopic;
       const searchable = (article.title + " " + article.preview + " " +
         article.topicLabel + " " + article.searchableContent).toLocaleLowerCase("fi");
-      const readMatches = state.readFilter === "all" || !state.readIds.has(article.id);
+      // Keep the currently opened item visible after opening marks it read.
+      const readMatches = state.readFilter === "all" ||
+        !state.readIds.has(article.id) || state.expandedId === article.id;
       return topicMatches && readMatches && (!query || searchable.includes(query));
     });
     articles.sort((a, b) => {
