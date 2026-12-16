@@ -214,3 +214,17 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   .feed-actions { width: 100%; }
   .mark-all-read-button { min-height: 40px; }
 }
+
+.read-filter { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.read-filter-button {
+  min-height: 38px; padding: 7px 11px; border: 1px solid #c5d0c7; border-radius: 7px;
+  background: #fff; color: #405047; font-size: 13px; font-weight: 550;
+}
+.read-filter-button:hover { border-color: #8eaa94; background: #f4f8f4; }
+.read-filter-button[aria-pressed="true"] {
+  border-color: #789b80; background: #eaf2ec; color: #173f2b; font-weight: 700;
+}
+@media (max-width: 760px) {
+  .read-filter { width: 100%; }
+  .read-filter-button { flex: 1 1 auto; min-height: 40px; }
+}
