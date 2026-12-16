@@ -477,6 +477,7 @@
 
   function makeArticleCard(article, index) {
     const card = document.createElement("article");
+    card.dataset.articleId = article.id;
     const expanded = state.expandedId === article.id;
     const headingId = "article-heading-" + index;
     const panelId = "article-panel-" + index;
@@ -554,7 +555,7 @@
         setRead(article.id, false);
         render();
         const updatedCard = Array.from(el.list.querySelectorAll(".article-card"))
-          .find(item => item.querySelector(".article-title")?.textContent === article.title);
+          .find(item => item.dataset.articleId === article.id);
         const focusTarget = updatedCard?.querySelector(".article-summary") ||
           el.showAll;
         focusTarget.focus({ preventScroll: true });
