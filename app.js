@@ -452,7 +452,8 @@
     const expanded = state.expandedId === article.id;
     const headingId = "article-heading-" + index;
     const panelId = "article-panel-" + index;
-    card.className = "article-card" + (expanded ? " expanded" : "");
+    const isRead = state.readIds.has(article.id);
+    card.className = "article-card" + (expanded ? " expanded" : "") + (isRead ? " is-read" : " is-unread");
 
     const heading = document.createElement("h2");
     heading.className = "article-heading";
@@ -481,7 +482,8 @@
 
     const readStatus = document.createElement("span");
     readStatus.className = "article-read-status" + (state.readIds.has(article.id) ? " is-read" : " is-unread");
-    readStatus.textContent = state.readIds.has(article.id) ? "Luettu" : "Lukematon";
+    readStatus.textContent = isRead ? "Luettu" : "Lukematon";
+    meta.append(readStatus);
 
     const preview = document.createElement("span");
     preview.className = "article-preview";
@@ -497,7 +499,7 @@
     chevron.textContent = "⌄";
     toggle.append(toggleText, chevron);
 
-    summary.append(meta, title, readStatus, preview, toggle);
+    summary.append(meta, title, preview, toggle);
     summary.addEventListener("click", () => {
       state.expandedId = expanded ? null : article.id;
       if (!expanded) setRead(article.id, true);
@@ -533,9 +535,9 @@
       const unreadButton = document.createElement("button");
       unreadButton.type = "button";
       unreadButton.className = "mark-unread-button";
-      unreadButton.textContent = "Merkitse lukemattomaksi";
+      unreadButton.textContent = isRead ? "Merkitse lukemattomaksi" : "Merkitse luetuksi";
       unreadButton.addEventListener("click", () => {
-        setRead(article.id, false);
+        setRead(article.id, !isRead);
         render();
         const updatedButton = el.list.querySelector('[aria-controls="' + panelId + '"]');
         if (updatedButton) updatedButton.focus({ preventScroll: true });
