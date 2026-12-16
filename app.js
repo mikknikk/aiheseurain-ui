@@ -663,10 +663,6 @@
 
     summary.append(title, preview, toggle);
     const toggleArticle = () => {
-      const cardTopVisible = (() => {
-        const top = card.getBoundingClientRect().top;
-        return top >= 0 && top < window.innerHeight;
-      })();
       state.expandedId = expanded ? null : article.id;
       if (!expanded) setRead(article.id, true);
       updateReportUrl(expanded ? null : article, expanded ? "replaceState" : "pushState");
@@ -676,8 +672,13 @@
       const updatedButton = updatedCard?.querySelector(".article-summary");
       if (updatedButton) {
         updatedButton.focus({ preventScroll: true });
-        if (expanded && !cardTopVisible) {
-          updatedCard.scrollIntoView({ block: "start", behavior: "smooth" });
+        if (expanded) {
+          // Check visibility after rendering: collapsing the previously open
+          // card may have shifted this card substantially.
+          const top = updatedCard.getBoundingClientRect().top;
+          if (top < 0 || top >= window.innerHeight) {
+            updatedCard.scrollIntoView({ block: "start", behavior: "smooth" });
+          }
         }
       }
     };
