@@ -545,23 +545,25 @@
     heading.append(meta, summary);
     card.append(heading);
 
-    if (isRead) {
-      const unreadButton = document.createElement("button");
-      unreadButton.type = "button";
-      unreadButton.className = "mark-unread-button";
-      unreadButton.textContent = "Merkitse lukemattomaksi";
-      unreadButton.setAttribute("aria-label", "Merkitse julkaisu lukemattomaksi: " + article.title);
-      unreadButton.addEventListener("click", () => {
-        setRead(article.id, false);
-        render();
-        const updatedCard = Array.from(el.list.querySelectorAll(".article-card"))
-          .find(item => item.dataset.articleId === article.id);
-        const focusTarget = updatedCard?.querySelector(".article-summary") ||
-          el.showAll;
-        focusTarget.focus({ preventScroll: true });
-      });
-      meta.append(unreadButton);
-    }
+    const readButton = document.createElement("button");
+    readButton.type = "button";
+    readButton.className = "mark-unread-button";
+    readButton.textContent = isRead ? "Merkitse lukemattomaksi" : "Merkitse luetuksi";
+    readButton.setAttribute(
+      "aria-label",
+      (isRead ? "Merkitse julkaisu lukemattomaksi: " : "Merkitse julkaisu luetuksi: ") + article.title
+    );
+    readButton.addEventListener("click", () => {
+      setRead(article.id, !isRead);
+      render();
+      const updatedCard = Array.from(el.list.querySelectorAll(".article-card"))
+        .find(item => item.dataset.articleId === article.id);
+      const focusTarget = updatedCard?.querySelector(".mark-unread-button") ||
+        updatedCard?.querySelector(".article-summary") ||
+        el.showAll;
+      focusTarget.focus({ preventScroll: true });
+    });
+    meta.append(readButton);
 
     const body = document.createElement("div");
     body.className = "article-body";
