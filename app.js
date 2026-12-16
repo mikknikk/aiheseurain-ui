@@ -544,6 +544,24 @@
     heading.append(summary);
     card.append(heading);
 
+    if (isRead) {
+      const unreadButton = document.createElement("button");
+      unreadButton.type = "button";
+      unreadButton.className = "mark-unread-button";
+      unreadButton.textContent = "Merkitse lukemattomaksi";
+      unreadButton.setAttribute("aria-label", "Merkitse julkaisu lukemattomaksi: " + article.title);
+      unreadButton.addEventListener("click", () => {
+        setRead(article.id, false);
+        render();
+        const updatedCard = Array.from(el.list.querySelectorAll(".article-card"))
+          .find(item => item.querySelector(".article-title")?.textContent === article.title);
+        const focusTarget = updatedCard?.querySelector(".article-summary") ||
+          el.showAll;
+        focusTarget.focus({ preventScroll: true });
+      });
+      card.append(unreadButton);
+    }
+
     const body = document.createElement("div");
     body.className = "article-body";
     body.id = panelId;
@@ -560,18 +578,6 @@
       body.append(source);
     }
     if (expanded) {
-      const unreadButton = document.createElement("button");
-      unreadButton.type = "button";
-      unreadButton.className = "mark-unread-button";
-      unreadButton.textContent = isRead ? "Merkitse lukemattomaksi" : "Merkitse luetuksi";
-      unreadButton.addEventListener("click", () => {
-        setRead(article.id, !isRead);
-        render();
-        const updatedButton = el.list.querySelector('[aria-controls="' + panelId + '"]');
-        if (updatedButton) updatedButton.focus({ preventScroll: true });
-      });
-      body.prepend(unreadButton);
-
       const closeButton = document.createElement("button");
       closeButton.type = "button";
       closeButton.className = "article-toggle article-close";
