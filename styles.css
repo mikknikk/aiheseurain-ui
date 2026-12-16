@@ -228,3 +228,22 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   .read-filter { width: 100%; }
   .read-filter-button { flex: 1 1 auto; min-height: 40px; }
 }
+
+/* Read articles can be marked unread without opening them. */
+.article-card { position: relative; }
+.mark-unread-button {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 14px;
+  min-height: 34px;
+  margin: 0;
+  padding: 5px 10px;
+  background: rgba(255, 255, 255, .92);
+  font-size: 12px;
+}
+.article-summary { padding-right: 210px; }
+@media (max-width: 760px) {
+  .mark-unread-button { top: 9px; right: 9px; min-height: 32px; padding: 4px 8px; }
+  .article-summary { padding-right: 16px; padding-top: 52px; }
+}
