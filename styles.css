@@ -137,7 +137,7 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   box-shadow: inset 0 0 0 2px #fff;
   border-radius: 8px;
 }
-.article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 9px; color: #526158; font-size: 12px; font-weight: 500; }
+.article-meta { display: flex; width: 100%; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 9px; color: #526158; font-size: 12px; font-weight: 500; cursor: pointer; }
 .article-meta-toggle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 5px; }
 .article-meta-toggle:hover .article-topic { background: #dcebe0; }
 .article-meta-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
