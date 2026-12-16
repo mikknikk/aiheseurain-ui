@@ -362,7 +362,10 @@
   function formatDate(date, includeTime = false) {
     if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "Päivämäärä tuntematon";
     return new Intl.DateTimeFormat("fi-FI", {
-      dateStyle: "medium",
+      weekday: "short",
+      day: "numeric",
+      month: "numeric",
+      year: "numeric",
       timeZone: "Europe/Helsinki",
       ...(includeTime ? { timeStyle: "short" } : {})
     }).format(date);
@@ -383,13 +386,14 @@
   function dayLabel(date) {
     if (!date) return "Päivämäärä tuntematon";
     const parts = new Intl.DateTimeFormat("fi-FI", {
+      weekday: "short",
       day: "numeric",
       month: "numeric",
       year: "numeric",
       timeZone: "Europe/Helsinki"
     }).formatToParts(date);
     const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
-    return values.day + "." + values.month + "." + values.year;
+    return values.weekday + " " + values.day + "." + values.month + "." + values.year;
   }
 
   function topicCounts() {
