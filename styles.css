@@ -400,3 +400,58 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
     box-shadow: inset 0 -3px 0 #34764a;
   }
 }
+
+
+/* Collapsible date index on mobile */
+.date-sidebar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+.date-sidebar-heading::-webkit-details-marker { display: none; }
+.date-disclosure-icon { display: none; }
+@media (max-width: 760px) {
+  .date-sidebar-heading {
+    min-height: 48px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #a4afa7;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: 0;
+    text-transform: none;
+    cursor: pointer;
+  }
+  .date-sidebar-heading:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px #fff;
+  }
+  .date-disclosure-icon {
+    display: inline-block;
+    color: #245c3e;
+    font-size: 20px;
+    line-height: 1;
+    transition: transform .18s;
+  }
+  .date-disclosure[open] .date-disclosure-icon { transform: rotate(180deg); }
+  .date-list {
+    display: grid;
+    gap: 4px;
+    overflow: visible;
+    padding: 8px 0 2px;
+  }
+  .date-nav-button {
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 10px;
+    border-color: transparent;
+    background: transparent;
+    text-align: left;
+    white-space: normal;
+  }
+}
