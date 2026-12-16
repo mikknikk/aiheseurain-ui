@@ -630,6 +630,10 @@
 
     summary.append(title, preview, toggle);
     summary.addEventListener("click", () => {
+      const cardTopVisible = (() => {
+        const top = card.getBoundingClientRect().top;
+        return top >= 0 && top < window.innerHeight;
+      })();
       state.expandedId = expanded ? null : article.id;
       if (!expanded) setRead(article.id, true);
       updateReportUrl(expanded ? null : article, expanded ? "replaceState" : "pushState");
@@ -639,7 +643,9 @@
       const updatedButton = updatedCard?.querySelector(".article-summary");
       if (updatedButton) {
         updatedButton.focus({ preventScroll: true });
-        if (expanded) updatedCard.scrollIntoView({ block: "start", behavior: "smooth" });
+        if (expanded && !cardTopVisible) {
+          updatedCard.scrollIntoView({ block: "start", behavior: "smooth" });
+        }
       }
     });
     heading.append(meta, summary);
@@ -692,6 +698,8 @@
       closeChevron.textContent = "⌄";
       closeButton.append(closeText, closeChevron);
       closeButton.addEventListener("click", () => {
+        const cardTop = card.getBoundingClientRect().top;
+        const cardTopVisible = cardTop >= 0 && cardTop < window.innerHeight;
         state.expandedId = null;
         updateReportUrl(null, "replaceState");
         render();
@@ -700,7 +708,9 @@
         const updatedSummary = updatedCard?.querySelector(".article-summary");
         if (updatedSummary) {
           updatedSummary.focus({ preventScroll: true });
-          updatedCard.scrollIntoView({ block: "start", behavior: "smooth" });
+          if (!cardTopVisible) {
+            updatedCard.scrollIntoView({ block: "start", behavior: "smooth" });
+          }
         }
       });
       body.append(closeButton);
