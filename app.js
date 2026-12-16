@@ -8,6 +8,7 @@
     activeTopic: "all",
     search: "",
     sort: "newest",
+    readFilter: "all",
     expandedId: null,
     errors: [],
     generatedAt: null,
@@ -25,6 +26,9 @@
     description: document.querySelector("#page-description"),
     search: document.querySelector("#search-input"),
     sort: document.querySelector("#sort-select"),
+    readFilter: document.querySelector("#read-filter"),
+    showUnread: document.querySelector("#show-unread"),
+    showAll: document.querySelector("#show-all"),
     summary: document.querySelector("#result-summary"),
     errors: document.querySelector("#error-area"),
     list: document.querySelector("#article-list"),
@@ -303,8 +307,10 @@
     state.search = params.get("q") || "";
     const requestedSort = params.get("sort");
     state.sort = requestedSort === "oldest" ? "oldest" : "newest";
+    state.readFilter = params.get("read") === "unread" ? "unread" : "all";
     el.search.value = state.search;
     el.sort.value = state.sort;
+    syncReadFilterControls();
 
     const requestedArticle = requestedGuid
       ? state.articles.find(article =>
@@ -322,7 +328,11 @@
     url.searchParams.delete("topic");
     url.searchParams.delete("q");
     url.searchParams.delete("guid");
+    url.searchParams.delete("read");
     url.searchParams.set("sort", state.sort);
+    if (state.readFilter === "unread") {
+      url.searchParams.set("read", "unread");
+    }
 
     if (state.activeTopic !== "all") {
       url.searchParams.set("topic", state.activeTopic);
@@ -411,7 +421,8 @@
       const topicMatches = state.activeTopic === "all" || article.topicId === state.activeTopic;
       const searchable = (article.title + " " + article.preview + " " +
         article.topicLabel + " " + article.searchableContent).toLocaleLowerCase("fi");
-      return topicMatches && (!query || searchable.includes(query));
+      const readMatches = state.readFilter === "all" || !state.readIds.has(article.id);
+      return topicMatches && readMatches && (!query || searchable.includes(query));
     });
     articles.sort((a, b) => {
       const diff = (a.date?.getTime() || 0) - (b.date?.getTime() || 0);
@@ -420,8 +431,15 @@
     return articles;
   }
 
+  function syncReadFilterControls() {
+    const unreadActive = state.readFilter === "unread";
+    el.showUnread.setAttribute("aria-pressed", String(unreadActive));
+    el.showAll.setAttribute("aria-pressed", String(!unreadActive));
+  }
+
   function render() {
     renderTopics();
+    syncReadFilterControls();
     const articles = getVisibleArticles();
 
     const selectedTopic = state.activeTopic === "all" ? null : topicLabel(state.activeTopic);
@@ -437,9 +455,17 @@
     if (!articles.length) {
       const empty = document.createElement("p");
       empty.className = "empty-state";
-      empty.textContent = state.articles.length
-        ? "Hakuehdoilla ei löytynyt julkaisuja."
-        : "Julkaisuja ei vielä ole saatavilla.";
+      empty.textContent = !state.articles.length
+        ? "Julkaisuja ei vielä ole saatavilla."
+        : state.readFilter === "unread" &&
+          !state.articles.some(article =>
+            (state.activeTopic === "all" || article.topicId === state.activeTopic) &&
+            (!state.search.trim() || (article.title + " " + article.preview + " " +
+              article.topicLabel + " " + article.searchableContent)
+              .toLocaleLowerCase("fi").includes(state.search.toLocaleLowerCase("fi").trim()))
+          )
+          ? "Kaikki hakuehtoja vastaavat julkaisut on jo luettu."
+          : "Hakuehdoilla ei löytynyt julkaisuja.";
       el.list.append(empty);
       return;
     }
@@ -596,6 +622,14 @@
     updateFilterUrl("pushState");
     render();
   });
+  function changeReadFilter(filter) {
+    state.readFilter = filter;
+    state.expandedId = null;
+    updateFilterUrl("pushState");
+    render();
+  }
+  el.showUnread.addEventListener("click", () => changeReadFilter("unread"));
+  el.showAll.addEventListener("click", () => changeReadFilter("all"));
   el.markAllRead.addEventListener("click", () => {
     for (const article of getVisibleArticles()) state.readIds.add(article.id);
     saveReadIds();
