@@ -325,3 +325,24 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   .date-list-empty { padding: 3px 2px; }
   .main-content { order: 2; }
 }
+
+
+.date-nav-button.active,
+.date-nav-button[aria-current="date"] {
+  border-color: #789b80;
+  background: #e3eee5;
+  color: #173f2b;
+  font-weight: 750;
+  box-shadow: inset 3px 0 0 #34764a;
+}
+.date-nav-button.active:hover,
+.date-nav-button[aria-current="date"]:hover {
+  border-color: #63896d;
+  background: #dceade;
+}
+@media (max-width: 760px) {
+  .date-nav-button.active,
+  .date-nav-button[aria-current="date"] {
+    box-shadow: inset 0 -3px 0 #34764a;
+  }
+}
