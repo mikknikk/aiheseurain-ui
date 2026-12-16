@@ -34,7 +34,8 @@
     list: document.querySelector("#article-list"),
     updated: document.querySelector("#updated-at"),
     markAllRead: document.querySelector("#mark-all-read"),
-    dateList: document.querySelector("#date-list")
+    dateList: document.querySelector("#date-list"),
+    dateDisclosure: document.querySelector("#date-disclosure")
   };
 
   const parserRegistry = {
@@ -568,6 +569,10 @@
           if (target) {
             target.focus({ preventScroll: true });
             target.scrollIntoView({ block: "start", behavior: "smooth" });
+            if (window.matchMedia("(max-width: 760px)").matches) {
+              el.dateDisclosure.open = false;
+              el.dateDisclosure.querySelector("summary").focus({ preventScroll: true });
+            }
           }
         });
         el.dateList.append(button);
@@ -766,10 +771,22 @@
     el.topicDisclosure.open = !mobileTopicLayout.matches;
   }
   syncTopicDisclosure();
+
+  function syncDateDisclosure() {
+    // Keep the date index visible on desktop and collapsible on mobile.
+    el.dateDisclosure.open = !mobileTopicLayout.matches;
+  }
+  syncDateDisclosure();
+
   if (mobileTopicLayout.addEventListener) {
     mobileTopicLayout.addEventListener("change", syncTopicDisclosure);
   } else {
     mobileTopicLayout.addListener(syncTopicDisclosure);
+  }
+  if (mobileTopicLayout.addEventListener) {
+    mobileTopicLayout.addEventListener("change", syncDateDisclosure);
+  } else {
+    mobileTopicLayout.addListener(syncDateDisclosure);
   }
 
   el.search.addEventListener("input", event => {
