@@ -51,10 +51,48 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .topic-disclosure-icon { display: none; }
 .count { min-width: 28px; padding: 3px 7px; border-radius: 20px; background: #edf1ed; color: #425148; text-align: center; font-size: 12px; }
 .topic-list { display: grid; gap: 5px; }
-.topic-button { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #3f4e45; text-align: left; font-size: 14px; line-height: 1.4; }
+.topic-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #3f4e45;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.35;
+}
 .topic-button:hover { background: #f0f4f0; color: var(--ink); }
 .topic-button[aria-pressed="true"] { border-color: #b7cdbb; background: var(--green-pale); color: #173f2b; font-weight: 650; }
-.topic-button .topic-total { float: right; margin-left: 8px; color: #425148; font-size: 12px; font-weight: 500; }
+.topic-label { flex: 1 1 auto; min-width: 0; }
+.topic-button .topic-unread {
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border: 1px solid #d5a45f;
+  border-radius: 6px;
+  background: #fff1d9;
+  color: #70430d;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.topic-button .topic-total {
+  flex: 0 0 auto;
+  color: #647168;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.topic-button[aria-pressed="true"] .topic-unread {
+  border-color: #c58b3d;
+  background: #ffe8bf;
+  color: #613800;
+}
+.topic-button[aria-pressed="true"] .topic-total { color: #526158; }
 .sidebar-foot { margin: auto 0 0; padding: 18px 10px 0; color: #526158; font-size: 12px; line-height: 1.5; }
 .live-dot { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #34764a; }
 .main-content { width: 100%; max-width: 1100px; padding: 48px clamp(24px, 5vw, 72px) 28px; outline-offset: -5px; }
@@ -165,8 +203,9 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
     box-shadow: 0 0 0 5px #fff;
   }
   .topic-list { display: grid; gap: 4px; padding: 8px 0 2px; }
-  .topic-button { width: 100%; min-height: 44px; padding: 10px 12px; white-space: normal; }
-  .topic-button .topic-total { margin-left: 8px; float: right; }
+  .topic-button { width: 100%; min-height: 44px; padding: 9px 10px; white-space: normal; }
+  .topic-button .topic-unread { font-size: 10px; }
+  .topic-button .topic-total { font-size: 11px; }
   .sidebar-foot { display: none; }
   .main-content { padding: 30px 17px 22px; }
   .page-heading { display: block; }
