@@ -427,17 +427,19 @@
     topicLabelNode.className = "topic-label";
     topicLabelNode.textContent = label;
     button.append(topicLabelNode);
-    const unread = document.createElement("span");
-    unread.className = "topic-unread";
-    const unreadNumber = document.createElement("span");
-    unreadNumber.setAttribute("aria-hidden", "true");
-    unreadNumber.textContent = String(unreadCount);
-    unread.append(unreadNumber);
-    const unreadDescription = document.createElement("span");
-    unreadDescription.className = "visually-hidden";
-    unreadDescription.textContent = " lukematonta";
-    unread.append(unreadDescription);
-    button.append(unread);
+    if (unreadCount > 0) {
+      const unread = document.createElement("span");
+      unread.className = "topic-unread";
+      const unreadNumber = document.createElement("span");
+      unreadNumber.setAttribute("aria-hidden", "true");
+      unreadNumber.textContent = String(unreadCount);
+      unread.append(unreadNumber);
+      const unreadDescription = document.createElement("span");
+      unreadDescription.className = "visually-hidden";
+      unreadDescription.textContent = " lukematonta";
+      unread.append(unreadDescription);
+      button.append(unread);
+    }
     const total = document.createElement("span");
     total.className = "topic-total";
     const totalNumber = document.createElement("span");
