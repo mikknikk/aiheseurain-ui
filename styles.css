@@ -83,10 +83,10 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .topic-button .topic-unread {
   flex: 0 0 auto;
   padding: 3px 6px;
-  border: 1px solid #d5a45f;
+  border: 1px solid #e8efe8;
   border-radius: 6px;
-  background: #fff1d9;
-  color: #70430d;
+  background: #e8efe8;
+  color: #705126;
   font-size: 10px;
   font-weight: 750;
   white-space: nowrap;
@@ -99,9 +99,9 @@ button:disabled { cursor: not-allowed; opacity: .65; }
   white-space: nowrap;
 }
 .topic-button[aria-pressed="true"] .topic-unread {
-  border-color: #c58b3d;
-  background: #ffe8bf;
-  color: #613800;
+  border-color: #e8efe8;
+  background: #e8efe8;
+  color: #705126;
 }
 .topic-button[aria-pressed="true"] .topic-total { color: #526158; }
 .sidebar-foot { margin: auto 0 0; padding: 18px 10px 0; color: #526158; font-size: 12px; line-height: 1.5; }
