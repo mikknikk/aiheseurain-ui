@@ -563,7 +563,7 @@
         button.className = "date-nav-button";
         button.dataset.day = key;
         button.textContent = dayLabel(article.date);
-        button.setAttribute("aria-label", "Siirry päivään " + dayLabel(article.date));
+        button.setAttribute("aria-label", dayLabel(article.date) + " – Siirry päivään");
         button.addEventListener("click", () => {
           const target = document.getElementById("day-" + key);
           if (!target) return;
