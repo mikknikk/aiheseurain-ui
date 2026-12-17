@@ -23,7 +23,7 @@
 .home-footer{margin-top:4rem;padding-top:15px;border-top:1px solid #d9e1da;color:#526158;font-size:12px}
 @media(max-width:760px){
   .site-topbar,.topbar{min-height:64px;padding:10px 16px;gap:8px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
-  .site-nav{grid-column:1/-1;grid-row:2;width:100%;gap:4px;justify-self:stretch}
+  .site-nav,.site-topbar>.site-nav{grid-column:1/-1;grid-row:2;width:100%;gap:4px;justify-self:stretch}
   .topbar .site-nav{flex:initial;order:initial}
   .site-nav a{flex:1;justify-content:center;min-height:40px;padding:7px 8px;font-size:13px}
   .topbar-meta{margin-left:auto}
