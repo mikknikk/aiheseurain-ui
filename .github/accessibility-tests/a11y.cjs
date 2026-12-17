@@ -101,7 +101,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
       .analyze();
     assert.equal(initialAxe.violations.length, 0,
-      "Axe violations (initial): " + initialAxe.violations.map(v => v.id + ": " + v.help).join("; "));
+      "Axe violations (initial): " + initialAxe.violations.map(v => v.id + ": " + v.help + " [" + v.nodes.map(n => n.target.join(", ") + " " + n.html).join(" | ") + "]").join("; "));
 
     await page.keyboard.press("Tab");
     const skipLinkFocus = await page.evaluate(() => {
