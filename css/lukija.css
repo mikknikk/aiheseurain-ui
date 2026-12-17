@@ -190,14 +190,14 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 @media (max-width: 760px) {
   .topbar { min-height: 64px; padding: 10px 16px; }
   .app-layout { display: block; min-height: calc(100vh - 64px); }
-  .sidebar { position: static; min-height: 0; padding: 15px 16px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .sidebar { position: static; min-height: 0; padding: 0 0 12px; border-right: 0; border-bottom: 1px solid var(--line); }
   .sidebar-heading {
     min-height: 48px;
     justify-content: flex-start;
     gap: 10px;
-    padding: 10px 12px;
-    border: 1px solid #a4afa7;
-    border-radius: 9px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 0;
     background: #fff;
     cursor: pointer;
   }
@@ -356,7 +356,7 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
     order: 1;
     max-height: none;
     overflow: visible;
-    padding: 10px 16px 12px;
+    padding: 0 0 12px;
     border-left: 0;
     border-bottom: 1px solid var(--line);
   }
@@ -415,9 +415,9 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   .date-sidebar-heading {
     min-height: 48px;
     margin: 0;
-    padding: 10px 12px;
-    border: 1px solid #a4afa7;
-    border-radius: 9px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 0;
     background: #fff;
     color: var(--ink);
     font-size: 14px;
