@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Aiheseurain – Valvomo</title>
+  <link rel="stylesheet" href="../css/valvomo.css?v=__ASSET_VERSION__">
+  <script type="module" src="js/app.js?v=__ASSET_VERSION__"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Siirry sisältöön</a>
+  <header class="site-header"><div class="header-inner"><p class="eyebrow">AIHESEURAIN</p><h1>Valvomo</h1><p class="subtitle">Arkiston tilanne ja käsitellyt tehtävät</p></div></header>
+  <main id="main" class="page">
+    <section aria-labelledby="overview-heading"><div class="section-heading"><h2 id="overview-heading">Yleiskuva</h2><p id="updated-at" class="muted" aria-live="polite">Ladataan tietoja…</p></div><div id="metrics" class="metrics" aria-live="polite"><p class="loading">Ladataan yhteenvetoa…</p></div></section>
+    <section aria-labelledby="tasks-heading"><div class="section-heading"><h2 id="tasks-heading">Arkiston tehtävät</h2><label class="filter-label" for="topic-filter">Aihe<select id="topic-filter"><option value="">Kaikki aiheet</option></select></label></div>
+      <div class="table-wrap"><table><caption class="visually-hidden">Arkistoidut tehtävät uusimmasta vanhimpaan</caption><thead><tr><th scope="col">Aihe</th><th scope="col">Tehtävätyyppi</th><th scope="col">Valmistunut / julkaistu</th><th scope="col">Tulos</th><th scope="col">Tila</th></tr></thead><tbody id="tasks-body"><tr><td colspan="5">Ladataan tehtäviä…</td></tr></tbody></table></div><p id="task-count" class="muted"></p>
+    </section>
+    <section id="task-detail" aria-labelledby="detail-heading" hidden><h2 id="detail-heading">Tehtävän tiedot</h2><dl id="detail-content" class="detail-grid"></dl></section>
+    <div id="error-message" class="error" role="alert" hidden></div>
+  </main><footer class="site-footer"><p>Aiheseurain · Valvomo</p></footer>
+</body>
+</html>

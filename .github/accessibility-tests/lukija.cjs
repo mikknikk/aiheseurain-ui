@@ -44,7 +44,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
   }));
 
   try {
-    await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+    await page.goto("http://127.0.0.1:4173/lukija/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
     await page.locator(".article-summary").waitFor();
     await page.locator("#topic-list .topic-button").filter({ hasText: "Testiaihe oikein" }).waitFor();
@@ -85,7 +85,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(await page.getByLabel("Hae julkaisuista").inputValue(), "testihakua");
 
     // A GUID without explicit topic context stays on all publications.
-    await page.goto("http://127.0.0.1:4173/?guid=test-guid-1", { waitUntil: "networkidle" });
+    await page.goto("http://127.0.0.1:4173/lukija/?guid=test-guid-1", { waitUntil: "networkidle" });
     await page.getByRole("region", { name: "Saavutettavuuden testijulkaisu" }).waitFor();
     await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
     assert.equal(new URL(page.url()).searchParams.get("topic"), null);
@@ -93,7 +93,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     // Start the keyboard interaction from a fresh, collapsed all-publications view.
     // The GUID URL above intentionally opens the article, so reusing that page would
     // make Enter close it instead of opening it.
-    await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+    await page.goto("http://127.0.0.1:4173/lukija/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
     await page.locator(".article-summary").waitFor();
 

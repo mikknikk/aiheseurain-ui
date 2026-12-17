@@ -11,14 +11,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: test-and-deploy-${{ github.ref }}
+  group: ui-test-and-deploy-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   accessibility:
     name: WCAG automated checks
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout tested commit
         uses: actions/checkout@v5
@@ -32,22 +31,26 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Start local web server
         run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/aiheseurain-http.log 2>&1 &
-          echo $! > /tmp/aiheseurain-http.pid
-      - name: Run accessibility tests
-        run: node .github/accessibility-tests/a11y.cjs
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/aiheseurain-ui-http.log 2>&1 &
+          echo $! > /tmp/aiheseurain-ui-http.pid
+      - name: Test Lukija accessibility and behavior
+        run: node .github/accessibility-tests/lukija.cjs
+      - name: Test Valvomo accessibility and behavior
+        run: node .github/accessibility-tests/valvomo.cjs
 
   deploy:
-    name: Deploy
+    name: Deploy UI
     needs: accessibility
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout tested commit
         uses: actions/checkout@v5
       - name: Add cache-busting version to static assets
-        run: sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" index.html
+        run: |
+          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" index.html
+          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/index.html
+          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/index.html
       - name: Set up SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -55,24 +58,32 @@ jobs:
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
-      - name: Deploy files
+      - name: Deploy only UI-owned paths
         env:
           REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
           REMOTE_PORT: ${{ secrets.REMOTE_PORT }}
           REMOTE_PATH: ${{ secrets.REMOTE_PATH }}
           REMOTE_USER: ${{ secrets.REMOTE_USER }}
         run: |
+          set -euo pipefail
           test -n "$REMOTE_HOST"
           test -n "$REMOTE_PORT"
           test -n "$REMOTE_PATH"
           test -n "$REMOTE_USER"
-          ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_PATH'"
-          rsync -avz --delete \
-            --exclude='.git/' \
-            --exclude='.github/' \
-            -e "ssh -i ~/.ssh/id_ed25519 -p $REMOTE_PORT" \
-            ./ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/"
+          case "$REMOTE_PATH" in
+            /home/aiheseurain/aiheseurain) ;;
+            *) echo "Unexpected REMOTE_PATH; refusing deployment."; exit 1 ;;
+          esac
+
+          REMOTE_PUBLIC="$REMOTE_PATH/public"
+          RSYNC_RSH="ssh -i ~/.ssh/id_ed25519 -p $REMOTE_PORT"
+          ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_PUBLIC/lukija' '$REMOTE_PUBLIC/valvomo' '$REMOTE_PUBLIC/css'"
+
+          rsync -avz --delete -e "$RSYNC_RSH" lukija/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/lukija/"
+          rsync -avz --delete --exclude='/data/' -e "$RSYNC_RSH" valvomo/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/valvomo/"
+          rsync -avz --delete -e "$RSYNC_RSH" css/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/css/"
+          rsync -avz -e "$RSYNC_RSH" index.html "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/index.html"

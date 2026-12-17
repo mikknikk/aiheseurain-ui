@@ -4,94 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17251f">
-  <meta name="description" content="Aiheseuraimen julkaisujen lukija">
-  <title>Aiheseurain – Lukija</title>
-  <link rel="stylesheet" href="styles.css?v=__ASSET_VERSION__">
-  <script src="app.js?v=__ASSET_VERSION__" defer></script>
+  <meta name="description" content="Aiheseuraimen käyttöliittymät: julkaisut ja seurannan hallinta.">
+  <title>Aiheseurain</title>
+  <link rel="stylesheet" href="css/common.css?v=__ASSET_VERSION__">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Siirry sisältöön</a>
-
-  <header class="topbar">
-    <a class="brand" href="./">
-      <span class="brand-mark" aria-hidden="true">A</span>
-      <span><strong>Aiheseurain</strong><small>Julkaisujen lukija</small></span>
-    </a>
-    <div class="topbar-meta">
-      <span id="status" class="status" role="status" aria-live="polite">Ladataan julkaisuja…</span>
-      <button id="refresh-button" class="icon-button" type="button" aria-label="Päivitä julkaisut">
-        <span aria-hidden="true">↻</span>
-      </button>
-    </div>
-  </header>
-
-  <div class="app-layout">
-    <aside class="sidebar">
-      <details id="topic-disclosure" class="topic-disclosure">
-        <summary class="sidebar-heading">
-          <span class="sidebar-heading-label">Aiheet</span>
-          <span id="topic-count" class="count" aria-label="Aiheiden määrä">0</span>
-          <span class="topic-disclosure-icon" aria-hidden="true">⌄</span>
-        </summary>
-        <nav id="topic-list" class="topic-list" aria-label="Suodata aiheittain">
-          <button class="topic-button active" type="button" data-topic="all" aria-pressed="true">Kaikki julkaisut</button>
-        </nav>
-      </details>
-      <p class="sidebar-foot">
-        <span class="live-dot" aria-hidden="true"></span>
-        Julkaisut päivittyvät syötteistä
-      </p>
-    </aside>
-
-    <main id="main-content" class="main-content" tabindex="-1">
-      <div class="page-heading">
-        <div>
-          <p class="eyebrow">HENKILÖKOHTAINEN TIEDONLUKU</p>
-          <h1 id="page-title">Kaikki julkaisut</h1>
-          <p id="page-description" class="page-description">Aiheseuraimen seuranta-aiheiden uusimmat raportit yhdessä paikassa.</p>
-        </div>
-        <div class="search-wrap">
-          <label for="search-input">Hae julkaisuista</label>
-          <input id="search-input" type="search" placeholder="Kirjoita hakusana…" autocomplete="off" aria-describedby="result-summary">
-        </div>
-      </div>
-
-      <div class="feed-toolbar">
-        <div class="feed-actions">
-          <p id="result-summary" class="result-summary" role="status" aria-live="polite" aria-atomic="true">Valmistellaan näkymää…</p>
-          <div id="read-filter" class="read-filter" role="group" aria-label="Rajaa lukutilan mukaan">
-            <button id="show-unread" class="read-filter-button" type="button" aria-pressed="false">Näytä vain lukemattomat</button>
-            <button id="show-all" class="read-filter-button" type="button" aria-pressed="true">Näytä kaikki</button>
-          </div>
-          <button id="mark-all-read" class="mark-all-read-button" type="button" disabled>Merkitse kaikki luetuiksi</button>
-        </div>
-        <div class="sort-control">
-          <label for="sort-select">Järjestys</label>
-          <select id="sort-select">
-            <option value="newest">Uusimmat ensin</option>
-            <option value="oldest">Vanhimmat ensin</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="error-area" class="error-area" role="alert" aria-live="assertive" hidden></div>
-      <section id="article-list" class="article-list" aria-label="Julkaisut" aria-busy="true">
-        <p class="loading-card"><span class="spinner" aria-hidden="true"></span>Ladataan syötteitä…</p>
-      </section>
-      <footer class="page-footer">Aiheseurain · <span id="updated-at">Päivitysaika ei tiedossa</span></footer>
-    </main>
-
-    <aside class="date-sidebar" aria-label="Päivähakemisto">
-      <details id="date-disclosure" class="date-disclosure">
-        <summary class="date-sidebar-heading">
-          <span>Päivät</span>
-          <span class="date-disclosure-icon" aria-hidden="true">⌄</span>
-        </summary>
-        <nav id="date-list" class="date-list" aria-label="Siirry julkaisupäivään">
-          <p class="date-list-empty">Päivämääriä ei vielä ole.</p>
-        </nav>
-      </details>
-    </aside>
-  </div>
+  <main class="home">
+    <header class="intro">
+      <p class="eyebrow">AIHESEURAIN</p>
+      <h1>Aiheseurain</h1>
+      <p>Seuranta-aiheiden julkaisut ja tehtävien valvonta yhdessä paikassa.</p>
+    </header>
+    <nav class="apps" aria-label="Aiheseuraimen sovellukset">
+      <a class="app-card" href="lukija/"><h2>Lukija</h2><p>Selaa ja lue seuranta-aiheista koottuja julkaisuja.</p><span>Avaa Lukija →</span></a>
+      <a class="app-card" href="valvomo/"><h2>Valvomo</h2><p>Seuraa tehtävien, toimitusten ja arkiston tilannetta.</p><span>Avaa Valvomo →</span></a>
+    </nav>
+    <footer>Aiheseurain</footer>
+  </main>
 </body>
 </html>
