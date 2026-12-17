@@ -35,7 +35,8 @@
     updated: document.querySelector("#updated-at"),
     markAllRead: document.querySelector("#mark-all-read"),
     dateList: document.querySelector("#date-list"),
-    dateDisclosure: document.querySelector("#date-disclosure")
+    dateDisclosure: document.querySelector("#date-disclosure"),
+    backToTop: document.querySelector("#back-to-top")
   };
 
   const parserRegistry = {
@@ -612,6 +613,7 @@
     window.requestAnimationFrame(() => {
       activeDateUpdatePending = false;
       updateActiveDate();
+      el.backToTop.hidden = window.scrollY < 400;
     });
   }
   window.addEventListener("scroll", scheduleActiveDateUpdate, { passive: true });
@@ -820,6 +822,10 @@
     render();
   });
   el.refresh.addEventListener("click", loadAll);
+  el.backToTop.addEventListener("click", () => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+  });
   window.addEventListener("popstate", () => {
     applyLocationToState();
     render();
