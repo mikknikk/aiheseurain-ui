@@ -47,7 +47,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
     await page.locator(".article-summary").waitFor();
-    await page.getByRole("button", { name: "Testiaihe oikein", exact: true }).waitFor();
+    await page.locator("#topic-list .topic-button").filter({ hasText: "Testiaihe oikein" }).waitFor();
     assert.equal(await page.locator("#article-list .article-topic").first().textContent(), "Testiaihe oikein",
       "The configured topic label should be used in article metadata.");
     assert.match(await page.locator("#article-list .article-date").first().textContent(), /10\.00/,
@@ -59,7 +59,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(new URL(page.url()).searchParams.get("topic"), null,
       "Searching from the all-publications page must not invent a topic filter.");
 
-    await page.getByRole("button", { name: "Testiaihe oikein", exact: true }).click();
+    await page.locator("#topic-list .topic-button").filter({ hasText: "Testiaihe oikein" }).click();
     await page.waitForFunction(() => new URL(location.href).searchParams.get("topic") === "testi");
     assert.equal(new URL(page.url()).searchParams.get("q"), "testihakua",
       "Changing topic should preserve the current search term.");
