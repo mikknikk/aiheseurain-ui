@@ -22,12 +22,14 @@
 .home-app-card h2{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:25px;font-weight:600}.home-app-card p{margin:10px 0 22px;color:#526158;line-height:1.6}.home-app-card>span{margin-top:auto;color:#245c3e;font-weight:700}
 .home-footer{margin-top:4rem;padding-top:15px;border-top:1px solid #d9e1da;color:#526158;font-size:12px}
 @media(max-width:760px){
-  .site-topbar,.topbar{min-height:64px;padding:10px 16px;gap:8px;grid-template-columns:minmax(0,1fr)}
-  .site-brand,.brand{grid-column:1;grid-row:1}
-  .site-nav,.site-topbar>.site-nav{grid-column:1;grid-row:2;width:100%;gap:4px;justify-self:stretch}
-  .topbar .site-nav{flex:initial;order:initial}
+  .site-topbar{min-height:64px;padding:10px 16px;gap:8px;grid-template-columns:minmax(0,1fr)}
+  .site-brand{grid-column:1;grid-row:1}
+  .site-topbar>.site-nav{grid-column:1;grid-row:2;width:100%;gap:4px;justify-self:stretch}
+  .topbar{min-height:64px;padding:10px 16px;gap:8px;grid-template-columns:minmax(0,1fr) auto}
+  .brand{grid-column:1;grid-row:1;min-width:0}
+  .topbar-meta{grid-column:2;grid-row:1;justify-self:end;margin-left:0;gap:8px}
+  .topbar .site-nav{grid-column:1 / -1;grid-row:2;flex:initial;order:initial;width:100%;gap:4px;justify-self:stretch}
   .site-nav a{flex:1;justify-content:center;min-height:40px;padding:7px 8px;font-size:13px}
-  .topbar-meta{grid-column:1;grid-row:3;justify-self:end;margin-left:auto}
   .home-page{width:calc(100% - 34px);padding-top:36px}
   .home-apps{grid-template-columns:1fr;margin-top:30px}
   .home-app-card{min-height:155px}
