@@ -5,7 +5,7 @@
 .site-brand strong,.site-brand small{display:block}.site-brand strong{font-size:16px;letter-spacing:.01em}.site-brand small{margin-top:2px;color:#d1ddd4;font-size:12px}
 .site-nav{display:flex;align-items:center;gap:5px}.site-nav a{display:inline-flex;align-items:center;min-height:42px;padding:8px 13px;border:1px solid transparent;border-radius:8px;color:#e1e9e3;text-decoration:none;font-size:14px;font-weight:600}
 .site-nav a:hover{background:#2b3d33;color:#fff}.site-nav a[aria-current=page]{border-color:#718078;background:#2b3d33;color:#fff}
-.site-topbar :focus-visible{outline:3px solid #8db9ff;outline-offset:3px;box-shadow:0 0 0 5px #17251f}
+.site-topbar :focus-visible,.topbar :focus-visible{outline:3px solid #8db9ff;outline-offset:3px;box-shadow:0 0 0 5px #17251f}
 .home-page{width:min(1100px,calc(100% - 3rem));margin:0 auto;padding:clamp(3rem,9vh,6rem) 0 2rem}
 .home-intro{max-width:720px}.home-intro .eyebrow{margin:0 0 12px;color:#526158;font-size:12px;font-weight:700;letter-spacing:.12em}
 .home-intro h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(36px,6vw,58px);font-weight:500;letter-spacing:-.03em;line-height:1.15}
@@ -15,6 +15,15 @@
 .home-app-card:hover{border-color:#9eb9a3;background:#fbfdfb;box-shadow:0 8px 28px rgba(27,49,36,.08)}
 .home-app-card h2{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:25px;font-weight:600}.home-app-card p{margin:10px 0 22px;color:#526158;line-height:1.6}.home-app-card>span{margin-top:auto;color:#245c3e;font-weight:700}
 .home-footer{margin-top:4rem;padding-top:15px;border-top:1px solid #d9e1da;color:#526158;font-size:12px}
-@media(max-width:760px){.site-topbar{min-height:64px;padding:10px 16px;flex-wrap:wrap;gap:8px}.site-nav{width:100%;gap:4px}.site-nav a{flex:1;justify-content:center;min-height:40px;padding:7px 8px;font-size:13px}.home-page{width:calc(100% - 34px);padding-top:36px}.home-apps{grid-template-columns:1fr;margin-top:30px}.home-app-card{min-height:155px}}
+@media(max-width:760px){
+  .site-topbar,.topbar{min-height:64px;padding:10px 16px;flex-wrap:wrap;gap:8px}
+  .site-nav{width:100%;gap:4px}
+  .topbar .site-nav{flex:1 0 100%;order:3}
+  .site-nav a{flex:1;justify-content:center;min-height:40px;padding:7px 8px;font-size:13px}
+  .topbar-meta{margin-left:auto}
+  .home-page{width:calc(100% - 34px);padding-top:36px}
+  .home-apps{grid-template-columns:1fr;margin-top:30px}
+  .home-app-card{min-height:155px}
+}
 @media(max-width:360px){.site-brand small{font-size:11px}.site-nav a{font-size:12px;padding-inline:5px}}
 @media(prefers-reduced-motion:reduce){.home-app-card{transition:none}}
