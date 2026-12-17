@@ -46,7 +46,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
   try {
     await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
-    await page.getByRole("button", { name: /Saavutettavuuden testijulkaisu/ }).waitFor();
+    await page.locator(".article-summary").waitFor();
     await page.getByRole("button", { name: "Testiaihe oikein", exact: true }).waitFor();
     assert.equal(await page.locator("#article-list .article-topic").first().textContent(), "Testiaihe oikein",
       "The configured topic label should be used in article metadata.");
@@ -64,7 +64,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(new URL(page.url()).searchParams.get("q"), "testihakua",
       "Changing topic should preserve the current search term.");
 
-    await page.getByRole("button", { name: /Saavutettavuuden testijulkaisu/ }).click();
+    await page.locator(".article-summary").click();
     await page.waitForFunction(() => {
       const params = new URL(location.href).searchParams;
       return params.get("guid") === "test-guid-1" &&
@@ -78,7 +78,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.goForward();
     await page.waitForFunction(() => new URL(location.href).searchParams.get("guid") === "test-guid-1");
 
-    await page.getByRole("button", { name: /Saavutettavuuden testijulkaisu/ }).click();
+    await page.locator(".article-summary").click();
     await page.waitForFunction(() => !new URL(location.href).searchParams.has("guid"));
     assert.equal(new URL(page.url()).searchParams.get("topic"), "testi");
     assert.equal(new URL(page.url()).searchParams.get("q"), "testihakua");
@@ -95,7 +95,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     // make Enter close it instead of opening it.
     await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
-    await page.getByRole("button", { name: /Saavutettavuuden testijulkaisu/ }).waitFor();
+    await page.locator(".article-summary").waitFor();
 
     const initialAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
