@@ -709,10 +709,7 @@
     readButton.type = "button";
     readButton.className = "mark-unread-button";
     readButton.textContent = isRead ? "Merkitse lukemattomaksi" : "Merkitse luetuksi";
-    readButton.setAttribute(
-      "aria-label",
-      (isRead ? "Merkitse julkaisu lukemattomaksi: " : "Merkitse julkaisu luetuksi: ") + article.title
-    );
+    readButton.setAttribute("aria-label", readButton.textContent + ": " + article.title);
     readButton.addEventListener("click", () => {
       setRead(article.id, !isRead);
       render();
