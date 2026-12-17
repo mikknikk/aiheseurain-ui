@@ -4,22 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17251f">
-  <meta name="description" content="Aiheseuraimen käyttöliittymät: julkaisut ja seurannan hallinta.">
+  <meta name="description" content="Aiheseuraimen julkaisut ja seurannan valvonta yhdessä paikassa.">
   <title>Aiheseurain</title>
+  <link rel="stylesheet" href="css/lukija.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="css/common.css?v=__ASSET_VERSION__">
 </head>
 <body>
-  <main class="home">
-    <header class="intro">
-      <p class="eyebrow">AIHESEURAIN</p>
-      <h1>Aiheseurain</h1>
-      <p>Seuranta-aiheiden julkaisut ja tehtävien valvonta yhdessä paikassa.</p>
-    </header>
-    <nav class="apps" aria-label="Aiheseuraimen sovellukset">
-      <a class="app-card" href="lukija/"><h2>Lukija</h2><p>Selaa ja lue seuranta-aiheista koottuja julkaisuja.</p><span>Avaa Lukija →</span></a>
-      <a class="app-card" href="valvomo/"><h2>Valvomo</h2><p>Seuraa tehtävien, toimitusten ja arkiston tilannetta.</p><span>Avaa Valvomo →</span></a>
+  <a class="skip-link" href="#main-content">Siirry sisältöön</a>
+  <header class="site-topbar">
+    <a class="site-brand" href="./" aria-label="Aiheseurain – Etusivu">
+      <span class="site-brand-mark" aria-hidden="true">A</span>
+      <span><strong>Aiheseurain</strong><small>Seuranta ja julkaisut</small></span>
+    </a>
+    <nav class="site-nav" aria-label="Päänavigaatio">
+      <a href="./" aria-current="page">Etusivu</a>
+      <a href="lukija/">Lukija</a>
+      <a href="valvomo/">Valvomo</a>
     </nav>
-    <footer>Aiheseurain</footer>
+  </header>
+  <main id="main-content" class="home-page">
+    <header class="home-intro">
+      <p class="eyebrow">SEURANTA JA JULKAISUT</p>
+      <h1>Aiheseurain</h1>
+      <p>Aiheseurain kokoaa seuranta-aiheiden raportit luettavaksi ja tarjoaa näkymän tehtävien sekä arkiston tilanteeseen.</p>
+    </header>
+    <nav class="home-apps" aria-label="Aiheseuraimen sovellukset">
+      <a class="home-app-card" href="lukija/"><h2>Lukija</h2><p>Selaa seuranta-aiheista koottuja julkaisuja, hae sisältöä ja seuraa lukutilaa.</p><span>Avaa Lukija →</span></a>
+      <a class="home-app-card" href="valvomo/"><h2>Valvomo</h2><p>Tarkastele arkiston tehtäviä, raportteja ja käsittelyn tilannetta.</p><span>Avaa Valvomo →</span></a>
+    </nav>
+    <footer class="home-footer">Aiheseurain</footer>
   </main>
 </body>
 </html>
