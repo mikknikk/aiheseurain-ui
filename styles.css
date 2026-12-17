@@ -455,3 +455,20 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
     white-space: normal;
   }
 }
+
+
+/* Keep the publication title and metadata row visually connected on hover. */
+.article-heading > .article-meta,
+.article-heading > .article-summary {
+  transition: background-color .12s ease;
+}
+.article-heading:has(> .article-summary:hover) > .article-meta,
+.article-heading:has(> .article-meta:hover) > .article-meta,
+.article-heading:has(> .article-meta:hover) > .article-summary {
+  background-color: #fbfdfb;
+}
+.article-card.is-unread .article-heading:has(> .article-summary:hover) > .article-meta,
+.article-card.is-unread .article-heading:has(> .article-meta:hover) > .article-meta,
+.article-card.is-unread .article-heading:has(> .article-meta:hover) > .article-summary {
+  background-color: #eaf2ec;
+}
