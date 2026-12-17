@@ -1,32 +1,59 @@
-name: Deploy all repository files
+name: Test and deploy
 
 on:
   push:
     branches:
       - main
-
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-all-files
+  group: test-and-deploy-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  accessibility:
+    name: WCAG automated checks
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout tested commit
         uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
         with:
-          ref: main
+          node-version: 22
+
+      - name: Install test dependencies
+        run: npm install --no-save playwright @axe-core/playwright
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start local web server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/aiheseurain-http.log 2>&1 &
+          echo $! > /tmp/aiheseurain-http.pid
+
+      - name: Run accessibility tests
+        run: node .github/accessibility-tests/a11y.cjs
+
+  deploy:
+    name: Deploy
+    needs: accessibility
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@v5
 
       - name: Add cache-busting version to static assets
-        run: |
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" index.html
+        run: sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" index.html
 
       - name: Set up SSH
         env:
@@ -35,11 +62,9 @@ jobs:
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
       - name: Deploy files
@@ -53,12 +78,7 @@ jobs:
           test -n "$REMOTE_PORT"
           test -n "$REMOTE_PATH"
           test -n "$REMOTE_USER"
-
-          ssh -i ~/.ssh/id_ed25519 \
-            -p "$REMOTE_PORT" \
-            "$REMOTE_USER@$REMOTE_HOST" \
-            "mkdir -p '$REMOTE_PATH'"
-
+          ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_PATH'"
           rsync -avz --delete \
             --exclude='.git/' \
             --exclude='.github/' \
