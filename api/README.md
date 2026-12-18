@@ -9,7 +9,7 @@ Configure these environment variables for the PHP-FPM application:
 - `AIHESEURAIN_DB_PATH`: absolute path to the SQLite file in a private directory outside `public/`, for example `/home/aiheseurain/aiheseurain-data/database.sqlite3`.
 - `AIHESEURAIN_APP_KEY`: a cryptographically random secret of at least 32 characters. Keep it outside Git and never expose it to the browser.
 
-The parent directory of the database file must exist and be writable by the PHP-FPM application user. Do not put the database file, backups, or secrets under the public document root.
+The database directory must exist and be writable by the PHP-FPM application user. Keep the config file, database file and backups outside the public document root. Restrict the data directory and config file permissions (for example, directory mode 700 and config mode 600).
 
 ## Initial administrator
 
@@ -34,7 +34,7 @@ Do not deploy or enable the API until:
 3. the public `/api/` directory executes its `index.php` front controller; no custom Nginx rewrite is needed;
 4. HTTPS is active.
 
-The current UI deployment workflow does not yet deploy or activate this API. This is intentional until the Opalstack routing and PHP-FPM environment are confirmed.
+The UI deployment workflow deploys the API only after `/home/aiheseurain/aiheseurain/api/config.local.php` has been created on the server. It preserves that private file and never deploys the SQLite database. Before the first API deployment, create the private configuration file and data directory over SSH. The front controller uses query-based routing, so no custom Nginx rewrite is required.
 
 ## Current endpoints
 
