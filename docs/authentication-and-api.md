@@ -177,7 +177,7 @@ Tietokannan vaihto edellyttää tietojen vientiä, tuontia, eheystarkistuksia ja
 1. **Perusta:** API:n hakemistorakenne, yksityinen tietokantapolku, PDO-yhteys, skeema, migraatiot, varmuuskopiointi ja testit.
 2. **Tunnistautuminen:** ensimmäisen ylläpitäjän komentorivityökalu, kirjautuminen, istunnot, CSRF, uloskirjautuminen ja roolit.
 3. **Lukutilan synkronointi:** API, käyttäjäkohtainen paikallinen tallennus, muutosten jonotus, alkusynkronointi ja kursoripohjainen päivityssynkronointi Lukijassa.
-4. **Valvomon suojaaminen:** kirjautuminen ja oikeustarkistukset ilman nykyisten Valvomon tietolähteiden tai toimintojen tarpeetonta muuttamista.
+4. **Valvomon käyttöoikeusperusta:** nykyinen Valvomo pysyy julkisena. Roolien oikeudet testataan, ja myöhemmin lisättävät suojatut toiminnot tarkistavat käyttöoikeuden erikseen API:ssa. Nykyiseen näkymään ei lisätä kirjautumispakkoa.
 5. **Valvomon muokkaustoiminnot:** erikseen määriteltävät työjonon ja tehtävien kirjoitusrajapinnat auditointilokeineen.
 
 Jokainen vaihe testataan erikseen. Käyttöönottoa ei tehdä ennen kuin palvelimen yksityinen tietokantapolku, PHP-FPM:n kirjoitusoikeudet, varmuuskopiointi ja API:n reititys on varmistettu.
