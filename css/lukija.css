@@ -547,3 +547,6 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   .account-button { padding: 6px 9px; max-width: 112px; font-size: .8rem; }
   .login-dialog-content { padding: 20px; }
 }
+@media (max-width: 380px) {
+  .account-button { max-width: 84px; padding-inline: 6px; }
+}
