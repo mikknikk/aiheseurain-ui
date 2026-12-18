@@ -239,7 +239,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.deepEqual(syncWrites, [{ guid: "test-guid-1", is_read: true }],
       "Local read state should be uploaded to the account on first sign-in.");
     assert.ok(syncReads.includes(0), "Initial sync should start from the saved server cursor.");
-    assert.equal(localStorageSafe(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1"))), "1",
+    assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "1",
       "The account sync cursor should be persisted.");
     const queued = await page.evaluate(() => JSON.parse(localStorage.getItem("aiheseurain-lukija-sync-v1") || "[]"));
     assert.deepEqual(queued, [{ user_id: 2, guid: "test-guid-1", is_read: false }],
