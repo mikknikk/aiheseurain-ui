@@ -60,6 +60,7 @@
   };
 
   const READ_STORAGE_KEY = "aiheseurain-lukija-read-v1";
+  const READ_MIGRATION_KEY = "aiheseurain-lukija-read-migrated-v1";
   const SYNC_STORAGE_KEY = "aiheseurain-lukija-sync-v1";
   const API_BASE = new URL("../api/", window.location.href);
 
@@ -127,6 +128,7 @@
       const data = await apiRequest("/v1/auth/me");
       state.user = data.user;
       state.csrfToken = data.csrf_token;
+      loadAccountReadIds(state.user);
       updateAccountUi();
     } catch (error) {
       state.user = null;
@@ -148,6 +150,7 @@
       });
       state.user = data.user;
       state.csrfToken = data.csrf_token;
+      loadAccountReadIds(state.user);
       el.loginPassword.value = "";
       updateAccountUi();
       el.accountDialog.close();
@@ -176,7 +179,9 @@
     }
     state.user = null;
     state.csrfToken = null;
+    loadReadIds();
     updateAccountUi();
+    render();
     el.accountDialog.close();
     setStatus("Kirjauduttu ulos · paikallinen lukutila säilyy");
   }
@@ -208,7 +213,9 @@
           if (error.status === 401) {
             state.user = null;
             state.csrfToken = null;
+            loadReadIds();
             updateAccountUi();
+            render();
           }
           break;
         }
@@ -255,7 +262,9 @@
       if (error.status === 401) {
         state.user = null;
         state.csrfToken = null;
+        loadReadIds();
         updateAccountUi();
+        render();
       } else {
         setStatus("Lukutilan synkronointi odottaa yhteyttä", true);
       }
@@ -264,18 +273,33 @@
     }
   }
 
-  function loadReadIds() {
+  function loadReadIds(storageKey = READ_STORAGE_KEY) {
     try {
-      const saved = JSON.parse(localStorage.getItem(READ_STORAGE_KEY) || "[]");
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
       state.readIds = new Set(Array.isArray(saved) ? saved.filter(id => typeof id === "string") : []);
     } catch {
       state.readIds = new Set();
     }
   }
 
+  function loadAccountReadIds(user) {
+    const accountKey = READ_STORAGE_KEY + ":user:" + user.id;
+    try {
+      const accountState = localStorage.getItem(accountKey);
+      if (accountState === null && localStorage.getItem(READ_MIGRATION_KEY) !== "1") {
+        localStorage.setItem(accountKey, JSON.stringify(Array.from(state.readIds)));
+        localStorage.setItem(READ_MIGRATION_KEY, "1");
+      }
+    } catch {
+      // The server remains the source of truth if local storage is unavailable.
+    }
+    loadReadIds(accountKey);
+  }
+
   function saveReadIds() {
     try {
-      localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(Array.from(state.readIds)));
+      const storageKey = state.user ? READ_STORAGE_KEY + ":user:" + state.user.id : READ_STORAGE_KEY;
+      localStorage.setItem(storageKey, JSON.stringify(Array.from(state.readIds)));
     } catch {
       setStatus("Lukutilan tallennus ei onnistunut", true);
     }
