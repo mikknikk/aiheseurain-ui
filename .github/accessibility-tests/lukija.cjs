@@ -91,7 +91,8 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
 
   await page.addInitScript(() => {
     localStorage.setItem("aiheseurain-lukija-sync-v1", JSON.stringify([
-      { user_id: 2, guid: "test-guid-1", is_read: false }
+      { user_id: 2, guid: "test-guid-1", is_read: false },
+      { guid: "legacy-guid", is_read: false }
     ]));
   });
 
@@ -236,10 +237,12 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.locator("#login-form button[type=submit]").click();
     await page.getByRole("button", { name: /Kirjautunut käyttäjänä Testikäyttäjä/ }).waitFor();
     await page.waitForFunction(() => document.querySelector("#status").textContent.includes("Kirjautunut"));
-    assert.deepEqual(syncWrites, [{ guid: "test-guid-1", is_read: true }],
-      "Local read state should be uploaded to the account on first sign-in.");
+    assert.deepEqual(syncWrites, [
+      { guid: "legacy-guid", is_read: false },
+      { guid: "test-guid-1", is_read: true }
+    ], "Legacy queued changes and local read state should be uploaded to the first signed-in account.");
     assert.ok(syncReads.includes(0), "Initial sync should start from the saved server cursor.");
-    assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "1",
+    assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "2",
       "The account sync cursor should be persisted.");
     const queued = await page.evaluate(() => JSON.parse(localStorage.getItem("aiheseurain-lukija-sync-v1") || "[]"));
     assert.deepEqual(queued, [{ user_id: 2, guid: "test-guid-1", is_read: false }],
@@ -252,8 +255,8 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.waitForFunction(() =>
       localStorage.getItem("aiheseurain-lukija-read-v1:user:1") === "[]"
     );
-    assert.ok(syncReads.includes(1), "Subsequent sync should request only changes after the stored cursor.");
-    assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "2",
+    assert.ok(syncReads.includes(2), "Subsequent sync should request only changes after the stored cursor.");
+    assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "3",
       "The sync cursor should advance after receiving remote changes.");
 
     await page.setViewportSize({ width: 320, height: 800 });
