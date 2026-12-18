@@ -98,11 +98,30 @@
     try {
       const saved = JSON.parse(localStorage.getItem(SYNC_STORAGE_KEY) || "[]");
       state.pendingSync = Array.isArray(saved)
-        ? saved.filter(item => item && typeof item.guid === "string" && typeof item.is_read === "boolean" && Number.isInteger(Number(item.user_id)))
+        ? saved.filter(item => item && typeof item.guid === "string" && typeof item.is_read === "boolean")
+          .map(item => ({
+            user_id: item.user_id !== undefined && item.user_id !== null && Number.isInteger(Number(item.user_id))
+              ? Number(item.user_id)
+              : null,
+            guid: item.guid,
+            is_read: item.is_read
+          }))
         : [];
     } catch {
       state.pendingSync = [];
     }
+  }
+
+  function adoptLegacyPendingSync(user) {
+    const userId = Number(user.id);
+    let changed = false;
+    for (const item of state.pendingSync) {
+      if (item.user_id === null) {
+        item.user_id = userId;
+        changed = true;
+      }
+    }
+    if (changed) savePendingSync();
   }
 
   function savePendingSync() {
@@ -134,6 +153,7 @@
       state.user = data.user;
       state.csrfToken = data.csrf_token;
       loadAccountReadIds(state.user);
+      adoptLegacyPendingSync(state.user);
       updateAccountUi();
     } catch (error) {
       state.user = null;
@@ -156,6 +176,7 @@
       state.user = data.user;
       state.csrfToken = data.csrf_token;
       loadAccountReadIds(state.user);
+      adoptLegacyPendingSync(state.user);
       el.loginPassword.value = "";
       updateAccountUi();
       el.accountDialog.close();
