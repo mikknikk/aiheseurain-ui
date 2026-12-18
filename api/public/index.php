@@ -495,39 +495,43 @@ if ($method === 'PUT' && preg_match('#^/v1/reader/states/([a-zA-Z0-9._:-]{1,160}
     $isRead = $body['is_read'] ? 1 : 0;
     $now = nowUtc();
 
-    $pdo->exec('BEGIN IMMEDIATE');
+    $pdo->beginTransaction();
     try {
-        $find = $pdo->prepare(
-            'SELECT is_read FROM article_states WHERE user_id = :user_id AND article_guid = :guid'
+        $update = $pdo->prepare(
+            'UPDATE article_states SET is_read = :is_read, updated_at = :updated_at
+             WHERE user_id = :user_id AND article_guid = :guid AND is_read <> :is_read'
         );
-        $find->execute([':user_id' => $user['user_id'], ':guid' => $guid]);
-        $current = $find->fetchColumn();
+        $update->execute([
+            ':is_read' => $isRead,
+            ':updated_at' => $now,
+            ':user_id' => $user['user_id'],
+            ':guid' => $guid,
+        ]);
 
-        if ($current === false) {
-            $insert = $pdo->prepare(
-                'INSERT INTO article_states (user_id, article_guid, is_read, updated_at)
-                 VALUES (:user_id, :guid, :is_read, :updated_at)'
+        if ($update->rowCount() === 0) {
+            $find = $pdo->prepare(
+                'SELECT is_read FROM article_states WHERE user_id = :user_id AND article_guid = :guid'
             );
-            $insert->execute([
-                ':user_id' => $user['user_id'],
-                ':guid' => $guid,
-                ':is_read' => $isRead,
-                ':updated_at' => $now,
-            ]);
-        } elseif ((int) $current === $isRead) {
-            $pdo->commit();
-            Response::json(['status' => 'unchanged']);
-        } else {
-            $update = $pdo->prepare(
-                'UPDATE article_states SET is_read = :is_read, updated_at = :updated_at
-                 WHERE user_id = :user_id AND article_guid = :guid'
-            );
-            $update->execute([
-                ':is_read' => $isRead,
-                ':updated_at' => $now,
-                ':user_id' => $user['user_id'],
-                ':guid' => $guid,
-            ]);
+            $find->execute([':user_id' => $user['user_id'], ':guid' => $guid]);
+            $current = $find->fetchColumn();
+
+            if ($current !== false && (int) $current === $isRead) {
+                $pdo->commit();
+                Response::json(['status' => 'unchanged']);
+            }
+
+            if ($current === false) {
+                $insert = $pdo->prepare(
+                    'INSERT INTO article_states (user_id, article_guid, is_read, updated_at)
+                     VALUES (:user_id, :guid, :is_read, :updated_at)'
+                );
+                $insert->execute([
+                    ':user_id' => $user['user_id'],
+                    ':guid' => $guid,
+                    ':is_read' => $isRead,
+                    ':updated_at' => $now,
+                ]);
+            }
         }
 
         $change = $pdo->prepare(
