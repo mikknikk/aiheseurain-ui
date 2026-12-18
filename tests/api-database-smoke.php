@@ -30,6 +30,44 @@ $adminPermissions = $pdo->query(
 check((int) $adminPermissions === 7, 'administrator receives all initial permissions');
 
 $now = gmdate('Y-m-d H:i:s');
+require_once __DIR__ . '/../api/app/Response.php';
+require_once __DIR__ . '/../api/app/Security.php';
+
+$roleUser = $pdo->prepare('SELECT id FROM roles WHERE name = :name');
+$roleUser->execute([':name' => 'user']);
+$userRoleId = (int) $roleUser->fetchColumn();
+$roleUser->execute([':name' => 'operator']);
+$operatorRoleId = (int) $roleUser->fetchColumn();
+$roleUser->execute([':name' => 'admin']);
+$adminRoleId = (int) $roleUser->fetchColumn();
+
+$createAccount = $pdo->prepare(
+    'INSERT INTO users (username, password_hash, display_name, is_active, created_at, updated_at)
+     VALUES (:username, :hash, :name, 1, :created, :updated)'
+);
+$accountIds = [];
+foreach (['user', 'operator', 'admin'] as $roleName) {
+    $createAccount->execute([
+        ':username' => 'permission-' . $roleName,
+        ':hash' => password_hash('correct horse battery staple', PASSWORD_DEFAULT),
+        ':name' => $roleName,
+        ':created' => $now,
+        ':updated' => $now,
+    ]);
+    $accountIds[$roleName] = (int) $pdo->lastInsertId();
+}
+$assignRole = $pdo->prepare('INSERT INTO user_roles (user_id, role_id) VALUES (:user_id, :role_id)');
+$assignRole->execute([':user_id' => $accountIds['user'], ':role_id' => $userRoleId]);
+$assignRole->execute([':user_id' => $accountIds['operator'], ':role_id' => $operatorRoleId]);
+$assignRole->execute([':user_id' => $accountIds['admin'], ':role_id' => $adminRoleId]);
+
+check(Security::hasPermission($pdo, $accountIds['user'], 'reader.sync'), 'regular users can synchronize Reader state');
+check(!Security::hasPermission($pdo, $accountIds['user'], 'tasks.edit'), 'regular users cannot edit Valvomo tasks');
+check(Security::hasPermission($pdo, $accountIds['operator'], 'valvomo.view'), 'operators have the Valvomo view permission');
+check(Security::hasPermission($pdo, $accountIds['operator'], 'tasks.view'), 'operators can view task data');
+check(!Security::hasPermission($pdo, $accountIds['operator'], 'tasks.edit'), 'operators cannot edit tasks by default');
+check(Security::hasPermission($pdo, $accountIds['admin'], 'tasks.edit'), 'administrators can edit tasks');
+check(Security::hasPermission($pdo, $accountIds['admin'], 'users.manage'), 'administrators can manage users');
 $insert = $pdo->prepare(
     'INSERT INTO users (username, password_hash, display_name, is_active, created_at, updated_at)
      VALUES (:username, :hash, :name, 1, :created, :updated)'
