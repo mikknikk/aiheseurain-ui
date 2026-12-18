@@ -5,10 +5,7 @@ final class Database
 {
     public static function connect(): PDO
     {
-        $path = getenv('AIHESEURAIN_DB_PATH');
-        if (!$path) {
-            throw new RuntimeException('AIHESEURAIN_DB_PATH is not configured.');
-        }
+        $path = AppConfig::values()['database_path'];
 
         if ($path[0] !== DIRECTORY_SEPARATOR) {
             throw new RuntimeException('AIHESEURAIN_DB_PATH must be an absolute path.');
