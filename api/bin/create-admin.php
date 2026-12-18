@@ -1,11 +1,13 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/app/Config.php';
 require_once dirname(__DIR__) . '/app/Database.php';
 
-$databasePath = getenv('AIHESEURAIN_DB_PATH');
-if (!$databasePath) {
-    fwrite(STDERR, "AIHESEURAIN_DB_PATH is not configured.\n");
+try {
+    AppConfig::values();
+} catch (Throwable $error) {
+    fwrite(STDERR, "Private API configuration is missing or invalid.\n");
     exit(1);
 }
 
