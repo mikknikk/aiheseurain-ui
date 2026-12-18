@@ -21,4 +21,6 @@ Saavutettavuustestit suoritetaan sekä Lukijalle että Valvomolle ennen deployta
 
 ## Kirjautuminen ja API
 
-Kirjautumisen, käyttäjäroolien, lukutilan synkronoinnin ja API:n arkkitehtuurisuunnitelma on dokumentissa [docs/authentication-and-api.md](docs/authentication-and-api.md). PHP API:n lähdekoodi ja käyttöönotto-ohjeet ovat hakemistossa [api/](api/). API:n käyttöönotto edellyttää vielä Opalstackin yksityisen tietokantapolun, PHP-FPM-ympäristömuuttujien ja Nginx-reitityksen määrittämistä; nykyinen UI-deploy ei ota API:a automaattisesti käyttöön.
+Kirjautumisen, käyttäjäroolien, lukutilan synkronoinnin ja API:n arkkitehtuurisuunnitelma on dokumentissa [docs/authentication-and-api.md](docs/authentication-and-api.md). PHP API:n lähdekoodi ja käyttöönotto-ohjeet ovat hakemistossa [api/](api/).
+
+Palvelimella API:n yksityinen lähdekoodi ja asetukset ovat hakemistossa `/home/aiheseurain/aiheseurain/api/`. Julkinen sisääntulopiste julkaistaan hakemistoon `/home/aiheseurain/aiheseurain/public/api/`, ja SQLite-tietokanta sijoitetaan yksityiseen hakemistoon `/home/aiheseurain/aiheseurain/data/`. API:n käyttöönotto edellyttää, että yksityinen `api/config.local.php` luodaan palvelimelle. Kun tiedosto on olemassa, seuraava onnistunut UI-deploy julkaisee myös API:n lähdekoodin ja julkisen sisääntulopisteen. Katso tarkat vaiheet [API:n käyttöönotto-ohjeesta](api/README.md).
