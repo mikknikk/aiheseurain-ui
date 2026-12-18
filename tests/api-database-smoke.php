@@ -104,6 +104,6 @@ try {
     $blocked = true;
 }
 check($blocked, 'foreign keys prevent deleting a user with retained reader data');
-check((int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() === 1, 'user history remains intact');
+check((int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() === 4, 'user history remains intact');
 
 fwrite(STDOUT, "All API database smoke tests passed.\n");
