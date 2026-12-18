@@ -32,6 +32,49 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
 
+  let authenticated = false;
+  const serverStates = new Map();
+  const syncWrites = [];
+  await page.route("**/api/**", async route => {
+    const url = new URL(route.request().url());
+    const endpoint = url.searchParams.get("r");
+    const method = route.request().method();
+    if (endpoint === "/v1/auth/me" && method === "GET") {
+      if (!authenticated) return route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "authentication_required" }) });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+        user: { id: 1, username: "admin", display_name: "Testikäyttäjä", roles: ["admin"], permissions: ["reader.sync"] },
+        csrf_token: "test-csrf-token"
+      }) });
+    }
+    if (endpoint === "/v1/auth/login" && method === "POST") {
+      authenticated = true;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+        user: { id: 1, username: "admin", display_name: "Testikäyttäjä" },
+        csrf_token: "test-csrf-token"
+      }) });
+    }
+    if (endpoint === "/v1/reader/states" && method === "GET") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+        states: Array.from(serverStates, ([article_guid, is_read]) => ({ article_guid, is_read, updated_at: "2026-12-19 00:00:00" })),
+        cursor: 0
+      }) });
+    }
+    if (endpoint?.startsWith("/v1/reader/states/") && method === "PUT") {
+      assert.equal(route.request().headers()["x-csrf-token"], "test-csrf-token",
+        "Reader state writes must include the CSRF token.");
+      const guid = decodeURIComponent(endpoint.slice("/v1/reader/states/".length));
+      const body = route.request().postDataJSON();
+      serverStates.set(guid, body.is_read);
+      syncWrites.push({ guid, is_read: body.is_read });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: "ok" }) });
+    }
+    if (endpoint === "/v1/auth/logout" && method === "POST") {
+      authenticated = false;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: "ok" }) });
+    }
+    return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "not_found" }) });
+  });
+
   await page.route("**/topics.json", route => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({ testi: "Testiaihe oikein" })
@@ -159,6 +202,23 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
 
     await page.getByLabel("Hae julkaisuista").fill("ei-osumaa-xyz");
     await page.getByText("Hakuehdoilla ei löytynyt julkaisuja.").waitFor();
+
+    // The account dialog is keyboard-accessible and login migrates local read state.
+    await page.getByRole("button", { name: "Kirjaudu Aiheseuraimeen" }).click();
+    await page.getByRole("dialog", { name: "Aiheseuraimen käyttäjätili" }).waitFor();
+    const dialogAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    assert.equal(dialogAxe.violations.length, 0,
+      "Axe violations (account dialog): " + dialogAxe.violations.map(v => v.id + ": " + v.help).join("; "));
+    await page.getByLabel("Käyttäjätunnus").fill("admin");
+    await page.getByLabel("Salasana").fill("test-password");
+    await page.locator("#login-form button[type=submit]").click();
+    await page.getByRole("button", { name: /Kirjautunut käyttäjänä Testikäyttäjä/ }).waitFor();
+    await page.waitForFunction(() => document.querySelector("#status").textContent.includes("Kirjautunut"));
+    assert.deepEqual(syncWrites, [{ guid: "test-guid-1", is_read: true }],
+      "Local read state should be uploaded to the account on first sign-in.");
+
     await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.getByLabel("Hae julkaisuista").fill("");
