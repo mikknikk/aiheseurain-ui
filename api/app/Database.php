@@ -8,7 +8,7 @@ final class Database
         $path = AppConfig::values()['database_path'];
 
         if ($path[0] !== DIRECTORY_SEPARATOR) {
-            throw new RuntimeException('AIHESEURAIN_DB_PATH must be an absolute path.');
+            throw new RuntimeException('The database path must be absolute.');
         }
 
         $directory = dirname($path);
@@ -16,12 +16,29 @@ final class Database
             throw new RuntimeException('The private database directory is unavailable or not writable.');
         }
 
-        $documentRoot = realpath((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''));
         $databaseDirectory = realpath($directory);
-        if ($documentRoot && $databaseDirectory &&
-            ($databaseDirectory === $documentRoot ||
-             strpos($databaseDirectory, $documentRoot . DIRECTORY_SEPARATOR) === 0)) {
+        $applicationRoot = realpath(dirname(__DIR__, 2));
+        $publicDirectory = $applicationRoot === false
+            ? false
+            : realpath($applicationRoot . DIRECTORY_SEPARATOR . 'public');
+
+        // Always protect the application's actual public directory. This also
+        // works for CLI commands, where DOCUMENT_ROOT may be unset or misleading.
+        if ($databaseDirectory !== false && $publicDirectory !== false &&
+            ($databaseDirectory === $publicDirectory ||
+             strpos($databaseDirectory, $publicDirectory . DIRECTORY_SEPARATOR) === 0)) {
             throw new RuntimeException('The database must be stored outside the public document root.');
+        }
+
+        // In web requests, also protect the document root configured by the host.
+        // CLI environments can expose an unrelated DOCUMENT_ROOT, so do not use it there.
+        if (PHP_SAPI !== 'cli') {
+            $documentRoot = realpath((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''));
+            if ($databaseDirectory !== false && $documentRoot !== false &&
+                ($databaseDirectory === $documentRoot ||
+                 strpos($databaseDirectory, $documentRoot . DIRECTORY_SEPARATOR) === 0)) {
+                throw new RuntimeException('The database must be stored outside the public document root.');
+            }
         }
 
         $pdo = new PDO('sqlite:' . $path, null, null, [
