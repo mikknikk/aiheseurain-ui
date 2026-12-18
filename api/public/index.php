@@ -1,6 +1,15 @@
 <?php
 declare(strict_types=1);
 
+ini_set('display_errors', '0');
+set_exception_handler(static function (Throwable $error): void {
+    error_log('Aiheseurain API error: ' . $error->getMessage());
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo '{"error":"internal_server_error"}';
+});
+
 require_once dirname(__DIR__, 2) . '/api/app/bootstrap.php';
 
 header('X-Content-Type-Options: nosniff');
