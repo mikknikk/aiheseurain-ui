@@ -78,13 +78,8 @@ final class Security
         return $row;
     }
 
-    public static function requirePermission(PDO $pdo, string $permission): array
+    public static function hasPermission(PDO $pdo, int $userId, string $permission): bool
     {
-        $user = self::current($pdo);
-        if (!$user) {
-            Response::json(['error' => 'authentication_required'], 401);
-        }
-
         $statement = $pdo->prepare(
             'SELECT COUNT(*) FROM user_roles ur
              JOIN role_permissions rp ON rp.role_id = ur.role_id
@@ -92,11 +87,21 @@ final class Security
              WHERE ur.user_id = :user_id AND p.name = :permission'
         );
         $statement->execute([
-            ':user_id' => $user['user_id'],
+            ':user_id' => $userId,
             ':permission' => $permission,
         ]);
 
-        if ((int) $statement->fetchColumn() < 1) {
+        return (int) $statement->fetchColumn() > 0;
+    }
+
+    public static function requirePermission(PDO $pdo, string $permission): array
+    {
+        $user = self::current($pdo);
+        if (!$user) {
+            Response::json(['error' => 'authentication_required'], 401);
+        }
+
+        if (!self::hasPermission($pdo, (int) $user['user_id'], $permission)) {
             Response::json(['error' => 'permission_denied'], 403);
         }
 
