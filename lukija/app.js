@@ -245,6 +245,7 @@
       saveReadIds();
       savePendingSync();
       await flushPendingSync();
+      if (!state.user) return;
 
       const latest = await apiRequest("/v1/reader/states");
       const latestRemote = new Map((latest.states || []).map(item => [item.article_guid, item]));
