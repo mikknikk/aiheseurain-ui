@@ -92,7 +92,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem(SYNC_STORAGE_KEY) || "[]");
       state.pendingSync = Array.isArray(saved)
-        ? saved.filter(item => item && typeof item.guid === "string" && typeof item.is_read === "boolean")
+        ? saved.filter(item => item && typeof item.guid === "string" && typeof item.is_read === "boolean" && Number.isInteger(Number(item.user_id)))
         : [];
     } catch {
       state.pendingSync = [];
@@ -186,7 +186,7 @@
     const article = state.articles.find(item => item.id === articleId);
     if (!article || !article.guid) return;
     state.pendingSync = state.pendingSync.filter(item => item.guid !== article.guid);
-    state.pendingSync.push({ guid: article.guid, is_read: Boolean(isRead) });
+    state.pendingSync.push({ user_id: Number(state.user.id), guid: article.guid, is_read: Boolean(isRead) });
     savePendingSync();
     void flushPendingSync();
   }
@@ -195,13 +195,14 @@
     if (!state.user || state.flushingSync) return;
     state.flushingSync = true;
     try {
-      while (state.pendingSync.length && state.user) {
-        const change = state.pendingSync[0];
+      while (state.pendingSync.some(item => item.user_id === Number(state.user.id)) && state.user) {
+        const changeIndex = state.pendingSync.findIndex(item => item.user_id === Number(state.user.id));
+        const change = state.pendingSync[changeIndex];
         try {
           await apiRequest("/v1/reader/states/" + encodeURIComponent(change.guid), {
             method: "PUT", body: { is_read: change.is_read }, csrf: true
           });
-          state.pendingSync.shift();
+          state.pendingSync.splice(changeIndex, 1);
           savePendingSync();
         } catch (error) {
           if (error.status === 401) {
@@ -223,7 +224,7 @@
     try {
       const snapshot = await apiRequest("/v1/reader/states");
       const remote = new Map((snapshot.states || []).map(item => [item.article_guid, item]));
-      const pendingGuids = new Set(state.pendingSync.map(item => item.guid));
+      const pendingGuids = new Set(state.pendingSync.filter(item => item.user_id === Number(state.user.id)).map(item => item.guid));
       for (const article of state.articles) {
         if (pendingGuids.has(article.guid)) continue;
         const saved = remote.get(article.guid);
@@ -231,7 +232,7 @@
           if (Number(saved.is_read) === 1) state.readIds.add(article.id);
           else state.readIds.delete(article.id);
         } else if (state.readIds.has(article.id)) {
-          state.pendingSync.push({ guid: article.guid, is_read: true });
+          state.pendingSync.push({ user_id: Number(state.user.id), guid: article.guid, is_read: true });
         }
       }
       saveReadIds();
@@ -240,7 +241,7 @@
 
       const latest = await apiRequest("/v1/reader/states");
       const latestRemote = new Map((latest.states || []).map(item => [item.article_guid, item]));
-      const stillPending = new Set(state.pendingSync.map(item => item.guid));
+      const stillPending = new Set(state.pendingSync.filter(item => item.user_id === Number(state.user.id)).map(item => item.guid));
       for (const article of state.articles) {
         if (stillPending.has(article.guid)) continue;
         const saved = latestRemote.get(article.guid);
