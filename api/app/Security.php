@@ -8,11 +8,7 @@ final class Security
 
     public static function appKey(): string
     {
-        $key = getenv('AIHESEURAIN_APP_KEY');
-        if (!$key || strlen($key) < 32) {
-            throw new RuntimeException('AIHESEURAIN_APP_KEY must contain at least 32 characters.');
-        }
-        return $key;
+        return AppConfig::values()['app_key'];
     }
 
     public static function issueSession(PDO $pdo, int $userId): array
