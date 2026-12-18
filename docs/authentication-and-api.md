@@ -9,7 +9,7 @@ Tämä dokumentti määrittelee Aiheseuraimen yhteisen kirjautumis- ja käyttäj
 - Palvelinpuolen toteutus tehdään PHP:llä. Erillistä Python/Flask-palvelua ei lisätä.
 - Tietokanta on aluksi SQLite. PHP käyttää sitä PDO SQLite -ajurin kautta.
 - Palvelimella havaittu SQLite-versio on 3.7.17. SQL:n on oltava tämän version kanssa yhteensopivaa.
-- Tietokantatiedosto ja salaisuudet sijoitetaan julkisen `public/`-hakemiston ulkopuolelle. PHP-FPM:n asetukset luetaan palvelimella olevasta Gitin ulkopuolisesta `api/config.local.php`-tiedostosta.
+- Tietokantatiedosto ja salaisuudet sijoitetaan julkisen `public/`-hakemiston ulkopuolelle. PHP-FPM:n asetukset luetaan palvelimella olevasta Gitin ulkopuolisesta `api/config.local.php`-tiedostosta. API:n reititys käyttää `r`-kyselyparametria, jotta hallitun Nginxin rewrite-sääntöjä ei tarvita.
 - Tietokantakerros erotetaan sovelluslogiikasta niin, että PostgreSQL:ään siirtyminen on myöhemmin mahdollista ilman käyttöliittymien tai liiketoimintalogiikan uudelleenkirjoittamista.
 - Julkista rekisteröitymistä ei ole. Ensimmäinen ylläpitäjä luodaan palvelimen komentoriviltä; myöhemmät käyttäjät lisää ylläpitäjä.
 - Lukija säilyy julkisena. Kirjautuminen tarvitaan henkilökohtaiseen lukutilaan ja muihin käyttäjäkohtaisiin toimintoihin.
