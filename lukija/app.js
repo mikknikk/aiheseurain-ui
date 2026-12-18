@@ -17,6 +17,7 @@
     user: null,
     csrfToken: null,
     pendingSync: [],
+    syncCursor: null,
     syncing: false,
     flushingSync: false
   };
@@ -62,11 +63,15 @@
   const READ_STORAGE_KEY = "aiheseurain-lukija-read-v1";
   const READ_MIGRATION_KEY = "aiheseurain-lukija-read-migrated-v1";
   const SYNC_STORAGE_KEY = "aiheseurain-lukija-sync-v1";
+  const SYNC_CURSOR_STORAGE_KEY = "aiheseurain-lukija-sync-cursor-v1";
   const API_BASE = new URL("../api/", window.location.href);
 
-  function apiUrl(route) {
+  function apiUrl(route, query = {}) {
     const url = new URL(API_BASE);
     url.searchParams.set("r", route);
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
+    }
     return url;
   }
 
@@ -79,7 +84,7 @@
       request.body = JSON.stringify(options.body);
     }
     if (options.csrf && state.csrfToken) headers["X-CSRF-Token"] = state.csrfToken;
-    const response = await fetch(apiUrl(route), request);
+    const response = await fetch(apiUrl(route, options.query), request);
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
       const error = new Error(payload.error || ("HTTP " + response.status));
@@ -182,6 +187,7 @@
     }
     state.user = null;
     state.csrfToken = null;
+    state.syncCursor = null;
     loadReadIds();
     updateAccountUi();
     render();
@@ -219,6 +225,7 @@
           if (error.status === 401) {
             state.user = null;
             state.csrfToken = null;
+            state.syncCursor = null;
             loadReadIds();
             updateAccountUi();
             render();
@@ -231,39 +238,79 @@
     }
   }
 
+  function applyRemoteChanges(changes, pendingGuids) {
+    const articlesByGuid = new Map(state.articles.map(article => [article.guid, article]));
+    for (const change of changes) {
+      const article = articlesByGuid.get(change.article_guid);
+      if (!article || pendingGuids.has(change.article_guid)) continue;
+      if (Number(change.is_read) === 1) state.readIds.add(article.id);
+      else state.readIds.delete(article.id);
+    }
+  }
+
+  async function fetchRemoteChanges(userId, pendingGuids) {
+    let cursor = Number.isInteger(state.syncCursor) ? state.syncCursor : 0;
+    let hasMore = true;
+    while (hasMore && state.user && Number(state.user.id) === userId) {
+      const data = await apiRequest("/v1/reader/changes", { query: { after: cursor } });
+      if (!state.user || Number(state.user.id) !== userId) return false;
+      const changes = Array.isArray(data.changes) ? data.changes : [];
+      applyRemoteChanges(changes, pendingGuids);
+      const nextCursor = Number(data.cursor);
+      if (Number.isInteger(nextCursor) && nextCursor >= cursor) {
+        state.syncCursor = nextCursor;
+        cursor = nextCursor;
+        saveSyncCursor();
+      }
+      hasMore = changes.length === 1000 && cursor > Number(data.previous_cursor ?? -1);
+      if (changes.length === 1000 && cursor === Number(data.cursor) && cursor === Number(data.next_cursor)) break;
+      if (changes.length === 1000 && !Number.isInteger(nextCursor)) break;
+      if (changes.length === 1000 && cursor === 0) break;
+      if (changes.length < 1000) hasMore = false;
+    }
+    return true;
+  }
+
   async function syncReaderState() {
     if (!state.user || state.syncing) return false;
+    const userId = Number(state.user.id);
     state.syncing = true;
     try {
-      const snapshot = await apiRequest("/v1/reader/states");
-      const remote = new Map((snapshot.states || []).map(item => [item.article_guid, item]));
-      const pendingGuids = new Set(state.pendingSync.filter(item => item.user_id === Number(state.user.id)).map(item => item.guid));
-      for (const article of state.articles) {
-        if (pendingGuids.has(article.guid)) continue;
-        const saved = remote.get(article.guid);
-        if (saved) {
-          if (Number(saved.is_read) === 1) state.readIds.add(article.id);
-          else state.readIds.delete(article.id);
-        } else if (state.readIds.has(article.id)) {
-          state.pendingSync.push({ user_id: Number(state.user.id), guid: article.guid, is_read: true });
+      let pendingGuids = new Set(state.pendingSync
+        .filter(item => item.user_id === userId).map(item => item.guid));
+
+      if (state.syncCursor === null) {
+        const snapshot = await apiRequest("/v1/reader/states");
+        if (!state.user || Number(state.user.id) !== userId) return false;
+        const remote = new Map((snapshot.states || []).map(item => [item.article_guid, item]));
+        for (const article of state.articles) {
+          if (pendingGuids.has(article.guid)) continue;
+          const saved = remote.get(article.guid);
+          if (saved) {
+            if (Number(saved.is_read) === 1) state.readIds.add(article.id);
+            else state.readIds.delete(article.id);
+          } else if (state.readIds.has(article.id)) {
+            state.pendingSync.push({ user_id: userId, guid: article.guid, is_read: true });
+          }
         }
+        state.syncCursor = Number.isInteger(Number(snapshot.cursor)) ? Number(snapshot.cursor) : 0;
+        saveSyncCursor();
+      } else {
+        await fetchRemoteChanges(userId, pendingGuids);
       }
+
+      if (!state.user || Number(state.user.id) !== userId) return false;
+      pendingGuids = new Set(state.pendingSync
+        .filter(item => item.user_id === userId).map(item => item.guid));
       saveReadIds();
       savePendingSync();
       await flushPendingSync();
-      if (!state.user) return false;
-      if (state.pendingSync.some(item => item.user_id === Number(state.user.id))) return false;
+      if (!state.user || Number(state.user.id) !== userId) return false;
+      if (state.pendingSync.some(item => item.user_id === userId)) return false;
 
-      const latest = await apiRequest("/v1/reader/states");
-      const latestRemote = new Map((latest.states || []).map(item => [item.article_guid, item]));
-      const stillPending = new Set(state.pendingSync.filter(item => item.user_id === Number(state.user.id)).map(item => item.guid));
-      for (const article of state.articles) {
-        if (stillPending.has(article.guid)) continue;
-        const saved = latestRemote.get(article.guid);
-        if (!saved) continue;
-        if (Number(saved.is_read) === 1) state.readIds.add(article.id);
-        else state.readIds.delete(article.id);
-      }
+      pendingGuids = new Set();
+      await fetchRemoteChanges(userId, pendingGuids);
+      if (!state.user || Number(state.user.id) !== userId) return false;
       saveReadIds();
       render();
       return true;
@@ -271,6 +318,7 @@
       if (error.status === 401) {
         state.user = null;
         state.csrfToken = null;
+        state.syncCursor = null;
         loadReadIds();
         updateAccountUi();
         render();
@@ -304,6 +352,21 @@
       // The server remains the source of truth if local storage is unavailable.
     }
     loadReadIds(accountKey);
+    try {
+      const cursor = localStorage.getItem(SYNC_CURSOR_STORAGE_KEY + ":" + user.id);
+      state.syncCursor = cursor !== null && /^\\d+$/.test(cursor) ? Number(cursor) : null;
+    } catch {
+      state.syncCursor = null;
+    }
+  }
+
+  function saveSyncCursor() {
+    if (!state.user || !Number.isInteger(state.syncCursor)) return;
+    try {
+      localStorage.setItem(SYNC_CURSOR_STORAGE_KEY + ":" + state.user.id, String(state.syncCursor));
+    } catch {
+      setStatus("Synkronointikursorin tallennus ei onnistunut", true);
+    }
   }
 
   function saveReadIds() {
