@@ -90,6 +90,17 @@ Do not put the database or private configuration under `public/`.
 
 All state-changing authenticated requests require the `X-CSRF-Token` header returned by login or `/auth/me`. Authentication uses a secure, HttpOnly cookie.
 
+## Public Valvomo and permissions
+
+The current Valvomo is public. Its existing static application and read-only archive data are not behind a login screen and do not require a session. The `valvomo.view` permission is reserved for a future case where a specific Valvomo API resource itself needs to be restricted; it is not a gate for the current public page.
+
+Future write endpoints (for example, task queue editing) must enforce the relevant permission on the server for each request. They must require an authenticated session, CSRF validation, and the narrow permission required by the operation (for example, `tasks.edit`). The browser may show or hide controls based on `GET /auth/me`, but browser-side checks are only presentation: the API is the security boundary. Successful changes must create an `audit_log` entry. No task-queue write endpoint is implemented yet; its data model and existing GitHub workflow must be reviewed before implementation.
+
+Initial permission expectations:
+- `user`: personal Reader sync; no Valvomo write permissions.
+- `operator`: reserved for future restricted operational capabilities; currently has `valvomo.view` and `tasks.view`, but not `tasks.edit`.
+- `admin`: all current permissions, including `tasks.edit` and `users.manage`.
+
 ## SQLite compatibility
 
 The initial schema and SQL statements intentionally avoid SQLite features newer than 3.7.17. CI runs PHP syntax checks and schema smoke tests. Before production activation, run the tests against the exact PHP-FPM SQLite library version as well.
