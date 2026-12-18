@@ -45,7 +45,11 @@ const topics = {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const errors = [];
+  const apiRequests = [];
   page.on("pageerror", error => errors.push(error.message));
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.startsWith("/api/")) apiRequests.push(request.url());
+  });
 
   await page.route("**/data/overview.json", route => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify(overview)
@@ -61,6 +65,8 @@ const topics = {
     await page.goto("http://127.0.0.1:4173/valvomo/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Valvomo" }).waitFor();
     await page.getByText("Tiedot päivitetty").waitFor();
+    assert.deepEqual(apiRequests, [],
+      "The current public Valvomo must not require an authenticated API session.");
     await page.getByRole("button", { name: "testiaihe", exact: true }).waitFor();
     assert.equal(await page.locator("#metrics .metric").count(), 7,
       "The overview should render all seven metric cards.");
