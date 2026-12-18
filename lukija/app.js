@@ -350,7 +350,9 @@
     loadReadIds(accountKey);
     try {
       const cursor = localStorage.getItem(SYNC_CURSOR_STORAGE_KEY + ":" + user.id);
-      state.syncCursor = cursor !== null && /^\\d+$/.test(cursor) ? Number(cursor) : null;
+      state.syncCursor = cursor !== null && cursor !== "" && Number.isSafeInteger(Number(cursor)) && Number(cursor) >= 0
+        ? Number(cursor)
+        : null;
     } catch {
       state.syncCursor = null;
     }
