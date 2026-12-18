@@ -19,7 +19,7 @@ Tämä dokumentti määrittelee Aiheseuraimen yhteisen kirjautumis- ja käyttäj
 - Tietokantakerros erotetaan sovelluslogiikasta niin, että PostgreSQL:ään siirtyminen on myöhemmin mahdollista ilman käyttöliittymien tai liiketoimintalogiikan uudelleenkirjoittamista.
 - Julkista rekisteröitymistä ei ole. Ensimmäinen ylläpitäjä luodaan palvelimen komentoriviltä; myöhemmät käyttäjät lisää ylläpitäjä.
 - Lukija säilyy julkisena. Kirjautuminen tarvitaan henkilökohtaiseen lukutilaan ja muihin käyttäjäkohtaisiin toimintoihin.
-- Valvomo suojataan kirjautumisella ja roolipohjaisilla oikeuksilla.
+- Valvomo ja sen nykyiset tietojen katselutoiminnot ovat julkisia eivätkä edellytä kirjautumista. Vain erikseen määriteltävät tulevat muokkaus- ja hallintatoiminnot suojataan kirjautumisella ja tehtäväkohtaisilla oikeuksilla.
 - Lukutila synkronoidaan käyttäjän laitteiden välillä. Paikallinen lukutila säilyy käytettävissä myös API:n tilapäisen häiriön aikana.
 - Nykyinen GitHub-pohjainen raporttien tuotanto, arkistointi ja julkaisusyötteiden muodostaminen eivät riipu käyttäjätietokannasta.
 
@@ -49,7 +49,7 @@ Ei lisätä Redis-palvelinta, Dockeria, erillistä sovelluspalvelinta eikä ORM-
 
 ## 3. Arkkitehtuuri ja vastuut
 
-Selain (Lukija tai Valvomo) kutsuu yhteistä API:a HTTPS:n yli. API tarkistaa istunnon ja käyttöoikeuden ennen suojattua toimintoa. API käyttää tietokantaa vain tietokantakerroksen kautta.
+Selain (Lukija tai Valvomo) kutsuu yhteistä API:a HTTPS:n yli. Julkiset näkymät hakevat nykyiset raportti- ja arkistotiedot nykyisistä julkisista tietolähteistä. API tarkistaa istunnon ja täsmällisen käyttöoikeuden vain niissä toiminnoissa, jotka on määritelty suojatuiksi. API käyttää tietokantaa vain tietokantakerroksen kautta.
 
 Tietokanta sisältää käyttäjäkohtaiset tiedot ja myöhemmin Valvomon hallintatietoja. Se ei korvaa nykyisiä GitHub-repositorioita raporttien, tehtävien, arkiston tai julkaisujen ensisijaisina tietolähteinä.
 
@@ -189,7 +189,7 @@ Ensimmäiseen versioon ei toteuteta:
 - sosiaalisen median kirjautumista tai ulkoista identiteetintarjoajaa
 - sähköpostitse tehtävää salasanan palautusta ennen kuin lähetyspalvelu on päätetty
 - monimutkaista organisaatio- tai ryhmäkohtaista käyttöoikeusmallia
-- Valvomon työjonon kirjoitustoimintoja
+- Valvomon työjonon kirjoitustoimintoja ennen kuin nykyiset tehtävä- ja GitHub-työnkulut on tarkastettu
 - raporttien tai arkiston siirtämistä SQLite-tietokantaan
 
 Nämä voidaan lisätä myöhemmin todellisen tarpeen perusteella.
