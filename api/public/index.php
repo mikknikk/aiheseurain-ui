@@ -61,14 +61,25 @@ function roleIds(PDO $pdo, array $names): array
 
 function isLastActiveAdmin(PDO $pdo, int $userId): bool
 {
-    $statement = $pdo->prepare(
+    $target = $pdo->prepare(
+        "SELECT COUNT(*) FROM users u
+         JOIN user_roles ur ON ur.user_id = u.id
+         JOIN roles r ON r.id = ur.role_id
+         WHERE u.id = :id AND u.is_active = 1 AND r.name = 'admin'"
+    );
+    $target->execute([':id' => $userId]);
+    if ((int) $target->fetchColumn() === 0) {
+        return false;
+    }
+
+    $others = $pdo->prepare(
         "SELECT COUNT(*) FROM users u
          JOIN user_roles ur ON ur.user_id = u.id
          JOIN roles r ON r.id = ur.role_id
          WHERE u.is_active = 1 AND r.name = 'admin' AND u.id <> :id"
     );
-    $statement->execute([':id' => $userId]);
-    return (int) $statement->fetchColumn() === 0;
+    $others->execute([':id' => $userId]);
+    return (int) $others->fetchColumn() === 0;
 }
 
 function updateLoginFailure(PDO $pdo, string $keyHash): void
