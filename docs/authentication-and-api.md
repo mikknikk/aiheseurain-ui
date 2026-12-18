@@ -5,6 +5,12 @@ Tämä dokumentti määrittelee Aiheseuraimen yhteisen kirjautumis- ja käyttäj
 ## 1. Vahvistetut päätökset
 
 - API:n julkinen osoite on `https://aiheseurain.mikko.click/api/`. Opalstackin hallitussa Nginxissä käytetään front controllerin `r`-kyselyparametria, koska hallittuun Nginx-konfiguraatioon ei voi lisätä omia rewrite-sääntöjä.
+- Palvelimen hakemistorakenne erottaa yksityisen lähdekoodin, julkisen sisääntulopisteen ja yksityisen datan:
+  - API:n yksityinen lähdekoodi ja asetukset: `/home/aiheseurain/aiheseurain/api/`
+  - API:n julkinen front controller: `/home/aiheseurain/aiheseurain/public/api/index.php`
+  - Yksityinen datahakemisto: `/home/aiheseurain/aiheseurain/data/`
+  - SQLite-tietokanta: `/home/aiheseurain/aiheseurain/data/database.sqlite3`
+  - Web-palvelimen julkinen juurihakemisto: `/home/aiheseurain/aiheseurain/public/`
 - Nykyinen Opalstack-sovellus säilyy Nginx/PHP-FPM-tyyppisenä; PHP-versio on 8.3.
 - Palvelinpuolen toteutus tehdään PHP:llä. Erillistä Python/Flask-palvelua ei lisätä.
 - Tietokanta on aluksi SQLite. PHP käyttää sitä PDO SQLite -ajurin kautta.
@@ -38,7 +44,7 @@ Ei lisätä Redis-palvelinta, Dockeria, erillistä sovelluspalvelinta eikä ORM-
 - Ei käytetä UPSERT-, RETURNING-, STRICT- tai muita tätä versiota uudempia SQL-ominaisuuksia.
 - Käytetään parametrisoituja PDO-kyselyitä, transaktioita ja vierasavainten tarkistusta.
 - WAL-tila otetaan käyttöön vain, jos palvelimen SQLite-versio ja käyttöympäristö sen sallivat; käyttöönotto testataan.
-- Tietokantatiedosto sijoitetaan palvelimen yksityiseen datahakemistoon, ei web-juureen.
+- Tietokantatiedosto sijoitetaan hakemistoon `/home/aiheseurain/aiheseurain/data/`, joka on web-juuren ulkopuolella.
 - Varmuuskopiointi tehdään SQLite-yhteensopivalla tavalla; aktiivista tietokantatiedostoa ei kopioida sokkona kesken kirjoitusten.
 
 ## 3. Arkkitehtuuri ja vastuut
