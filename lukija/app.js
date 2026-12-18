@@ -250,8 +250,8 @@
 
   async function fetchRemoteChanges(userId, pendingGuids) {
     let cursor = Number.isInteger(state.syncCursor) ? state.syncCursor : 0;
-    let hasMore = true;
-    while (hasMore && state.user && Number(state.user.id) === userId) {
+    while (state.user && Number(state.user.id) === userId) {
+      const previousCursor = cursor;
       const data = await apiRequest("/v1/reader/changes", { query: { after: cursor } });
       if (!state.user || Number(state.user.id) !== userId) return false;
       const changes = Array.isArray(data.changes) ? data.changes : [];
@@ -262,11 +262,7 @@
         cursor = nextCursor;
         saveSyncCursor();
       }
-      hasMore = changes.length === 1000 && cursor > Number(data.previous_cursor ?? -1);
-      if (changes.length === 1000 && cursor === Number(data.cursor) && cursor === Number(data.next_cursor)) break;
-      if (changes.length === 1000 && !Number.isInteger(nextCursor)) break;
-      if (changes.length === 1000 && cursor === 0) break;
-      if (changes.length < 1000) hasMore = false;
+      if (changes.length < 1000 || cursor <= previousCursor) break;
     }
     return true;
   }
