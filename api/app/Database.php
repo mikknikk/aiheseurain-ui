@@ -10,9 +10,21 @@ final class Database
             throw new RuntimeException('AIHESEURAIN_DB_PATH is not configured.');
         }
 
+        if ($path[0] !== DIRECTORY_SEPARATOR) {
+            throw new RuntimeException('AIHESEURAIN_DB_PATH must be an absolute path.');
+        }
+
         $directory = dirname($path);
         if (!is_dir($directory) || !is_writable($directory)) {
             throw new RuntimeException('The private database directory is unavailable or not writable.');
+        }
+
+        $documentRoot = realpath((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''));
+        $databaseDirectory = realpath($directory);
+        if ($documentRoot && $databaseDirectory &&
+            ($databaseDirectory === $documentRoot ||
+             strpos($databaseDirectory, $documentRoot . DIRECTORY_SEPARATOR) === 0)) {
+            throw new RuntimeException('The database must be stored outside the public document root.');
         }
 
         $pdo = new PDO('sqlite:' . $path, null, null, [
