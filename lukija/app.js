@@ -13,7 +13,12 @@
     errors: [],
     generatedAt: null,
     topicLabels: {},
-    readIds: new Set()
+    readIds: new Set(),
+    user: null,
+    csrfToken: null,
+    pendingSync: [],
+    syncing: false,
+    flushingSync: false
   };
 
   const el = {
@@ -36,7 +41,15 @@
     markAllRead: document.querySelector("#mark-all-read"),
     dateList: document.querySelector("#date-list"),
     dateDisclosure: document.querySelector("#date-disclosure"),
-    backToTop: document.querySelector("#back-to-top")
+    backToTop: document.querySelector("#back-to-top"),
+    accountButton: document.querySelector("#account-button"),
+    accountDialog: document.querySelector("#account-dialog"),
+    loginForm: document.querySelector("#login-form"),
+    loginUsername: document.querySelector("#login-username"),
+    loginPassword: document.querySelector("#login-password"),
+    loginError: document.querySelector("#login-error"),
+    logoutButton: document.querySelector("#logout-button"),
+    accountDescription: document.querySelector("#account-description")
   };
 
   const parserRegistry = {
@@ -47,6 +60,208 @@
   };
 
   const READ_STORAGE_KEY = "aiheseurain-lukija-read-v1";
+  const SYNC_STORAGE_KEY = "aiheseurain-lukija-sync-v1";
+  const API_BASE = new URL("../api/", window.location.href);
+
+  function apiUrl(route) {
+    const url = new URL(API_BASE);
+    url.searchParams.set("r", route);
+    return url;
+  }
+
+  async function apiRequest(route, options = {}) {
+    const method = options.method || "GET";
+    const headers = { Accept: "application/json", ...(options.headers || {}) };
+    const request = { method, credentials: "same-origin", headers, cache: "no-store" };
+    if (options.body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      request.body = JSON.stringify(options.body);
+    }
+    if (options.csrf && state.csrfToken) headers["X-CSRF-Token"] = state.csrfToken;
+    const response = await fetch(apiUrl(route), request);
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(payload.error || ("HTTP " + response.status));
+      error.status = response.status;
+      throw error;
+    }
+    return payload;
+  }
+
+  function loadPendingSync() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SYNC_STORAGE_KEY) || "[]");
+      state.pendingSync = Array.isArray(saved)
+        ? saved.filter(item => item && typeof item.guid === "string" && typeof item.is_read === "boolean")
+        : [];
+    } catch {
+      state.pendingSync = [];
+    }
+  }
+
+  function savePendingSync() {
+    try {
+      localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(state.pendingSync));
+    } catch {
+      setStatus("Synkronoinnin paikallinen jonotus ei onnistunut", true);
+    }
+  }
+
+  function updateAccountUi() {
+    const signedIn = Boolean(state.user);
+    el.accountButton.textContent = signedIn
+      ? (state.user.display_name || state.user.username)
+      : "Kirjaudu";
+    el.accountButton.setAttribute("aria-label", signedIn
+      ? "Kirjautunut käyttäjänä " + (state.user.display_name || state.user.username) + ". Avaa käyttäjävalikko."
+      : "Kirjaudu Aiheseuraimeen");
+    el.loginForm.hidden = signedIn;
+    el.logoutButton.hidden = !signedIn;
+    el.accountDescription.textContent = signedIn
+      ? "Kirjautunut: " + (state.user.display_name || state.user.username) + ". Lukutila synkronoidaan laitteiden välillä."
+      : "Kirjautumalla voit synkronoida lukutilasi eri laitteiden välillä.";
+  }
+
+  async function initializeAuth() {
+    try {
+      const data = await apiRequest("/v1/auth/me");
+      state.user = data.user;
+      state.csrfToken = data.csrf_token;
+      updateAccountUi();
+    } catch (error) {
+      state.user = null;
+      state.csrfToken = null;
+      updateAccountUi();
+      if (error.status !== 401) setStatus("Kirjautumispalveluun ei saatu yhteyttä", true);
+    }
+  }
+
+  async function submitLogin(event) {
+    event.preventDefault();
+    el.loginError.hidden = true;
+    const submit = el.loginForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      const data = await apiRequest("/v1/auth/login", {
+        method: "POST",
+        body: { username: el.loginUsername.value.trim(), password: el.loginPassword.value }
+      });
+      state.user = data.user;
+      state.csrfToken = data.csrf_token;
+      el.loginPassword.value = "";
+      updateAccountUi();
+      el.accountDialog.close();
+      await syncReaderState();
+      setStatus("Kirjautunut · lukutila synkronoitu");
+    } catch (error) {
+      el.loginError.textContent = error.status === 401
+        ? "Käyttäjätunnus tai salasana on väärä."
+        : error.status === 429
+          ? "Kirjautuminen on tilapäisesti lukittu. Yritä myöhemmin uudelleen."
+          : "Kirjautuminen ei onnistunut. Tarkista yhteys ja yritä uudelleen.";
+      el.loginError.hidden = false;
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  async function logout() {
+    try {
+      await apiRequest("/v1/auth/logout", { method: "POST", csrf: true });
+    } catch (error) {
+      if (error.status !== 401) {
+        setStatus("Uloskirjautuminen ei onnistunut", true);
+        return;
+      }
+    }
+    state.user = null;
+    state.csrfToken = null;
+    updateAccountUi();
+    el.accountDialog.close();
+    setStatus("Kirjauduttu ulos · paikallinen lukutila säilyy");
+  }
+
+  function queueReadState(articleId, isRead) {
+    if (!state.user) return;
+    const article = state.articles.find(item => item.id === articleId);
+    if (!article || !article.guid) return;
+    state.pendingSync = state.pendingSync.filter(item => item.guid !== article.guid);
+    state.pendingSync.push({ guid: article.guid, is_read: Boolean(isRead) });
+    savePendingSync();
+    void flushPendingSync();
+  }
+
+  async function flushPendingSync() {
+    if (!state.user || state.flushingSync) return;
+    state.flushingSync = true;
+    try {
+      while (state.pendingSync.length && state.user) {
+        const change = state.pendingSync[0];
+        try {
+          await apiRequest("/v1/reader/states/" + encodeURIComponent(change.guid), {
+            method: "PUT", body: { is_read: change.is_read }, csrf: true
+          });
+          state.pendingSync.shift();
+          savePendingSync();
+        } catch (error) {
+          if (error.status === 401) {
+            state.user = null;
+            state.csrfToken = null;
+            updateAccountUi();
+          }
+          break;
+        }
+      }
+    } finally {
+      state.flushingSync = false;
+    }
+  }
+
+  async function syncReaderState() {
+    if (!state.user || state.syncing) return;
+    state.syncing = true;
+    try {
+      const snapshot = await apiRequest("/v1/reader/states");
+      const remote = new Map((snapshot.states || []).map(item => [item.article_guid, item]));
+      const pendingGuids = new Set(state.pendingSync.map(item => item.guid));
+      for (const article of state.articles) {
+        if (pendingGuids.has(article.guid)) continue;
+        const saved = remote.get(article.guid);
+        if (saved) {
+          if (Number(saved.is_read) === 1) state.readIds.add(article.id);
+          else state.readIds.delete(article.id);
+        } else if (state.readIds.has(article.id)) {
+          state.pendingSync.push({ guid: article.guid, is_read: true });
+        }
+      }
+      saveReadIds();
+      savePendingSync();
+      await flushPendingSync();
+
+      const latest = await apiRequest("/v1/reader/states");
+      const latestRemote = new Map((latest.states || []).map(item => [item.article_guid, item]));
+      const stillPending = new Set(state.pendingSync.map(item => item.guid));
+      for (const article of state.articles) {
+        if (stillPending.has(article.guid)) continue;
+        const saved = latestRemote.get(article.guid);
+        if (!saved) continue;
+        if (Number(saved.is_read) === 1) state.readIds.add(article.id);
+        else state.readIds.delete(article.id);
+      }
+      saveReadIds();
+      render();
+    } catch (error) {
+      if (error.status === 401) {
+        state.user = null;
+        state.csrfToken = null;
+        updateAccountUi();
+      } else {
+        setStatus("Lukutilan synkronointi odottaa yhteyttä", true);
+      }
+    } finally {
+      state.syncing = false;
+    }
+  }
 
   function loadReadIds() {
     try {
@@ -69,6 +284,7 @@
     if (read) state.readIds.add(articleId);
     else state.readIds.delete(articleId);
     saveReadIds();
+    queueReadState(articleId, read);
   }
 
   function setStatus(message, isError = false) {
@@ -259,6 +475,7 @@
       state.articles = results.flat();
       state.articles.sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
 
+      if (state.user) await syncReaderState();
       applyLocationToState();
 
       render();
@@ -817,11 +1034,31 @@
   el.showUnread.addEventListener("click", () => changeReadFilter("unread"));
   el.showAll.addEventListener("click", () => changeReadFilter("all"));
   el.markAllRead.addEventListener("click", () => {
-    for (const article of getVisibleArticles()) state.readIds.add(article.id);
+    for (const article of getVisibleArticles()) {
+      state.readIds.add(article.id);
+      queueReadState(article.id, true);
+    }
     saveReadIds();
     render();
   });
   el.refresh.addEventListener("click", loadAll);
+  el.accountButton.addEventListener("click", () => {
+    el.loginError.hidden = true;
+    if (typeof el.accountDialog.showModal === "function") el.accountDialog.showModal();
+  });
+  el.loginForm.addEventListener("submit", submitLogin);
+  el.logoutButton.addEventListener("click", logout);
+  el.accountDialog.querySelector("#login-cancel").addEventListener("click", () => el.accountDialog.close());
+  window.addEventListener("focus", () => { if (state.user) syncReaderState(); });
+  window.addEventListener("online", () => {
+    if (state.user) flushPendingSync().then(syncReaderState);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && state.user) syncReaderState();
+  });
+  window.setInterval(() => {
+    if (state.user && !document.hidden) syncReaderState();
+  }, 60000);
   el.backToTop.addEventListener("click", () => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
@@ -836,5 +1073,7 @@
   });
 
   loadReadIds();
-  loadAll();
+  loadPendingSync();
+  updateAccountUi();
+  initializeAuth().finally(loadAll);
 })();
