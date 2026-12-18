@@ -96,3 +96,14 @@ jobs:
           rsync -avz --delete --exclude='/data/' -e "$RSYNC_RSH" valvomo/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/valvomo/"
           rsync -avz --delete -e "$RSYNC_RSH" css/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/css/"
           rsync -avz -e "$RSYNC_RSH" index.html "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/index.html"
+
+          # Deploy the API only after its private server-side configuration exists.
+          # The private config and SQLite database are never copied from GitHub.
+          REMOTE_API="$REMOTE_PATH/api"
+          if ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "test -f '$REMOTE_API/config.local.php'"; then
+            ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_API' '$REMOTE_PUBLIC/api'"
+            rsync -avz --delete --exclude='/public/' --exclude='/config.local.php' -e "$RSYNC_RSH" api/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_API/"
+            rsync -avz --delete -e "$RSYNC_RSH" api/public/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/api/"
+          else
+            echo "Skipping API deployment: create $REMOTE_API/config.local.php first."
+          fi
