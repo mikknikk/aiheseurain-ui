@@ -4,12 +4,12 @@ Tämä dokumentti määrittelee Aiheseuraimen yhteisen kirjautumis- ja käyttäj
 
 ## 1. Vahvistetut päätökset
 
-- API:n julkinen osoite on `https://aiheseurain.mikko.click/api/`.
+- API:n julkinen osoite on `https://aiheseurain.mikko.click/api/`. Opalstackin hallitussa Nginxissä käytetään front controllerin `r`-kyselyparametria, koska hallittuun Nginx-konfiguraatioon ei voi lisätä omia rewrite-sääntöjä.
 - Nykyinen Opalstack-sovellus säilyy Nginx/PHP-FPM-tyyppisenä; PHP-versio on 8.3.
 - Palvelinpuolen toteutus tehdään PHP:llä. Erillistä Python/Flask-palvelua ei lisätä.
 - Tietokanta on aluksi SQLite. PHP käyttää sitä PDO SQLite -ajurin kautta.
 - Palvelimella havaittu SQLite-versio on 3.7.17. SQL:n on oltava tämän version kanssa yhteensopivaa.
-- Tietokantatiedosto ja salaisuudet sijoitetaan julkisen `public/`-hakemiston ulkopuolelle.
+- Tietokantatiedosto ja salaisuudet sijoitetaan julkisen `public/`-hakemiston ulkopuolelle. PHP-FPM:n asetukset luetaan palvelimella olevasta Gitin ulkopuolisesta `api/config.local.php`-tiedostosta.
 - Tietokantakerros erotetaan sovelluslogiikasta niin, että PostgreSQL:ään siirtyminen on myöhemmin mahdollista ilman käyttöliittymien tai liiketoimintalogiikan uudelleenkirjoittamista.
 - Julkista rekisteröitymistä ei ole. Ensimmäinen ylläpitäjä luodaan palvelimen komentoriviltä; myöhemmät käyttäjät lisää ylläpitäjä.
 - Lukija säilyy julkisena. Kirjautuminen tarvitaan henkilökohtaiseen lukutilaan ja muihin käyttäjäkohtaisiin toimintoihin.
@@ -111,7 +111,7 @@ Tarvittaessa kirjautumisyritysten rajoittamiseen lisätään erillinen taulu tai
 
 ## 6. API:n alustava reittiluettelo
 
-Kaikki reitit ovat `/api/v1/`-alkuisia ja palauttavat JSONia.
+Kaikki reitit ovat loogisesti `/v1/`-alkuisia ja palauttavat JSONia. Hallitun Nginxin vuoksi reitti annetaan `r`-kyselyparametrissa, esimerkiksi `/api/?r=%2Fv1%2Fauth%2Flogin`.
 
 ### Tunnistautuminen
 - `POST /auth/login`: kirjautuminen
