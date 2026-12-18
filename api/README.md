@@ -1,0 +1,60 @@
+# Aiheseurain API
+
+This directory contains the PHP 8.3 API source. The public entry point is in `public/index.php`; application code, database schema and CLI tools must remain outside the web document root.
+
+## Runtime configuration
+
+Configure these environment variables for the PHP-FPM application:
+
+- `AIHESEURAIN_DB_PATH`: absolute path to the SQLite file in a private directory outside `public/`, for example `/home/aiheseurain/aiheseurain-data/database.sqlite3`.
+- `AIHESEURAIN_APP_KEY`: a cryptographically random secret of at least 32 characters. Keep it outside Git and never expose it to the browser.
+
+The parent directory of the database file must exist and be writable by the PHP-FPM application user. Do not put the database file, backups, or secrets under the public document root.
+
+## Initial administrator
+
+After the private API source and runtime environment have been installed, create the first administrator from the server shell. Set the password as an environment variable rather than a command-line argument:
+
+```sh
+export AIHESEURAIN_INITIAL_ADMIN_PASSWORD='use-a-unique-long-password'
+export AIHESEURAIN_INITIAL_ADMIN_NAME='Administrator'
+php /home/aiheseurain/aiheseurain/api/bin/create-admin.php admin
+unset AIHESEURAIN_INITIAL_ADMIN_PASSWORD AIHESEURAIN_INITIAL_ADMIN_NAME
+```
+
+The command refuses to run if the database already contains a user. It creates the initial schema if needed. Do not run it through the public web server.
+
+## Routing
+
+The agreed public API base is `https://aiheseurain.mikko.click/api/`. The PHP front controller expects requests below `/api/` to be routed to `public/index.php` while preserving the original request URI. This requires an appropriate Nginx/PHP-FPM route or rewrite in the Opalstack application configuration.
+
+Do not deploy or enable the API until:
+1. the private source directory and database directory exist with correct ownership and permissions;
+2. `AIHESEURAIN_DB_PATH` and `AIHESEURAIN_APP_KEY` are configured for PHP-FPM;
+3. the Nginx route sends `/api/` and `/api/v1/...` to the front controller without exposing the private source directory;
+4. HTTPS is active.
+
+The current UI deployment workflow does not yet deploy or activate this API. This is intentional until the Opalstack routing and PHP-FPM environment are confirmed.
+
+## Current endpoints
+
+- `GET /api/` and `GET /api/v1/health`: health information.
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/logout`
+- `POST /api/v1/auth/logout-all`
+- `GET /api/v1/auth/me`
+- `GET /api/v1/auth/sessions`
+- `DELETE /api/v1/auth/sessions/{id}`
+- `GET /api/v1/users` (administrator)
+- `POST /api/v1/users` (administrator)
+- `PATCH /api/v1/users/{id}` (administrator)
+- `DELETE /api/v1/users/{id}` (administrator; deactivates)
+- `GET /api/v1/reader/states`
+- `GET /api/v1/reader/changes?after={cursor}`
+- `PUT /api/v1/reader/states/{guid}`
+
+All state-changing authenticated requests require the `X-CSRF-Token` header returned by login or `/auth/me`. Authentication uses a secure, HttpOnly cookie.
+
+## SQLite compatibility
+
+The initial schema and SQL statements intentionally avoid SQLite features newer than 3.7.17. CI runs PHP syntax checks and schema smoke tests. Before production activation, run the tests against the exact PHP-FPM SQLite library version as well.
