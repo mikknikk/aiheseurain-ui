@@ -193,8 +193,11 @@
     if (!state.user) return;
     const article = state.articles.find(item => item.id === articleId);
     if (!article || !article.guid) return;
-    state.pendingSync = state.pendingSync.filter(item => item.guid !== article.guid);
-    state.pendingSync.push({ user_id: Number(state.user.id), guid: article.guid, is_read: Boolean(isRead) });
+    const userId = Number(state.user.id);
+    state.pendingSync = state.pendingSync.filter(item =>
+      item.user_id !== userId || item.guid !== article.guid
+    );
+    state.pendingSync.push({ user_id: userId, guid: article.guid, is_read: Boolean(isRead) });
     savePendingSync();
     void flushPendingSync();
   }
