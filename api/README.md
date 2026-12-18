@@ -1,24 +1,52 @@
 # Aiheseurain API
 
-This directory contains the PHP 8.3 API source. The public entry point is in `public/index.php`; application code, database schema and CLI tools must remain outside the web document root.
+This directory contains the private PHP 8.3 API source. The public entry point is deployed separately to `/home/aiheseurain/aiheseurain/public/api/index.php`. Application code, database schema, CLI tools and private configuration remain outside the web document root.
+
+## Server directory layout
+
+The deployment uses these paths:
+
+- Private API source: `/home/aiheseurain/aiheseurain/api/`
+- Private API configuration: `/home/aiheseurain/aiheseurain/api/config.local.php`
+- Public API front controller: `/home/aiheseurain/aiheseurain/public/api/index.php`
+- Private data directory: `/home/aiheseurain/aiheseurain/data/`
+- SQLite database: `/home/aiheseurain/aiheseurain/data/database.sqlite3`
+- Web document root: `/home/aiheseurain/aiheseurain/public/`
+
+Only the front controller is placed under the public document root. The private source and data directories must not be web-accessible.
 
 ## Runtime configuration
 
-Configure these environment variables for the PHP-FPM application:
+The PHP application reads its configuration from the server-only file `api/config.local.php`; it does not depend on PHP-FPM environment variables.
 
-- `AIHESEURAIN_DB_PATH`: absolute path to the SQLite file in a private directory outside `public/`, for example `/home/aiheseurain/aiheseurain-data/database.sqlite3`.
-- `AIHESEURAIN_APP_KEY`: a cryptographically random secret of at least 32 characters. Keep it outside Git and never expose it to the browser.
+Start from `api/config.example.php` and create `/home/aiheseurain/aiheseurain/api/config.local.php` with these values:
 
-The database directory must exist and be writable by the PHP-FPM application user. Keep the config file, database file and backups outside the public document root. Restrict the data directory and config file permissions (for example, directory mode 700 and config mode 600).
+```php
+<?php
+declare(strict_types=1);
+
+return [
+    'database_path' => '/home/aiheseurain/aiheseurain/data/database.sqlite3',
+    'app_key' => 'REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS',
+];
+```
+
+Generate the app key with PHP's cryptographically secure random generator, for example:
+
+```sh
+php83 -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
+```
+
+Keep the config file out of Git and restrict its permissions (for example, mode 600). The data directory must exist and be writable by the PHP-FPM application user (directory mode 700 is a suitable starting point).
 
 ## Initial administrator
 
-After the private API source and `config.local.php` have been installed, create the first administrator from the server shell. Set the password as an environment variable rather than a command-line argument:
+After the private API source and `config.local.php` have been installed and the API deployment has completed, create the first administrator from the server shell. Set the password as an environment variable rather than a command-line argument:
 
 ```sh
 export AIHESEURAIN_INITIAL_ADMIN_PASSWORD='use-a-unique-long-password'
 export AIHESEURAIN_INITIAL_ADMIN_NAME='Administrator'
-php /home/aiheseurain/aiheseurain/api/bin/create-admin.php admin
+php83 /home/aiheseurain/aiheseurain/api/bin/create-admin.php admin
 unset AIHESEURAIN_INITIAL_ADMIN_PASSWORD AIHESEURAIN_INITIAL_ADMIN_NAME
 ```
 
@@ -26,34 +54,41 @@ The command refuses to run if the database already contains a user. It creates t
 
 ## Routing
 
-The agreed public API base is `https://aiheseurain.mikko.click/api/`. Opalstack's managed Nginx does not provide custom rewrite configuration. To avoid requiring a custom Nginx stack, the front controller accepts a route query parameter. For example, login is `POST /api/?r=%2Fv1%2Fauth%2Flogin`, and the health check is `GET /api/?r=%2Fv1%2Fhealth`. The API base remains `https://aiheseurain.mikko.click/api/`.
+The public API base is `https://aiheseurain.mikko.click/api/`. Opalstack's managed Nginx does not provide custom rewrite configuration. The front controller therefore accepts a route query parameter. For example, login is `POST /api/?r=%2Fv1%2Fauth%2Flogin`, and the health check is `GET /api/?r=%2Fv1%2Fhealth`. No custom Nginx rewrite is required.
 
-Do not deploy or enable the API until:
-1. the private source directory and database directory exist with correct ownership and permissions;
-2. `AIHESEURAIN_DB_PATH` and `AIHESEURAIN_APP_KEY` are configured for PHP-FPM;
-3. the public `/api/` directory executes its `index.php` front controller; no custom Nginx rewrite is needed;
-4. HTTPS is active.
+## Deployment and activation
 
-The UI deployment workflow deploys the API only after `/home/aiheseurain/aiheseurain/api/config.local.php` has been created on the server. It preserves that private file and never deploys the SQLite database. Before the first API deployment, create the private configuration file and data directory over SSH. The front controller uses query-based routing, so no custom Nginx rewrite is required.
+The UI deployment workflow deploys the private API source only after `/home/aiheseurain/aiheseurain/api/config.local.php` exists on the server. It preserves that private configuration and does not copy the SQLite database. It separately deploys `api/public/` to `public/api/`. The workflow does not create the private config or data directory for you.
+
+Before enabling the API:
+
+1. Create `/home/aiheseurain/aiheseurain/api/` and `/home/aiheseurain/aiheseurain/data/` on the server.
+2. Create the private `api/config.local.php` with the database path shown above and a newly generated app key.
+3. Ensure the PHP-FPM user can read the config and write to the data directory.
+4. Push/deploy the repository so the workflow installs the API source and public front controller.
+5. Create the first administrator with the CLI command above.
+6. Test `https://aiheseurain.mikko.click/api/` and `https://aiheseurain.mikko.click/api/?r=%2Fv1%2Fhealth` over HTTPS.
+
+Do not put the database or private configuration under `public/`.
 
 ## Current endpoints
 
-- `GET /api/` and `GET /api/v1/health`: health information.
-- `POST /api/v1/auth/login`
-- `POST /api/v1/auth/logout`
-- `POST /api/v1/auth/logout-all`
-- `GET /api/v1/auth/me`
-- `GET /api/v1/auth/sessions`
-- `DELETE /api/v1/auth/sessions/{id}`
-- `GET /api/v1/users` (administrator)
-- `POST /api/v1/users` (administrator)
-- `PATCH /api/v1/users/{id}` (administrator)
-- `DELETE /api/v1/users/{id}` (administrator; deactivates)
-- `GET /api/v1/reader/states`
-- `GET /api/v1/reader/changes?after={cursor}`
-- `PUT /api/v1/reader/states/{guid}`
+- `GET /api/` and `GET /api/?r=%2Fv1%2Fhealth`: health information.
+- `POST /api/?r=%2Fv1%2Fauth%2Flogin`
+- `POST /api/?r=%2Fv1%2Fauth%2Flogout`
+- `POST /api/?r=%2Fv1%2Fauth%2Flogout-all`
+- `GET /api/?r=%2Fv1%2Fauth%2Fme`
+- `GET /api/?r=%2Fv1%2Fauth%2Fsessions`
+- `DELETE /api/?r=%2Fv1%2Fauth%2Fsessions%2F{id}`
+- `GET /api/?r=%2Fv1%2Fusers` (administrator)
+- `POST /api/?r=%2Fv1%2Fusers` (administrator)
+- `PATCH /api/?r=%2Fv1%2Fusers%2F{id}` (administrator)
+- `DELETE /api/?r=%2Fv1%2Fusers%2F{id}` (administrator; deactivates)
+- `GET /api/?r=%2Fv1%2Freader%2Fstates`
+- `GET /api/?r=%2Fv1%2Freader%2Fchanges&after={cursor}`
+- `PUT /api/?r=%2Fv1%2Freader%2Fstates%2F{guid}`
 
-All route paths listed below are passed in the `r` query parameter (for example `/api/?r=%2Fv1%2Fauth%2Fme`). All state-changing authenticated requests require the `X-CSRF-Token` header returned by login or `/auth/me`. Authentication uses a secure, HttpOnly cookie.
+All state-changing authenticated requests require the `X-CSRF-Token` header returned by login or `/auth/me`. Authentication uses a secure, HttpOnly cookie.
 
 ## SQLite compatibility
 
