@@ -147,9 +147,9 @@ Työjonon ja tehtävien muokkausreitit määritellään vasta, kun niiden tietom
 ## 7. Lukijan paikallinen toiminta ja synkronointi
 
 - Lukija säilyy ilman kirjautumista käytettävänä.
-- Kirjautuneen käyttäjän lukutila tallennetaan palvelimelle ja paikallisesti selaimeen (IndexedDB).
+- Kirjautuneen käyttäjän lukutila, synkronointikursori ja lähettämättömien muutosten jono tallennetaan palvelimelle sekä paikallisesti selaimen `localStorage`-tallennukseen käyttäjäkohtaisilla avaimilla.
 - Paikalliset muutokset eivät katoa API:n ollessa poissa käytöstä.
-- Synkronointi hakee palvelimen muutokset kursorin avulla ja lähettää paikalliset muutokset.
+- Ensimmäisellä kirjautumiskerralla synkronointi hakee palvelimen lukutilan kokonaiskuvan. Sen jälkeen se hakee vain muutostunnisteen jälkeiset muutokset `/reader/changes`-reitiltä ja lähettää paikallisen jonon muutokset palvelimelle.
 - Ristiriitojen ratkaisu määritellään eksplisiittisesti. Käyttäjän viimeisin palvelimelle hyväksytty tilamuutos ratkaisee saman artikkelin tilan; muutosten järjestys perustuu palvelimen antamaan muutostunnisteeseen.
 - Julkaisun pysyvä GUID on synkronoinnin avain. Sama julkaisu ei saa saada uutta GUID:tä uudelleenjulkaisussa, jos sen halutaan säilyttävän lukutilansa.
 
@@ -176,7 +176,7 @@ Tietokannan vaihto edellyttää tietojen vientiä, tuontia, eheystarkistuksia ja
 
 1. **Perusta:** API:n hakemistorakenne, yksityinen tietokantapolku, PDO-yhteys, skeema, migraatiot, varmuuskopiointi ja testit.
 2. **Tunnistautuminen:** ensimmäisen ylläpitäjän komentorivityökalu, kirjautuminen, istunnot, CSRF, uloskirjautuminen ja roolit.
-3. **Lukutilan synkronointi:** API, paikallinen IndexedDB-tallennus ja Lukijan käyttöliittymäintegraatio.
+3. **Lukutilan synkronointi:** API, käyttäjäkohtainen paikallinen tallennus, muutosten jonotus, alkusynkronointi ja kursoripohjainen päivityssynkronointi Lukijassa.
 4. **Valvomon suojaaminen:** kirjautuminen ja oikeustarkistukset ilman nykyisten Valvomon tietolähteiden tai toimintojen tarpeetonta muuttamista.
 5. **Valvomon muokkaustoiminnot:** erikseen määriteltävät työjonon ja tehtävien kirjoitusrajapinnat auditointilokeineen.
 
