@@ -154,8 +154,11 @@
       el.loginPassword.value = "";
       updateAccountUi();
       el.accountDialog.close();
-      await syncReaderState();
-      setStatus("Kirjautunut · lukutila synkronoitu");
+      const synced = await syncReaderState();
+      setStatus(
+        synced ? "Kirjautunut · lukutila synkronoitu" : "Kirjautunut · synkronointi odottaa yhteyttä",
+        !synced
+      );
     } catch (error) {
       el.loginError.textContent = error.status === 401
         ? "Käyttäjätunnus tai salasana on väärä."
@@ -226,7 +229,7 @@
   }
 
   async function syncReaderState() {
-    if (!state.user || state.syncing) return;
+    if (!state.user || state.syncing) return false;
     state.syncing = true;
     try {
       const snapshot = await apiRequest("/v1/reader/states");
@@ -245,7 +248,8 @@
       saveReadIds();
       savePendingSync();
       await flushPendingSync();
-      if (!state.user) return;
+      if (!state.user) return false;
+      if (state.pendingSync.some(item => item.user_id === Number(state.user.id))) return false;
 
       const latest = await apiRequest("/v1/reader/states");
       const latestRemote = new Map((latest.states || []).map(item => [item.article_guid, item]));
@@ -259,6 +263,7 @@
       }
       saveReadIds();
       render();
+      return true;
     } catch (error) {
       if (error.status === 401) {
         state.user = null;
@@ -269,6 +274,7 @@
       } else {
         setStatus("Lukutilan synkronointi odottaa yhteyttä", true);
       }
+      return false;
     } finally {
       state.syncing = false;
     }
