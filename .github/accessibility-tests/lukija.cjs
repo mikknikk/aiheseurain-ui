@@ -34,7 +34,10 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
 
   let authenticated = false;
   const serverStates = new Map();
+  const serverChanges = [];
+  let nextChangeId = 1;
   const syncWrites = [];
+  const syncReads = [];
   await page.route("**/api/**", async route => {
     const url = new URL(route.request().url());
     const endpoint = url.searchParams.get("r");
@@ -56,8 +59,17 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     if (endpoint === "/v1/reader/states" && method === "GET") {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
         states: Array.from(serverStates, ([article_guid, is_read]) => ({ article_guid, is_read, updated_at: "2026-12-19 00:00:00" })),
-        cursor: 0
+        cursor: serverChanges.length ? serverChanges[serverChanges.length - 1].id : 0
       }) });
+    }
+    if (endpoint === "/v1/reader/changes" && method === "GET") {
+      const after = Number(url.searchParams.get("after") || 0);
+      syncReads.push(after);
+      const changes = serverChanges.filter(change => change.id > after).slice(0, 1000);
+      const cursor = changes.length === 1000
+        ? changes[changes.length - 1].id
+        : (serverChanges.length ? serverChanges[serverChanges.length - 1].id : after);
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ changes, cursor }) });
     }
     if (endpoint?.startsWith("/v1/reader/states/") && method === "PUT") {
       assert.equal(route.request().headers()["x-csrf-token"], "test-csrf-token",
@@ -65,14 +77,22 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       const guid = decodeURIComponent(endpoint.slice("/v1/reader/states/".length));
       const body = route.request().postDataJSON();
       serverStates.set(guid, body.is_read);
+      const changeId = nextChangeId++;
+      serverChanges.push({ id: changeId, article_guid: guid, is_read: body.is_read, changed_at: "2026-12-19 00:00:00" });
       syncWrites.push({ guid, is_read: body.is_read });
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: "ok" }) });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: "ok", change_id: changeId }) });
     }
     if (endpoint === "/v1/auth/logout" && method === "POST") {
       authenticated = false;
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: "ok" }) });
     }
     return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "not_found" }) });
+  });
+
+  await page.addInitScript(() => {
+    localStorage.setItem("aiheseurain-lukija-sync-v1", JSON.stringify([
+      { user_id: 2, guid: "test-guid-1", is_read: false }
+    ]));
   });
 
   await page.route("**/topics.json", route => route.fulfill({
@@ -218,6 +238,23 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.waitForFunction(() => document.querySelector("#status").textContent.includes("Kirjautunut"));
     assert.deepEqual(syncWrites, [{ guid: "test-guid-1", is_read: true }],
       "Local read state should be uploaded to the account on first sign-in.");
+    assert.ok(syncReads.includes(0), "Initial sync should start from the saved server cursor.");
+    assert.equal(localStorageSafe(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1"))), "1",
+      "The account sync cursor should be persisted.");
+    const queued = await page.evaluate(() => JSON.parse(localStorage.getItem("aiheseurain-lukija-sync-v1") || "[]"));
+    assert.deepEqual(queued, [{ user_id: 2, guid: "test-guid-1", is_read: false }],
+      "Pending changes belonging to another account must remain queued.");
+
+    // A read-state change made on another device must arrive incrementally.
+    serverChanges.push({ id: nextChangeId++, article_guid: "test-guid-1", is_read: 0, changed_at: "2026-12-19 00:01:00" });
+    serverStates.set("test-guid-1", false);
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await page.waitForFunction(() =>
+      localStorage.getItem("aiheseurain-lukija-read-v1:user:1") === "[]"
+    );
+    assert.ok(syncReads.includes(1), "Subsequent sync should request only changes after the stored cursor.");
+    assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "2",
+      "The sync cursor should advance after receiving remote changes.");
 
     await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
