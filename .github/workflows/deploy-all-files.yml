@@ -28,7 +28,7 @@ jobs:
           extensions: pdo_sqlite, sqlite3
       - name: Check PHP syntax
         run: find api tests -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: Test SQLite schema and reader-state storage
+      - name: Test SQLite schema, role permissions and reader-state storage
         run: php tests/api-database-smoke.php
       - name: Set up Node.js
         uses: actions/setup-node@v5
