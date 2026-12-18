@@ -137,6 +137,10 @@ if (strpos($uriPath, $apiPrefix) === 0) {
 } else {
     $route = $uriPath;
 }
+$queryRoute = $_GET['r'] ?? '';
+if (is_string($queryRoute) && $queryRoute !== '') {
+    $route = $queryRoute;
+}
 $route = '/' . trim($route, '/');
 if ($route === '/') {
     Response::json([
