@@ -351,7 +351,10 @@ if ($method === 'PATCH' && preg_match('#^/v1/users/(\d+)$#', $route, $matches)) 
         Response::json(['error' => 'user_not_found'], 404);
     }
 
-    $newActive = array_key_exists('is_active', $body) ? (bool) $body['is_active'] : ((int) $existing['is_active'] === 1);
+    if (array_key_exists('is_active', $body) && !is_bool($body['is_active'])) {
+        Response::json(['error' => 'is_active_must_be_boolean'], 422);
+    }
+    $newActive = array_key_exists('is_active', $body) ? $body['is_active'] : ((int) $existing['is_active'] === 1);
     $roleRows = null;
     if (array_key_exists('roles', $body)) {
         if (!is_array($body['roles'])) {
@@ -465,7 +468,12 @@ if ($method === 'GET' && $route === '/v1/reader/changes') {
         );
         $statement->execute([':user_id' => $user['user_id'], ':after' => $after]);
         $changes = $statement->fetchAll();
-        $cursor = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM article_state_changes')->fetchColumn();
+        if (count($changes) === 1000) {
+            $lastChange = $changes[count($changes) - 1];
+            $cursor = (int) $lastChange['id'];
+        } else {
+            $cursor = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM article_state_changes')->fetchColumn();
+        }
         $pdo->commit();
         Response::json(['changes' => $changes, 'cursor' => $cursor]);
     } catch (Throwable $error) {
