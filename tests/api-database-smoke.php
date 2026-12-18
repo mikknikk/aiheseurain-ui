@@ -59,7 +59,13 @@ $change = $pdo->prepare(
 $change->execute([':user' => $userId, ':guid' => 'test-guid-1', ':changed' => $now]);
 check((int) $pdo->query('SELECT COUNT(*) FROM article_state_changes')->fetchColumn() === 1, 'reader change cursor records changes');
 
-$pdo->exec('DELETE FROM users WHERE id = ' . $userId);
-check((int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() === 0, 'foreign key constraints and cleanup work');
+$blocked = false;
+try {
+    $pdo->exec('DELETE FROM users WHERE id = ' . $userId);
+} catch (PDOException $error) {
+    $blocked = true;
+}
+check($blocked, 'foreign keys prevent deleting a user with retained reader data');
+check((int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() === 1, 'user history remains intact');
 
 fwrite(STDOUT, "All API database smoke tests passed.\n");
