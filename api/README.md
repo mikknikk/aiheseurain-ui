@@ -13,7 +13,7 @@ The parent directory of the database file must exist and be writable by the PHP-
 
 ## Initial administrator
 
-After the private API source and runtime environment have been installed, create the first administrator from the server shell. Set the password as an environment variable rather than a command-line argument:
+After the private API source and `config.local.php` have been installed, create the first administrator from the server shell. Set the password as an environment variable rather than a command-line argument:
 
 ```sh
 export AIHESEURAIN_INITIAL_ADMIN_PASSWORD='use-a-unique-long-password'
@@ -26,12 +26,12 @@ The command refuses to run if the database already contains a user. It creates t
 
 ## Routing
 
-The agreed public API base is `https://aiheseurain.mikko.click/api/`. The PHP front controller expects requests below `/api/` to be routed to `public/index.php` while preserving the original request URI. This requires an appropriate Nginx/PHP-FPM route or rewrite in the Opalstack application configuration.
+The agreed public API base is `https://aiheseurain.mikko.click/api/`. Opalstack's managed Nginx does not provide custom rewrite configuration. To avoid requiring a custom Nginx stack, the front controller accepts a route query parameter. For example, login is `POST /api/?r=%2Fv1%2Fauth%2Flogin`, and the health check is `GET /api/?r=%2Fv1%2Fhealth`. The API base remains `https://aiheseurain.mikko.click/api/`.
 
 Do not deploy or enable the API until:
 1. the private source directory and database directory exist with correct ownership and permissions;
 2. `AIHESEURAIN_DB_PATH` and `AIHESEURAIN_APP_KEY` are configured for PHP-FPM;
-3. the Nginx route sends `/api/` and `/api/v1/...` to the front controller without exposing the private source directory;
+3. the public `/api/` directory executes its `index.php` front controller; no custom Nginx rewrite is needed;
 4. HTTPS is active.
 
 The current UI deployment workflow does not yet deploy or activate this API. This is intentional until the Opalstack routing and PHP-FPM environment are confirmed.
@@ -53,7 +53,7 @@ The current UI deployment workflow does not yet deploy or activate this API. Thi
 - `GET /api/v1/reader/changes?after={cursor}`
 - `PUT /api/v1/reader/states/{guid}`
 
-All state-changing authenticated requests require the `X-CSRF-Token` header returned by login or `/auth/me`. Authentication uses a secure, HttpOnly cookie.
+All route paths listed below are passed in the `r` query parameter (for example `/api/?r=%2Fv1%2Fauth%2Fme`). All state-changing authenticated requests require the `X-CSRF-Token` header returned by login or `/auth/me`. Authentication uses a secure, HttpOnly cookie.
 
 ## SQLite compatibility
 
