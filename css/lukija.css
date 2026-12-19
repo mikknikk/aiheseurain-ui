@@ -555,3 +555,18 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 /* Status now lives with the feed controls rather than in the top navigation. */
 .feed-actions>.status{color:#526158;font-size:13px}
 @media(max-width:760px){.feed-actions>.status{max-width:none}}
+
+/* Mobile: topic and date disclosures span the entire viewport. */
+@media (max-width: 760px) {
+  .app-layout { width: 100%; max-width: none; align-items: stretch; }
+  .sidebar, .date-sidebar {
+    width: 100%; max-width: none; min-width: 0; align-self: stretch;
+    margin-inline: 0; padding-inline: 0; box-sizing: border-box;
+  }
+  .topic-disclosure, .date-disclosure,
+  .sidebar-heading, .date-sidebar-heading,
+  .topic-list, .date-list, .topic-button, .date-nav-button {
+    width: 100%; max-width: none; box-sizing: border-box;
+  }
+  .topic-list, .date-list { padding-inline: 0; }
+}
