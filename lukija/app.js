@@ -1315,19 +1315,28 @@
     render();
   });
   el.refresh.addEventListener("click", loadAll);
-  window.addEventListener("focus", () => { if (state.user) { syncReaderState(); syncBookmarks(); } });
-  window.addEventListener("online", () => {
-    if (state.user) {
-      flushPendingSync().then(syncReaderState);
-      flushPendingBookmarkSync().then(syncBookmarks);
-    }
-  });
+
+  // A tab may emit both visibilitychange and focus when it becomes active.
+  // Share one foreground sync and briefly coalesce those duplicate events.
+  let foregroundSyncPromise = null;
+  let lastForegroundSyncAt = 0;
+  function syncAccountOnForeground(force = false) {
+    if (!state.user) return Promise.resolve(false);
+    if (foregroundSyncPromise) return foregroundSyncPromise;
+    const now = Date.now();
+    if (!force && now - lastForegroundSyncAt < 1500) return Promise.resolve(false);
+    lastForegroundSyncAt = now;
+    foregroundSyncPromise = Promise.all([syncReaderState(), syncBookmarks()])
+      .then(results => results.every(Boolean))
+      .finally(() => { foregroundSyncPromise = null; });
+    return foregroundSyncPromise;
+  }
+
+  window.addEventListener("focus", () => { void syncAccountOnForeground(); });
+  window.addEventListener("online", () => { void syncAccountOnForeground(true); });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && state.user) { syncReaderState(); syncBookmarks(); }
+    if (!document.hidden) void syncAccountOnForeground();
   });
-  window.setInterval(() => {
-    if (state.user && !document.hidden) { syncReaderState(); syncBookmarks(); }
-  }, 60000);
   el.backToTop.addEventListener("click", () => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
