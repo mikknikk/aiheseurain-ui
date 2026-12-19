@@ -90,11 +90,12 @@ jobs:
 
           REMOTE_PUBLIC="$REMOTE_PATH/public"
           RSYNC_RSH="ssh -i ~/.ssh/id_ed25519 -p $REMOTE_PORT"
-          ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_PUBLIC/lukija' '$REMOTE_PUBLIC/valvomo' '$REMOTE_PUBLIC/css'"
+          ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_PUBLIC/lukija' '$REMOTE_PUBLIC/valvomo' '$REMOTE_PUBLIC/css' '$REMOTE_PUBLIC/js'"
 
           rsync -avz --delete -e "$RSYNC_RSH" lukija/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/lukija/"
           rsync -avz --delete --exclude='/data/' -e "$RSYNC_RSH" valvomo/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/valvomo/"
           rsync -avz --delete -e "$RSYNC_RSH" css/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/css/"
+          rsync -avz --delete -e "$RSYNC_RSH" js/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/js/"
           rsync -avz -e "$RSYNC_RSH" index.html "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/index.html"
 
           # Deploy the API only after its private server-side configuration exists.
