@@ -36,7 +36,7 @@
       <div class="feed-toolbar"><div class="feed-actions"><span id="status" class="status" role="status" aria-live="polite">Ladataan julkaisuja…</span>
         <button id="refresh-button" class="content-refresh-button" type="button"><span class="refresh-icon" aria-hidden="true">↻</span><span>Päivitä</span></button>
         <p id="result-summary" class="result-summary" role="status" aria-live="polite" aria-atomic="true">Valmistellaan näkymää…</p>
-        <div id="read-filter" class="read-filter" role="group" aria-label="Rajaa julkaisuja"><button id="show-unread" class="read-filter-button" type="button" aria-pressed="false">Näytä vain lukemattomat</button><button id="show-bookmarks" class="read-filter-button" type="button" aria-pressed="false">Näytä vain tallennetut</button><button id="show-all" class="read-filter-button" type="button" aria-pressed="true">Näytä kaikki</button></div>
+        <fieldset id="read-filter" class="read-filter"><legend>Rajaa julkaisuja</legend><label class="read-filter-option"><input id="show-unread" type="checkbox"><span>Näytä vain lukemattomat</span></label><label class="read-filter-option"><input id="show-bookmarks" type="checkbox"><span>Näytä vain tallennetut</span></label></fieldset>
         <button id="mark-all-read" class="mark-all-read-button" type="button" disabled>Merkitse kaikki luetuiksi</button></div>
         <div class="sort-control"><label for="sort-select">Järjestys</label><select id="sort-select"><option value="newest">Uusimmat ensin</option><option value="oldest">Vanhimmat ensin</option></select></div>
       </div>
