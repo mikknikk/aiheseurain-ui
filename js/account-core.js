@@ -93,7 +93,10 @@
     template.innerHTML = `
       <dialog id="account-dialog" class="login-dialog" aria-labelledby="account-dialog-title">
         <div class="login-dialog-content">
-          <h2 id="account-dialog-title">Aiheseuraimen käyttäjätili</h2>
+          <div class="login-dialog-header">
+            <h2 id="account-dialog-title">Aiheseuraimen käyttäjätili</h2>
+            <button type="button" id="account-dialog-close" class="login-dialog-close" aria-label="Sulje käyttäjätili-ikkuna">×</button>
+          </div>
           <p id="account-description" class="account-description">Kirjautumalla voit synkronoida lukutilasi eri laitteiden välillä.</p>
           <form id="login-form" class="login-form">
             <p id="login-error" class="login-error" role="alert" hidden></p>
@@ -103,15 +106,18 @@
             <input id="login-password" name="password" type="password" autocomplete="current-password" required>
             <div class="login-actions">
               <button type="submit" class="login-submit">Kirjaudu</button>
-              <button type="button" id="login-cancel" class="login-cancel">Peruuta</button>
             </div>
           </form>
-          <button id="logout-button" class="login-submit" type="button" hidden>Kirjaudu ulos</button>
+          <div class="login-dialog-footer">
+            <button type="button" id="login-cancel" class="login-cancel">Peruuta</button>
+            <button id="logout-button" class="login-submit" type="button" hidden>Kirjaudu ulos</button>
+          </div>
         </div>
       </dialog>`;
     dialog = template.content.firstElementChild;
     document.body.append(dialog);
     dialog.querySelector("#login-cancel").addEventListener("click", () => dialog.close());
+    dialog.querySelector("#account-dialog-close").addEventListener("click", () => dialog.close());
     dialog.querySelector("#login-form").addEventListener("submit", async event => {
       event.preventDefault();
       const form = event.currentTarget;
