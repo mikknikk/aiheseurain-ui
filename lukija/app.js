@@ -180,7 +180,7 @@
         const change = state.pendingBookmarkSync[index];
         try {
           await apiRequest("/v1/reader/bookmarks/" + encodeURIComponent(change.guid), {
-            method: "PUT", body: { is_bookmarked: change.is_bookmarked }, csrf: true
+            method: "POST", body: { is_bookmarked: change.is_bookmarked }, csrf: true
           });
           state.pendingBookmarkSync.splice(index, 1);
           savePendingBookmarkSync();
@@ -332,7 +332,7 @@
         const change = state.pendingSync[changeIndex];
         try {
           await apiRequest("/v1/reader/states/" + encodeURIComponent(change.guid), {
-            method: "PUT", body: { is_read: change.is_read }, csrf: true
+            method: "POST", body: { is_read: change.is_read }, csrf: true
           });
           state.pendingSync.splice(changeIndex, 1);
           savePendingSync();
