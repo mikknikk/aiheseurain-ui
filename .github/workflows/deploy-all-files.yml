@@ -60,6 +60,7 @@ jobs:
           sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" index.html
           sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/index.html
           sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/index.html
+          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/js/app.js
       - name: Set up SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
