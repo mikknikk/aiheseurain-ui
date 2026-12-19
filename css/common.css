@@ -11,7 +11,7 @@
 .site-brand strong,.site-brand small{display:block}.site-brand strong{font-size:16px;letter-spacing:.01em}.site-brand small{margin-top:2px;color:#d1ddd4;font-size:12px}
 .site-nav{display:flex;align-items:center;gap:5px}.site-nav a{display:inline-flex;align-items:center;min-height:42px;padding:8px 13px;border:1px solid transparent;border-radius:8px;color:#e1e9e3;text-decoration:none;font-size:14px;font-weight:600}
 .site-nav a:hover{background:#2b3d33;color:#fff}.site-nav a[aria-current=page]{border-color:#718078;background:#2b3d33;color:#fff}
-.site-account-placeholder{display:flex;flex-direction:column;align-items:flex-end;gap:3px;max-width:250px;padding:7px 11px;border:1px solid #53665a;border-radius:8px;color:#f1f5f1;text-align:right}
+.site-account-placeholder{display:flex;flex-direction:row;align-items:center;gap:8px;color:#f1f5f1;text-align:right}
 .site-account-label{font-size:13px;font-weight:700}
 .site-account-note{color:#c6d3c9;font-size:11px;line-height:1.35}
 .site-topbar :focus-visible,.topbar :focus-visible{outline:3px solid #8db9ff;outline-offset:3px;box-shadow:0 0 0 5px #17251f}
@@ -28,7 +28,7 @@
   .site-topbar{min-height:64px;padding:10px 16px;gap:8px;grid-template-columns:minmax(0,1fr) auto}
   .site-brand{grid-column:1;grid-row:1;min-width:0}
   .site-topbar>.site-nav{grid-column:1 / -1;grid-row:2;width:100%;gap:4px;justify-self:stretch}
-  .site-account-placeholder{grid-column:2;grid-row:1;max-width:170px;padding:6px 8px}
+  .site-account-placeholder{grid-column:2;grid-row:1;gap:6px}
   .site-account-note{font-size:10px}
   .topbar{min-height:64px;padding:10px 16px;gap:8px;grid-template-columns:minmax(0,1fr) auto}
   .brand{grid-column:1;grid-row:1;min-width:0}
@@ -39,7 +39,7 @@
   .home-apps{grid-template-columns:1fr;margin-top:30px}
   .home-app-card{min-height:155px}
 }
-@media(max-width:420px){.site-account-note{display:none}.site-account-placeholder{padding:7px 9px}.site-account-label{font-size:12px}}
+@media(max-width:420px){.site-account-note{display:none}.site-account-label{font-size:12px}}
 @media(max-width:360px){.site-brand small{font-size:11px}.site-nav a{font-size:12px;padding-inline:5px}}
 @media(prefers-reduced-motion:reduce){.home-app-card{transition:none}}
 
