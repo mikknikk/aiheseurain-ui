@@ -12,7 +12,6 @@
   const storageSignal = "aiheseurain-account-change-v1";
   let user = null;
   let csrfToken = null;
-  let initialized = false;
   let initPromise = null;
   let dialog = null;
 
@@ -62,7 +61,6 @@
   function setSession(nextUser, nextCsrf, broadcast = false) {
     user = nextUser || null;
     csrfToken = nextCsrf || null;
-    initialized = true;
     publish(broadcast);
   }
 
@@ -83,7 +81,6 @@
   function initialize() {
     if (!initPromise) {
       initPromise = refresh().catch(error => {
-        initialized = true;
         throw error;
       });
     }
