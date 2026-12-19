@@ -225,7 +225,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.getByText("Hakuehdoilla ei löytynyt julkaisuja.").waitFor();
 
     // The account dialog is keyboard-accessible and login migrates local read state.
-    await page.getByRole("button", { name: "Kirjaudu Aiheseuraimeen" }).click();
+    await page.getByRole("button", { name: "Kirjaudu", exact: true }).click();
     await page.getByRole("dialog", { name: "Aiheseuraimen käyttäjätili" }).waitFor();
     const dialogAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
@@ -235,7 +235,8 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.getByLabel("Käyttäjätunnus").fill("admin");
     await page.getByLabel("Salasana").fill("test-password");
     await page.locator("#login-form button[type=submit]").click();
-    await page.getByRole("button", { name: /Kirjautunut käyttäjänä Testikäyttäjä/ }).waitFor();
+    await page.getByRole("button", { name: "Käyttäjätili", exact: true }).waitFor();
+    await page.locator(".site-account-label").filter({ hasText: "Testikäyttäjä" }).waitFor();
     await page.waitForFunction(() => document.querySelector("#status").textContent.includes("Kirjautunut"));
     assert.deepEqual(syncWrites, [
       { guid: "legacy-guid", is_read: false },
