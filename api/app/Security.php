@@ -20,15 +20,14 @@ final class Security
         $expires = gmdate('Y-m-d H:i:s', time() + self::SESSION_DAYS * 86400);
 
         $statement = $pdo->prepare(
-            'INSERT INTO sessions (user_id, token_hash, csrf_token_hash, created_at, last_used_at, expires_at)
-             VALUES (:user_id, :token_hash, :csrf_hash, :created_at, :last_used_at, :expires_at)'
+            'INSERT INTO sessions (user_id, token_hash, csrf_token_hash, created_at, expires_at)
+             VALUES (:user_id, :token_hash, :csrf_hash, :created_at, :expires_at)'
         );
         $statement->execute([
             ':user_id' => $userId,
             ':token_hash' => $tokenHash,
             ':csrf_hash' => hash('sha256', $csrf),
             ':created_at' => $now,
-            ':last_used_at' => $now,
             ':expires_at' => $expires,
         ]);
 
@@ -62,9 +61,6 @@ final class Security
         if (!hash_equals((string) $row['csrf_token_hash'], hash('sha256', $csrf))) {
             return null;
         }
-
-        $update = $pdo->prepare('UPDATE sessions SET last_used_at = :now WHERE id = :id');
-        $update->execute([':now' => gmdate('Y-m-d H:i:s'), ':id' => $row['session_id']]);
 
         $roles = $pdo->prepare(
             'SELECT r.name FROM roles r
