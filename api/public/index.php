@@ -555,7 +555,9 @@ if (in_array($method, ['POST', 'PUT'], true) && preg_match('#^/v1/reader/bookmar
     $guid = $matches[1];
     $isBookmarked = $body['is_bookmarked'] ? 1 : 0;
     $now = nowUtc();
-    $pdo->beginTransaction();
+    // Acquire the SQLite write reservation before reading current state.
+    // This avoids deferred read-to-write upgrades failing under concurrent sync.
+    $pdo->exec('BEGIN IMMEDIATE');
     try {
         $find = $pdo->prepare(
             'SELECT 1 FROM reader_bookmarks WHERE user_id = :user_id AND article_guid = :guid'
