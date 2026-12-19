@@ -600,3 +600,17 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 @media (max-width: 760px) {
   .bookmark-button { width: 38px; height: 38px; flex-basis: 38px; }
 }
+
+
+/* Keep bookmark immediately to the left of the read-state action. */
+.article-action-group { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; margin-left: auto; }
+.article-action-group .mark-unread-button { margin-left: 0; }
+.article-action-group .bookmark-button { margin: 0; }
+
+/* Account dialog controls remain available while signed in. */
+.login-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.login-dialog-header h2 { margin: 0 0 8px; }
+.login-dialog-close { display: inline-grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; margin: -7px -7px 0 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #405047; font: inherit; font-size: 27px; line-height: 1; cursor: pointer; }
+.login-dialog-close:hover { background: #edf3ee; color: #17251f; }
+.login-dialog-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.login-dialog-footer .login-cancel { margin-left: auto; }
