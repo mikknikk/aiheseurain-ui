@@ -97,6 +97,26 @@ $change = $pdo->prepare(
 $change->execute([':user' => $userId, ':guid' => 'test-guid-1', ':changed' => $now]);
 check((int) $pdo->query('SELECT COUNT(*) FROM article_state_changes')->fetchColumn() === 1, 'reader change cursor records changes');
 
+$bookmark = $pdo->prepare(
+    'INSERT INTO reader_bookmarks (user_id, article_guid, created_at, updated_at)
+     VALUES (:user, :guid, :created, :updated)'
+);
+$bookmark->execute([':user' => $userId, ':guid' => 'test-guid-1', ':created' => $now, ':updated' => $now]);
+$bookmarkState = $pdo->prepare(
+    'SELECT COUNT(*) FROM reader_bookmarks WHERE user_id = :user AND article_guid = :guid'
+);
+$bookmarkState->execute([':user' => $userId, ':guid' => 'test-guid-1']);
+check((int) $bookmarkState->fetchColumn() === 1, 'user bookmarks can be stored independently');
+$readState->execute([':user' => $userId, ':guid' => 'test-guid-1']);
+check((int) $readState->fetchColumn() === 1, 'adding a bookmark does not alter read state');
+
+$bookmarkChange = $pdo->prepare(
+    'INSERT INTO reader_bookmark_changes (user_id, article_guid, is_bookmarked, changed_at)
+     VALUES (:user, :guid, 1, :changed)'
+);
+$bookmarkChange->execute([':user' => $userId, ':guid' => 'test-guid-1', ':changed' => $now]);
+check((int) $pdo->query('SELECT COUNT(*) FROM reader_bookmark_changes')->fetchColumn() === 1, 'bookmark change cursor records changes');
+
 $blocked = false;
 try {
     $pdo->exec('DELETE FROM users WHERE id = ' . $userId);
