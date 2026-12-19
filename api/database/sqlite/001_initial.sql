@@ -46,7 +46,6 @@ CREATE TABLE sessions (
     token_hash TEXT NOT NULL UNIQUE,
     csrf_token_hash TEXT NOT NULL,
     created_at TEXT NOT NULL,
-    last_used_at TEXT NOT NULL,
     expires_at TEXT NOT NULL,
     revoked_at TEXT,
     FOREIGN KEY (user_id) REFERENCES users(id)
