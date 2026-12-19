@@ -78,7 +78,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       const cursor = changes.length === 1000 ? changes[changes.length - 1].id : (serverBookmarkChanges.length ? serverBookmarkChanges[serverBookmarkChanges.length - 1].id : 0);
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ changes, cursor }) });
     }
-    if (endpoint?.startsWith("/v1/reader/bookmarks/") && method === "PUT") {
+    if (endpoint?.startsWith("/v1/reader/bookmarks/") && method === "POST") {
       assert.equal(route.request().headers()["x-csrf-token"], "test-csrf-token", "Bookmark writes must include the CSRF token.");
       const guid = decodeURIComponent(endpoint.slice("/v1/reader/bookmarks/".length));
       const body = route.request().postDataJSON();
@@ -97,7 +97,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
         : (serverChanges.length ? serverChanges[serverChanges.length - 1].id : 0);
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ changes, cursor }) });
     }
-    if (endpoint?.startsWith("/v1/reader/states/") && method === "PUT") {
+    if (endpoint?.startsWith("/v1/reader/states/") && method === "POST") {
       assert.equal(route.request().headers()["x-csrf-token"], "test-csrf-token",
         "Reader state writes must include the CSRF token.");
       const guid = decodeURIComponent(endpoint.slice("/v1/reader/states/".length));
