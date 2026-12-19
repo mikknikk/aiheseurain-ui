@@ -204,8 +204,44 @@
     logout
   });
 
+  function prepareExternalLinks(root) {
+    if (!root) return;
+    const anchors = [];
+    if (root instanceof HTMLAnchorElement) anchors.push(root);
+    if (typeof root.querySelectorAll === "function") {
+      anchors.push(...root.querySelectorAll("a[href]"));
+    }
+    for (const anchor of anchors) {
+      let url;
+      try { url = new URL(anchor.href, window.location.href); } catch { continue; }
+      if (!["http:", "https:"].includes(url.protocol) || url.origin === window.location.origin) continue;
+      anchor.target = "_blank";
+      const rel = new Set((anchor.getAttribute("rel") || "").split(/\\s+/).filter(Boolean));
+      rel.add("noopener");
+      rel.add("noreferrer");
+      anchor.setAttribute("rel", Array.from(rel).join(" "));
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     ensureDialog();
+    prepareExternalLinks(document);
+    if (document.body && "MutationObserver" in window) {
+      const externalLinkObserver = new MutationObserver(records => {
+        for (const record of records) {
+          if (record.type === "attributes") prepareExternalLinks(record.target);
+          for (const node of record.addedNodes) {
+            if (node.nodeType === Node.ELEMENT_NODE) prepareExternalLinks(node);
+          }
+        }
+      });
+      externalLinkObserver.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["href"]
+      });
+    }
     void initialize().catch(() => {});
   });
 })();
