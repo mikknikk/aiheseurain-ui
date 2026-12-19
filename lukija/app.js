@@ -15,7 +15,6 @@
     topicLabels: {},
     readIds: new Set(),
     user: null,
-    csrfToken: null,
     pendingSync: [],
     syncCursor: null,
     syncing: false,
@@ -42,15 +41,7 @@
     markAllRead: document.querySelector("#mark-all-read"),
     dateList: document.querySelector("#date-list"),
     dateDisclosure: document.querySelector("#date-disclosure"),
-    backToTop: document.querySelector("#back-to-top"),
-    accountButton: document.querySelector("#account-button"),
-    accountDialog: document.querySelector("#account-dialog"),
-    loginForm: document.querySelector("#login-form"),
-    loginUsername: document.querySelector("#login-username"),
-    loginPassword: document.querySelector("#login-password"),
-    loginError: document.querySelector("#login-error"),
-    logoutButton: document.querySelector("#logout-button"),
-    accountDescription: document.querySelector("#account-description")
+    backToTop: document.querySelector("#back-to-top")
   };
 
   const parserRegistry = {
@@ -114,7 +105,6 @@
     try {
       const user = await window.AiheseurainAccount.initialize();
       state.user = user;
-      state.csrfToken = window.AiheseurainAccount.getCsrfToken();
       if (user) {
         loadAccountReadIds(user);
         adoptLegacyPendingSync(user);
@@ -122,7 +112,6 @@
       updateAccountUi();
     } catch {
       state.user = null;
-      state.csrfToken = null;
       updateAccountUi();
       setStatus("Kirjautumispalveluun ei saatu yhteyttä", true);
     }
@@ -1091,7 +1080,6 @@
     const previousId = state.user ? Number(state.user.id) : null;
     const nextId = nextUser ? Number(nextUser.id) : null;
     state.user = nextUser;
-    state.csrfToken = window.AiheseurainAccount.getCsrfToken();
     if (nextUser) {
       loadAccountReadIds(nextUser);
       adoptLegacyPendingSync(nextUser);
