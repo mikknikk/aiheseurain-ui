@@ -7,7 +7,9 @@
   <meta name="description" content="Aiheseuraimen julkaisut ja seurannan valvonta yhdessä paikassa.">
   <title>Aiheseurain</title>
   <link rel="stylesheet" href="css/lukija.css?v=__ASSET_VERSION__">
-  <link rel="stylesheet" href="css/common.css?v=__ASSET_VERSION__">\n  <script src="js/account-ui-config.js?v=__ASSET_VERSION__" defer></script>\n  <script src="js/account-ui.js?v=__ASSET_VERSION__" defer></script>
+  <link rel="stylesheet" href="css/common.css?v=__ASSET_VERSION__">
+  <script src="js/account-ui-config.js?v=__ASSET_VERSION__" defer></script>
+  <script src="js/account-ui.js?v=__ASSET_VERSION__" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Siirry sisältöön</a>
@@ -21,11 +23,8 @@
       <a href="lukija/">Lukija</a>
       <a href="valvomo/">Valvomo</a>
     </nav>
-    <!-- TODO(auth-ui): Lisää tähän yhteisen käyttäjätilan tila sekä kirjautumis- ja uloskirjautumiskäyttöliittymä. Kytke ne erikseen toteutettavaan kirjautumistoimintaan. -->
-    <div class="site-account-placeholder" aria-label="Käyttäjätilin käyttöliittymän paikka">
-      <span class="site-account-label">Käyttäjätili</span>
-      <span class="site-account-note">Kirjautumisen käyttöliittymä liitetään tähän</span>
-    </div>
+    <!-- Yhteinen käyttäjätilanäkymä; toiminta tulee account-adapter.js-sovittimesta. -->
+    <div class="site-account-placeholder" data-account-ui aria-label="Käyttäjätili"></div>
   </header>
   <main id="main-content" class="home-page">
     <header class="home-intro">
