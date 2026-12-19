@@ -133,7 +133,7 @@
         });
         password.value = "";
         setSession(data.user, data.csrf_token, true);
-        await refresh();
+        try { await refresh(); } catch {}
         dialog.close();
       } catch (error) {
         errorNode.textContent = error.status === 401
