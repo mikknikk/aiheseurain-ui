@@ -48,7 +48,7 @@ final class Database
         ]);
         $pdo->exec('PRAGMA foreign_keys = ON');
         // Allow short concurrent sync transactions to finish instead of failing immediately.
-        $pdo->exec('PRAGMA busy_timeout = 15000');
+        $pdo->exec('PRAGMA busy_timeout = 5000');
 
         return $pdo;
     }
@@ -65,6 +65,7 @@ final class Database
         $migrations = [
             1 => '001_initial.sql',
             2 => '002_reader_bookmarks.sql',
+            3 => '003_remove_session_last_used_at.sql',
         ];
         foreach ($migrations as $migrationVersion => $filename) {
             $currentVersion = (int) $pdo->query('SELECT COALESCE(MAX(version), 0) FROM schema_migrations')->fetchColumn();
