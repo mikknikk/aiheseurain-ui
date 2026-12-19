@@ -550,3 +550,8 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 @media (max-width: 380px) {
   .account-button { max-width: 84px; padding-inline: 6px; }
 }
+
+
+/* Status now lives with the feed controls rather than in the top navigation. */
+.feed-actions>.status{color:#526158;font-size:13px}
+@media(max-width:760px){.feed-actions>.status{max-width:none}}
