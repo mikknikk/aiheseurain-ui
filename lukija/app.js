@@ -279,6 +279,24 @@
         else state.bookmarkIds.delete(article.id);
       }
       const next = Number(data.cursor);
+      if (Number.isInteger(next) && next < cursor) {
+        // A cursor created by an older server version may include other users' IDs.
+        // Reconcile from this account's snapshot instead of remaining stuck ahead.
+        const snapshot = await apiRequest("/v1/reader/bookmarks");
+        if (!state.user || Number(state.user.id) !== userId) return false;
+        const remote = new Set((snapshot.bookmarks || []).map(item => item.article_guid));
+        for (const article of state.articles) {
+          if (pendingGuids.has(article.guid)) continue;
+          if (remote.has(article.guid)) state.bookmarkIds.add(article.id);
+          else state.bookmarkIds.delete(article.id);
+        }
+        const snapshotCursor = Number(snapshot.cursor);
+        if (Number.isInteger(snapshotCursor) && snapshotCursor >= 0) {
+          state.bookmarkSyncCursor = snapshotCursor;
+          saveBookmarkCursor();
+        }
+        return true;
+      }
       if (Number.isInteger(next) && next >= cursor) { state.bookmarkSyncCursor = next; cursor = next; saveBookmarkCursor(); }
       if (!Array.isArray(data.changes) || data.changes.length < 1000 || cursor <= previous) break;
     }
@@ -351,6 +369,24 @@
       const changes = Array.isArray(data.changes) ? data.changes : [];
       applyRemoteChanges(changes, pendingGuids);
       const nextCursor = Number(data.cursor);
+      if (Number.isInteger(nextCursor) && nextCursor < cursor) {
+        // Recover cursors previously advanced by a global (non-user-scoped) ID.
+        const snapshot = await apiRequest("/v1/reader/states");
+        if (!state.user || Number(state.user.id) !== userId) return false;
+        const remote = new Map((snapshot.states || []).map(item => [item.article_guid, item]));
+        for (const article of state.articles) {
+          if (pendingGuids.has(article.guid)) continue;
+          const saved = remote.get(article.guid);
+          if (saved && Number(saved.is_read) === 1) state.readIds.add(article.id);
+          else state.readIds.delete(article.id);
+        }
+        const snapshotCursor = Number(snapshot.cursor);
+        if (Number.isInteger(snapshotCursor) && snapshotCursor >= 0) {
+          state.syncCursor = snapshotCursor;
+          saveSyncCursor();
+        }
+        return true;
+      }
       if (Number.isInteger(nextCursor) && nextCursor >= cursor) {
         state.syncCursor = nextCursor;
         cursor = nextCursor;
