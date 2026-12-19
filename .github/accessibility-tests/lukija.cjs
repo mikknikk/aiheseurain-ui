@@ -307,7 +307,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.getByLabel("Salasana").fill("test-password");
     const bookmarkSyncResponse = page.waitForResponse(response => {
       const endpoint = new URL(response.url()).searchParams.get("r") || "";
-      return response.request().method() === "PUT" && endpoint.startsWith("/v1/reader/bookmarks/");
+      return response.request().method() === "POST" && endpoint.startsWith("/v1/reader/bookmarks/");
     });
     await page.locator("#login-form button[type=submit]").click();
     await page.getByRole("button", { name: "Käyttäjätili", exact: true }).waitFor();
