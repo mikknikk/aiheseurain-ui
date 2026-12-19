@@ -1085,7 +1085,6 @@
       adoptLegacyPendingSync(nextUser);
       if (previousId !== nextId) state.syncCursor = null;
     } else {
-      state.csrfToken = null;
       state.syncCursor = null;
       loadReadIds();
     }
