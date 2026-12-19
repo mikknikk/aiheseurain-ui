@@ -1127,8 +1127,6 @@
         el.showAll;
       focusTarget.focus({ preventScroll: true });
     });
-    meta.append(readButton);
-
     const bookmarkButton = document.createElement("button");
     bookmarkButton.type = "button";
     const isBookmarked = state.bookmarkIds.has(article.id);
@@ -1146,6 +1144,7 @@
       (updated?.querySelector(".bookmark-button") || el.showBookmarks).focus({ preventScroll: true });
     });
     meta.append(bookmarkButton);
+    meta.append(readButton);
 
     const body = document.createElement("div");
     body.className = "article-body";
