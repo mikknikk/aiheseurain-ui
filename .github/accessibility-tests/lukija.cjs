@@ -177,6 +177,10 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.waitForFunction(() => new URL(location.href).searchParams.get("read") === "unread");
     assert.equal(await page.locator(".article-card").count(), 1,
       "The unread and saved filters should be active simultaneously.");
+    assert.equal(await page.locator("#unread-filter-count").textContent(), "(1)",
+      "The unread count should respect the active saved filter while ignoring its own filter.");
+    assert.equal(await page.locator("#bookmark-filter-count").textContent(), "(1)",
+      "The saved count should respect the active unread filter while ignoring its own filter.");
     await page.locator("#show-bookmarks").uncheck();
     await page.waitForFunction(() => !new URL(location.href).searchParams.has("bookmarks") &&
       new URL(location.href).searchParams.get("read") === "unread");
