@@ -61,24 +61,29 @@ final class Database
             )'
         );
 
-        $version = (int) $pdo->query('SELECT COALESCE(MAX(version), 0) FROM schema_migrations')->fetchColumn();
-        if ($version < 1) {
-            $schemaPath = dirname(__DIR__) . '/database/sqlite/001_initial.sql';
+        $migrations = [
+            1 => '001_initial.sql',
+            2 => '002_reader_bookmarks.sql',
+        ];
+        foreach ($migrations as $migrationVersion => $filename) {
+            $currentVersion = (int) $pdo->query('SELECT COALESCE(MAX(version), 0) FROM schema_migrations')->fetchColumn();
+            if ($currentVersion >= $migrationVersion) continue;
+            $schemaPath = dirname(__DIR__) . '/database/sqlite/' . $filename;
             $sql = file_get_contents($schemaPath);
             if ($sql === false) {
-                throw new RuntimeException('Initial database schema could not be read.');
+                throw new RuntimeException('Database migration could not be read: ' . $filename);
             }
-
             $pdo->beginTransaction();
             try {
                 $pdo->exec($sql);
-                $statement = $pdo->prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (1, :applied_at)');
-                $statement->execute([':applied_at' => gmdate('Y-m-d H:i:s')]);
+                $statement = $pdo->prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (:version, :applied_at)');
+                $statement->execute([
+                    ':version' => $migrationVersion,
+                    ':applied_at' => gmdate('Y-m-d H:i:s'),
+                ]);
                 $pdo->commit();
             } catch (Throwable $error) {
-                if ($pdo->inTransaction()) {
-                    $pdo->rollBack();
-                }
+                if ($pdo->inTransaction()) $pdo->rollBack();
                 throw $error;
             }
         }
