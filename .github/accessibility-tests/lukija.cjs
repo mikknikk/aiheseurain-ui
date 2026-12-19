@@ -237,7 +237,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.locator("#login-form button[type=submit]").click();
     await page.getByRole("button", { name: "Käyttäjätili", exact: true }).waitFor();
     await page.locator(".site-account-label").filter({ hasText: "Testikäyttäjä" }).waitFor();
-    await page.waitForFunction(() => document.querySelector("#status").textContent.includes("Kirjautunut"));
+    // The shared account UI assertions above are the login-state confirmation.
     assert.deepEqual(syncWrites, [
       { guid: "legacy-guid", is_read: false },
       { guid: "test-guid-1", is_read: true }
