@@ -1103,7 +1103,7 @@
     }
     updateAccountUi();
     render();
-    if (nextUser && previousId !== nextId) void syncReaderState();
+    if (nextUser && previousId !== nextId && state.articles.length) void syncReaderState();
   });
 
   loadReadIds();
