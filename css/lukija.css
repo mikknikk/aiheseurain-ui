@@ -270,18 +270,15 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   .mark-all-read-button { min-height: 40px; }
 }
 
-.read-filter { display: inline-flex; flex-wrap: wrap; gap: 5px; }
-.read-filter-button {
-  min-height: 38px; padding: 7px 11px; border: 1px solid #c5d0c7; border-radius: 7px;
-  background: #fff; color: #405047; font-size: 13px; font-weight: 550;
-}
-.read-filter-button:hover { border-color: #8eaa94; background: #f4f8f4; }
-.read-filter-button[aria-pressed="true"] {
-  border-color: #789b80; background: #eaf2ec; color: #173f2b; font-weight: 700;
-}
+.read-filter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; }
+.read-filter legend { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.read-filter-option { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; color: #405047; font-size: 13px; font-weight: 550; cursor: pointer; }
+.read-filter-option input { width: 17px; height: 17px; margin: 0; accent-color: #315f40; flex: 0 0 auto; }
+.read-filter-option:has(input:checked) { color: #173f2b; font-weight: 700; }
+.read-filter-option input:focus-visible { outline: 3px solid #315f40; outline-offset: 3px; }
 @media (max-width: 760px) {
-  .read-filter { width: 100%; }
-  .read-filter-button { flex: 1 1 auto; min-height: 40px; }
+  .read-filter { width: 100%; gap: 8px 16px; }
+  .read-filter-option { min-height: 40px; }
 }
 
 /* Keep the read-state action in the metadata row, beside topic and date. */
