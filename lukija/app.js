@@ -288,7 +288,10 @@
         for (const article of state.articles) {
           if (pendingGuids.has(article.guid)) continue;
           if (remote.has(article.guid)) state.bookmarkIds.add(article.id);
-          else state.bookmarkIds.delete(article.id);
+          else if (state.bookmarkIds.has(article.id)) {
+            state.pendingBookmarkSync.push({ user_id: userId, guid: article.guid, is_bookmarked: true });
+            pendingGuids.add(article.guid);
+          } else state.bookmarkIds.delete(article.id);
         }
         const snapshotCursor = Number(snapshot.cursor);
         if (Number.isInteger(snapshotCursor) && snapshotCursor >= 0) {
