@@ -250,9 +250,9 @@ if ($method === 'POST' && $route === '/v1/auth/logout-all') {
 if ($method === 'GET' && $route === '/v1/auth/sessions') {
     $user = requireUser($pdo, 'reader.sync');
     $statement = $pdo->prepare(
-        'SELECT id, created_at, last_used_at, expires_at
+        'SELECT id, created_at, expires_at
          FROM sessions WHERE user_id = :user_id AND revoked_at IS NULL AND expires_at > :now
-         ORDER BY last_used_at DESC'
+         ORDER BY created_at DESC'
     );
     $statement->execute([':user_id' => $user['user_id'], ':now' => nowUtc()]);
     Response::json(['sessions' => $statement->fetchAll(), 'current_session_id' => (int) $user['session_id']]);
