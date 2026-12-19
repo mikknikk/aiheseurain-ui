@@ -4,12 +4,8 @@
  */
 (() => {
   "use strict";
-  const config = window.AIHESEURAIN_CONFIG || {};
   const roots = document.querySelectorAll("[data-account-ui]");
-  if (!roots.length || config.ENABLE_SHARED_ACCOUNT_UI !== true) {
-    roots.forEach(root => { root.hidden = true; });
-    return;
-  }
+  if (!roots.length) return;
   const account = window.AiheseurainAccount;
   if (!account) {
     roots.forEach(root => { root.textContent = "Käyttäjätili ei ole käytettävissä"; });
