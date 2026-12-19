@@ -39,7 +39,6 @@
     sort: document.querySelector("#sort-select"),
     readFilter: document.querySelector("#read-filter"),
     showUnread: document.querySelector("#show-unread"),
-    showAll: document.querySelector("#show-all"),
     summary: document.querySelector("#result-summary"),
     errors: document.querySelector("#error-area"),
     list: document.querySelector("#article-list"),
@@ -898,9 +897,8 @@
 
   function syncReadFilterControls() {
     const unreadActive = state.readFilter === "unread";
-    el.showUnread.setAttribute("aria-pressed", String(unreadActive));
-    el.showAll.setAttribute("aria-pressed", String(!unreadActive));
-    el.showBookmarks.setAttribute("aria-pressed", String(state.bookmarkFilter));
+    el.showUnread.checked = unreadActive;
+    el.showBookmarks.checked = state.bookmarkFilter;
   }
 
   function render() {
@@ -1233,16 +1231,15 @@
     updateFilterUrl("pushState");
     render();
   });
-  function changeReadFilter(filter) {
-    state.readFilter = filter;
+  function changeReadFilter(enabled) {
+    state.readFilter = enabled ? "unread" : "all";
     state.expandedId = null;
     updateFilterUrl("pushState");
     render();
   }
-  el.showUnread.addEventListener("click", () => changeReadFilter("unread"));
-  el.showAll.addEventListener("click", () => changeReadFilter("all"));
-  el.showBookmarks.addEventListener("click", () => {
-    state.bookmarkFilter = !state.bookmarkFilter;
+  el.showUnread.addEventListener("change", () => changeReadFilter(el.showUnread.checked));
+  el.showBookmarks.addEventListener("change", () => {
+    state.bookmarkFilter = el.showBookmarks.checked;
     state.expandedId = null;
     updateFilterUrl("pushState");
     render();
