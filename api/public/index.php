@@ -444,7 +444,11 @@ if ($method === 'GET' && $route === '/v1/reader/states') {
         );
         $statement->execute([':user_id' => $user['user_id']]);
         $states = $statement->fetchAll();
-        $cursor = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM article_state_changes')->fetchColumn();
+        $cursorStatement = $pdo->prepare(
+            'SELECT COALESCE(MAX(id), 0) FROM article_state_changes WHERE user_id = :user_id'
+        );
+        $cursorStatement->execute([':user_id' => $user['user_id']]);
+        $cursor = (int) $cursorStatement->fetchColumn();
         $pdo->commit();
         Response::json(['states' => $states, 'cursor' => $cursor]);
     } catch (Throwable $error) {
@@ -472,7 +476,11 @@ if ($method === 'GET' && $route === '/v1/reader/changes') {
             $lastChange = $changes[count($changes) - 1];
             $cursor = (int) $lastChange['id'];
         } else {
-            $cursor = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM article_state_changes')->fetchColumn();
+            $cursorStatement = $pdo->prepare(
+                'SELECT COALESCE(MAX(id), 0) FROM article_state_changes WHERE user_id = :user_id'
+            );
+            $cursorStatement->execute([':user_id' => $user['user_id']]);
+            $cursor = (int) $cursorStatement->fetchColumn();
         }
         $pdo->commit();
         Response::json(['changes' => $changes, 'cursor' => $cursor]);
@@ -494,7 +502,11 @@ if ($method === 'GET' && $route === '/v1/reader/bookmarks') {
         );
         $statement->execute([':user_id' => $user['user_id']]);
         $bookmarks = $statement->fetchAll();
-        $cursor = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM reader_bookmark_changes')->fetchColumn();
+        $cursorStatement = $pdo->prepare(
+            'SELECT COALESCE(MAX(id), 0) FROM reader_bookmark_changes WHERE user_id = :user_id'
+        );
+        $cursorStatement->execute([':user_id' => $user['user_id']]);
+        $cursor = (int) $cursorStatement->fetchColumn();
         $pdo->commit();
         Response::json(['bookmarks' => $bookmarks, 'cursor' => $cursor]);
     } catch (Throwable $error) {
@@ -519,7 +531,11 @@ if ($method === 'GET' && $route === '/v1/reader/bookmark-changes') {
         if (count($changes) === 1000) {
             $cursor = (int) $changes[count($changes) - 1]['id'];
         } else {
-            $cursor = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM reader_bookmark_changes')->fetchColumn();
+            $cursorStatement = $pdo->prepare(
+                'SELECT COALESCE(MAX(id), 0) FROM reader_bookmark_changes WHERE user_id = :user_id'
+            );
+            $cursorStatement->execute([':user_id' => $user['user_id']]);
+            $cursor = (int) $cursorStatement->fetchColumn();
         }
         $pdo->commit();
         Response::json(['changes' => $changes, 'cursor' => $cursor]);
