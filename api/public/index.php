@@ -484,6 +484,104 @@ if ($method === 'GET' && $route === '/v1/reader/changes') {
     }
 }
 
+/* Reader bookmarks */
+if ($method === 'GET' && $route === '/v1/reader/bookmarks') {
+    $user = requireUser($pdo, 'reader.sync');
+    $pdo->beginTransaction();
+    try {
+        $statement = $pdo->prepare(
+            'SELECT article_guid, updated_at FROM reader_bookmarks WHERE user_id = :user_id'
+        );
+        $statement->execute([':user_id' => $user['user_id']]);
+        $bookmarks = $statement->fetchAll();
+        $cursor = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM reader_bookmark_changes')->fetchColumn();
+        $pdo->commit();
+        Response::json(['bookmarks' => $bookmarks, 'cursor' => $cursor]);
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $error;
+    }
+}
+
+if ($method === 'GET' && $route === '/v1/reader/bookmark-changes') {
+    $user = requireUser($pdo, 'reader.sync');
+    $after = filter_input(INPUT_GET, 'after', FILTER_VALIDATE_INT);
+    $after = $after === false || $after === null ? 0 : max(0, $after);
+    $pdo->beginTransaction();
+    try {
+        $statement = $pdo->prepare(
+            'SELECT id, article_guid, is_bookmarked, changed_at
+             FROM reader_bookmark_changes WHERE user_id = :user_id AND id > :after
+             ORDER BY id ASC LIMIT 1000'
+        );
+        $statement->execute([':user_id' => $user['user_id'], ':after' => $after]);
+        $changes = $statement->fetchAll();
+        if (count($changes) === 1000) {
+            $cursor = (int) $changes[count($changes) - 1]['id'];
+        } else {
+            $cursor = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM reader_bookmark_changes')->fetchColumn();
+        }
+        $pdo->commit();
+        Response::json(['changes' => $changes, 'cursor' => $cursor]);
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $error;
+    }
+}
+
+if ($method === 'PUT' && preg_match('#^/v1/reader/bookmarks/([a-zA-Z0-9._:-]{1,160})$#', $route, $matches)) {
+    $user = requireUser($pdo, 'reader.sync');
+    requireWriteCsrf($user);
+    $body = Response::body();
+    if (!array_key_exists('is_bookmarked', $body) || !is_bool($body['is_bookmarked'])) {
+        Response::json(['error' => 'is_bookmarked_must_be_boolean'], 422);
+    }
+    $guid = $matches[1];
+    $isBookmarked = $body['is_bookmarked'] ? 1 : 0;
+    $now = nowUtc();
+    $pdo->beginTransaction();
+    try {
+        $find = $pdo->prepare(
+            'SELECT 1 FROM reader_bookmarks WHERE user_id = :user_id AND article_guid = :guid'
+        );
+        $find->execute([':user_id' => $user['user_id'], ':guid' => $guid]);
+        $exists = $find->fetchColumn() !== false;
+        if ($exists === (bool) $isBookmarked) {
+            $pdo->commit();
+            Response::json(['status' => 'unchanged']);
+        }
+        if ($isBookmarked) {
+            $insert = $pdo->prepare(
+                'INSERT INTO reader_bookmarks (user_id, article_guid, created_at, updated_at)
+                 VALUES (:user_id, :guid, :created_at, :updated_at)'
+            );
+            $insert->execute([
+                ':user_id' => $user['user_id'], ':guid' => $guid,
+                ':created_at' => $now, ':updated_at' => $now,
+            ]);
+        } else {
+            $delete = $pdo->prepare(
+                'DELETE FROM reader_bookmarks WHERE user_id = :user_id AND article_guid = :guid'
+            );
+            $delete->execute([':user_id' => $user['user_id'], ':guid' => $guid]);
+        }
+        $change = $pdo->prepare(
+            'INSERT INTO reader_bookmark_changes (user_id, article_guid, is_bookmarked, changed_at)
+             VALUES (:user_id, :guid, :is_bookmarked, :changed_at)'
+        );
+        $change->execute([
+            ':user_id' => $user['user_id'], ':guid' => $guid,
+            ':is_bookmarked' => $isBookmarked, ':changed_at' => $now,
+        ]);
+        $changeId = (int) $pdo->lastInsertId();
+        $pdo->commit();
+        Response::json(['status' => 'ok', 'change_id' => $changeId]);
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $error;
+    }
+}
+
 if ($method === 'PUT' && preg_match('#^/v1/reader/states/([a-zA-Z0-9._:-]{1,160})$#', $route, $matches)) {
     $user = requireUser($pdo, 'reader.sync');
     requireWriteCsrf($user);
