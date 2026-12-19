@@ -1,41 +1,50 @@
-# Yhteisen käyttäjätilin käyttöliittymän kytkentä
+# Yhteisen käyttäjätilin käyttöönotto
 
-Tässä muutoksessa Etusivun ja Valvomon käyttäjätilin paikat on valmisteltu
-yhteistä käyttöliittymää varten. Lukijan nykyistä kirjautumistoimintoa ei ole
-muutettu.
+Yhteisen käyttäjätilin käyttöliittymässä on feature flag. Se on oletuksena
+pois päältä. Lukijan nykyinen kirjautumistoteutus säilyy ennallaan.
 
-## 1. Asetus, jota muutetaan
+## 1. Feature flag
 
 Tiedosto: `js/account-ui-config.js`
 
-Oletusarvo:
+Oletusarvo (pois päältä):
 
 ```js
-AUTH_UI_MODE: "placeholder"
+window.AIHESEURAIN_CONFIG = Object.freeze({
+  // false = ominaisuus pois käytöstä
+  // true  = ottaa yhteisen käyttäjätilan käyttöliittymän käyttöön,
+  //         kun account-adapter.js on myös toteutettu ja ladattu.
+  ENABLE_SHARED_ACCOUNT_UI: false
+});
 ```
 
-Kun alla kuvattu sovitin on toteutettu ja testattu, tämän voi vaihtaa arvoon:
+Kun sovitin on toteutettu ja testattu, ominaisuuden voi ottaa käyttöön
+vaihtamalla vain tämän arvon:
 
 ```js
-AUTH_UI_MODE: "connected"
+ENABLE_SHARED_ACCOUNT_UI: true
 ```
 
-Älä vaihda asetusta ennen sovittimen kytkemistä. Muuten sivu näyttää edelleen
-kytkennän puuttumisen eikä kirjautuminen aktivoidu.
+Kun arvo on `false`, Etusivu ja Valvomo eivät näytä käyttäjätilin
+käyttöliittymää eivätkä yritä alustaa sitä.
 
-## 2. Mihin kirjautumisen kytkentäkoodi tulee?
+**Huomaa:** feature flag ei itsessään luo kirjautumista. Jos arvo on `true`
+mutta sovitin puuttuu, sivu näyttää ilmoituksen siitä, ettei kytkentä ole
+valmis. Kirjautumistoiminnot eivät tällöin aktivoidu.
 
-Tiedosto: `js/account-adapter.js` (luodaan vasta, kun olemassa olevan
-kirjautumisratkaisun tekninen kytkentä voidaan tehdä ja tarkistaa).
+## 2. Sovitin olemassa olevaan kirjautumiseen
 
-Tiedoston tulee julkaista seuraava rajapinta:
+Tiedosto: `js/account-adapter.js` (lisätään, kun yhteys olemassa olevaan
+kirjautumisratkaisuun toteutetaan).
+
+Sovittimen on julkaistava seuraava rajapinta:
 
 ```js
 window.AiheseurainAccount = {
   // Palauta null, jos käyttäjä ei ole kirjautunut.
   // Muussa tapauksessa palauta vähintään { displayName: "Näytettävä nimi" }.
   async getCurrentUser() {
-    // TODO: kytke olemassa olevaan kirjautumistilan tarkistukseen.
+    // TODO: käytä olemassa olevaa kirjautumistilan tarkistusta.
   },
 
   // Avaa olemassa oleva kirjautumisnäkymä.
@@ -50,41 +59,33 @@ window.AiheseurainAccount = {
 };
 ```
 
-Kommentit ovat täyttöohjeita, eivät toimivaa kirjautumiskoodia. Älä lisää
-salasanojen käsittelyä, istuntojen hallintaa tai käyttöoikeustarkistuksia
-käyttöliittymäkerrokseen. Sovittimen on käytettävä Aiheseuraimen jo olemassa
-olevia toimintoja.
+Tämä on rajapintamalli, ei valmis toteutus. Älä toteuta tässä käyttöliittymässä
+uutta istuntojen, salasanojen, evästeiden, CSRF-suojauksen tai käyttöoikeuksien
+hallintaa. Sovittimen tulee käyttää olemassa olevia toimintoja.
 
 ## 3. Skriptien latausjärjestys
 
 Etusivulla ja Valvomossa järjestyksen tulee olla:
 
 1. `js/account-ui-config.js`
-2. olemassa olevaan kirjautumisratkaisuun kytketty `js/account-adapter.js`
+2. `js/account-adapter.js` (kun se on olemassa)
 3. `js/account-ui.js`
 
-Sovitin ladataan ennen käyttöliittymäkerrosta, jotta
-`window.AiheseurainAccount` on käytettävissä. Kun sovitinta ei ole, sivu
-näyttää selkeän paikkamerkin.
+Sovitin ladataan ennen käyttöliittymäkerrosta.
 
-## 4. Käyttöliittymän vastuut
+## 4. Käyttäytyminen
 
-- `js/account-ui.js`: näyttää kirjautumistilan ja välittää painallukset
-  sovittimelle.
-- `js/account-ui-config.js`: sisältää yhden käyttöönoton kytkimen.
-- `js/account-adapter.js`: rajapinta olemassa olevaan kirjautumisratkaisuun.
-- Lukijan nykyinen kirjautumiskoodi: säilyy erillisenä, kunnes yhteinen
-  sovitin voidaan liittää siihen turvallisesti.
+- Feature flag `false`: yhteisen käyttäjätilan käyttöliittymä on piilossa.
+- Feature flag `true` + sovitin puuttuu: näytetään kytkennän puuttumisesta
+  kertova ilmoitus, eikä kirjautumispainikkeita näytetä.
+- Feature flag `true` + sovitin käytettävissä: näytetään kirjautumis- tai
+  uloskirjautumisnäkymä sovittimen palauttaman tilan mukaan.
 
-## 5. Tarkistuslista ennen kytkimen vaihtamista
+## 5. Ennen käyttöönottoa
 
-- [ ] Sovitin käyttää olemassa olevaa kirjautumisratkaisua; uutta rinnakkaista
-      istunto- tai kirjautumistoteutusta ei ole tehty.
-- [ ] Kirjautumattoman käyttäjän tila näkyy kaikilla kolmella sivulla.
-- [ ] Kirjautuneen käyttäjän nimi näkyy kaikilla kolmella sivulla.
-- [ ] Kirjautuminen avaa saman kirjautumisnäkymän kaikilta sivuilta.
-- [ ] Uloskirjautuminen päivittää tilan kaikilla sivuilla.
-- [ ] Käyttöliittymän näyttämä tila ei korvaa palvelimen käyttöoikeustarkistuksia.
+- [ ] Sovitin käyttää olemassa olevaa kirjautumisratkaisua.
+- [ ] Kirjautumattoman ja kirjautuneen käyttäjän tila on testattu.
+- [ ] Kirjautuminen ja uloskirjautuminen toimivat kaikilta sovellussivuilta.
+- [ ] Palvelin tarkistaa käyttöoikeudet riippumatta käyttöliittymän tilasta.
 
-**Nykytila:** käyttöliittymän rajapinta ja ohjeistus ovat valmiit, mutta
-sovitin puuttuu. Siksi asetuksen tulee pysyä arvossa `placeholder`.
+Nykyinen asetusarvo on `false`. Ominaisuus pysyy siten pois käytöstä.
