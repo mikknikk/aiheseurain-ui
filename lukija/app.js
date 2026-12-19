@@ -16,6 +16,8 @@
     readIds: new Set(),
     bookmarkIds: new Set(),
     bookmarkFilter: false,
+    // Keep changed cards in place until the user changes the view.
+    retainedIds: new Set(),
     pendingBookmarkSync: [],
     bookmarkSyncCursor: null,
     syncingBookmarks: false,
@@ -307,6 +309,7 @@
   }
 
   function setBookmark(articleId, isBookmarked) {
+    if (state.bookmarkFilter || state.readFilter === "unread") state.retainedIds.add(articleId);
     if (isBookmarked) state.bookmarkIds.add(articleId);
     else state.bookmarkIds.delete(articleId);
     saveBookmarks();
@@ -505,6 +508,7 @@
   }
 
   function setRead(articleId, read) {
+    if (state.bookmarkFilter || state.readFilter === "unread") state.retainedIds.add(articleId);
     if (read) state.readIds.add(articleId);
     else state.readIds.delete(articleId);
     saveReadIds();
@@ -643,6 +647,7 @@
   }
 
   async function loadAll() {
+    state.retainedIds.clear();
     el.refresh.disabled = true;
     el.list.setAttribute("aria-busy", "true");
     el.list.replaceChildren();
@@ -751,6 +756,7 @@
   }
 
   function applyLocationToState() {
+    state.retainedIds.clear();
     const params = new URLSearchParams(window.location.search);
     const requestedTopic = params.get("topic");
     const requestedType = params.get("type");
@@ -916,6 +922,7 @@
     total.append(totalDescription);
     button.append(total);
     button.addEventListener("click", () => {
+      state.retainedIds.clear();
       state.activeTopic = id;
       state.expandedId = null;
       updateFilterUrl("pushState");
@@ -941,7 +948,8 @@
       const readMatches = options.ignoreReadFilter || state.readFilter === "all" ||
         !state.readIds.has(article.id) || state.expandedId === article.id;
       const bookmarkMatches = options.ignoreBookmarkFilter || !state.bookmarkFilter || state.bookmarkIds.has(article.id);
-      return topicMatches && readMatches && bookmarkMatches && (!query || searchable.includes(query));
+      const retained = !options.ignoreReadFilter && !options.ignoreBookmarkFilter && state.retainedIds.has(article.id);
+      return topicMatches && ((readMatches && bookmarkMatches) || retained) && (!query || searchable.includes(query));
     });
     articles.sort((a, b) => {
       const diff = (a.date?.getTime() || 0) - (b.date?.getTime() || 0);
@@ -1283,17 +1291,20 @@
   }
 
   el.search.addEventListener("input", event => {
+    state.retainedIds.clear();
     state.search = event.target.value;
     state.expandedId = null;
     updateFilterUrl("replaceState");
     render();
   });
   el.sort.addEventListener("change", event => {
+    state.retainedIds.clear();
     state.sort = event.target.value === "oldest" ? "oldest" : "newest";
     updateFilterUrl("pushState");
     render();
   });
   function changeReadFilter(enabled) {
+    state.retainedIds.clear();
     state.readFilter = enabled ? "unread" : "all";
     state.expandedId = null;
     updateFilterUrl("pushState");
@@ -1301,6 +1312,7 @@
   }
   el.showUnread.addEventListener("change", () => changeReadFilter(el.showUnread.checked));
   el.showBookmarks.addEventListener("change", () => {
+    state.retainedIds.clear();
     state.bookmarkFilter = el.showBookmarks.checked;
     state.expandedId = null;
     updateFilterUrl("pushState");
@@ -1308,6 +1320,7 @@
   });
   el.markAllRead.addEventListener("click", () => {
     for (const article of getVisibleArticles()) {
+      if (state.bookmarkFilter || state.readFilter === "unread") state.retainedIds.add(article.id);
       state.readIds.add(article.id);
       queueReadState(article.id, true);
     }
