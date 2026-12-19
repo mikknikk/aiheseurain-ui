@@ -48,18 +48,20 @@
     return payload;
   }
 
-  function publish() {
+  function publish(broadcast = false) {
     const detail = { user };
     window.dispatchEvent(new CustomEvent("aiheseurain:account-change", { detail }));
-    if (channel) channel.postMessage({ type: "refresh" });
-    try { localStorage.setItem(storageSignal, String(Date.now())); } catch {}
+    if (broadcast) {
+      if (channel) channel.postMessage({ type: "refresh" });
+      try { localStorage.setItem(storageSignal, String(Date.now())); } catch {}
+    }
   }
 
-  function setSession(nextUser, nextCsrf) {
+  function setSession(nextUser, nextCsrf, broadcast = false) {
     user = nextUser || null;
     csrfToken = nextCsrf || null;
     initialized = true;
-    publish();
+    publish(broadcast);
   }
 
   async function refresh() {
@@ -128,7 +130,7 @@
           }
         });
         password.value = "";
-        setSession(data.user, data.csrf_token);
+        setSession(data.user, data.csrf_token, true);
         dialog.close();
       } catch (error) {
         errorNode.textContent = error.status === 401
@@ -162,7 +164,7 @@
     } catch (error) {
       if (error.status !== 401) throw error;
     }
-    setSession(null, null);
+    setSession(null, null, true);
     if (dialog && dialog.open) dialog.close();
   }
 
