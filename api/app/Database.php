@@ -47,7 +47,8 @@ final class Database
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
         $pdo->exec('PRAGMA foreign_keys = ON');
-        $pdo->exec('PRAGMA busy_timeout = 5000');
+        // Allow short concurrent sync transactions to finish instead of failing immediately.
+        $pdo->exec('PRAGMA busy_timeout = 15000');
 
         return $pdo;
     }
