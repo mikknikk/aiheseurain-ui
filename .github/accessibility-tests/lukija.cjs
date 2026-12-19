@@ -276,6 +276,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.locator("#login-form button[type=submit]").click();
     await page.getByRole("button", { name: "Käyttäjätili", exact: true }).waitFor();
     await page.locator(".site-account-label").filter({ hasText: "Testikäyttäjä" }).waitFor();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("aiheseurain-lukija-bookmark-sync-v1") || "[]").length === 0);
     // The shared account UI assertions above are the login-state confirmation.
     assert.deepEqual(syncWrites, [
       { guid: "legacy-guid", is_read: false },
