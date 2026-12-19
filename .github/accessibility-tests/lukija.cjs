@@ -136,6 +136,13 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
   try {
     await page.goto("http://127.0.0.1:4173/lukija/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
+    const loginForm = page.locator("#login-form");
+    assert.equal(await loginForm.getAttribute("name"), "login");
+    assert.equal(await loginForm.getAttribute("method"), "post");
+    assert.equal(await loginForm.getAttribute("autocomplete"), "on");
+    assert.equal(await loginForm.locator('[name="username"]').getAttribute("autocomplete"), "username");
+    assert.equal(await loginForm.locator('[name="password"]').getAttribute("autocomplete"), "current-password");
+    assert.ok(await loginForm.getAttribute("action"), "The login form should expose a concrete action URL for password managers.");
     await page.locator(".article-summary").waitFor();
     await page.locator("#topic-list .topic-button").filter({ hasText: "Testiaihe oikein" }).waitFor();
     assert.equal(await page.locator("#article-list .article-topic").first().textContent(), "Testiaihe oikein",
