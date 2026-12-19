@@ -142,6 +142,11 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       "The configured topic label should be used in article metadata.");
     assert.match(await page.locator("#article-list .article-date").first().textContent(), /10\.00/,
       "The publication date should include the time in Helsinki time.");
+    const actionOrder = await page.locator(".article-action-group").first().evaluate(node =>
+      Array.from(node.children).map(child => child.classList.contains("bookmark-button") ? "bookmark" : "read")
+    );
+    assert.deepEqual(actionOrder, ["bookmark", "read"],
+      "The bookmark button must be immediately to the left of the read-state button.");
 
     // A guest bookmark is saved locally and remains independent of read state.
     await page.locator(".bookmark-button").click();
@@ -291,6 +296,15 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await bookmarkSyncResponse;
     await page.waitForFunction(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1") === "2");
     await page.locator(".site-account-label").filter({ hasText: "Testikäyttäjä" }).waitFor();
+    await page.getByRole("button", { name: "Käyttäjätili", exact: true }).click();
+    const signedInDialog = page.getByRole("dialog", { name: "Aiheseuraimen käyttäjätili" });
+    await signedInDialog.waitFor();
+    await page.getByRole("button", { name: "Peruuta", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Sulje käyttäjätili-ikkuna" }).click();
+    await signedInDialog.waitFor({ state: "hidden" });
+    await page.getByRole("button", { name: "Käyttäjätili", exact: true }).click();
+    await page.getByRole("button", { name: "Peruuta", exact: true }).click();
+    await signedInDialog.waitFor({ state: "hidden" });
     // The shared account UI assertions above are the login-state confirmation.
     assert.deepEqual(syncWrites, [
       { guid: "legacy-guid", is_read: false },
