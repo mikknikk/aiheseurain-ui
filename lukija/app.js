@@ -1143,8 +1143,10 @@
       const updated = Array.from(el.list.querySelectorAll(".article-card")).find(item => item.dataset.articleId === article.id);
       (updated?.querySelector(".bookmark-button") || el.showBookmarks).focus({ preventScroll: true });
     });
-    meta.append(bookmarkButton);
-    meta.append(readButton);
+    const actionGroup = document.createElement("div");
+    actionGroup.className = "article-action-group";
+    actionGroup.append(bookmarkButton, readButton);
+    meta.append(actionGroup);
 
     const body = document.createElement("div");
     body.className = "article-body";
