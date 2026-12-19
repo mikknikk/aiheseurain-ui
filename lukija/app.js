@@ -916,7 +916,7 @@
     const readCount = articles.filter(article => state.readIds.has(article.id)).length;
     el.summary.textContent = articles.length + " julkaisua · " + readCount + " luettu · " + (articles.length - readCount) + " lukematonta";
     el.markAllRead.disabled = !articles.some(article => !state.readIds.has(article.id));
-    el.showBookmarks.textContent = state.bookmarkFilter ? "Näytä kaikki julkaisut" : "Kirjanmerkit";
+    el.showBookmarks.textContent = "Näytä vain tallennetut";
     el.list.replaceChildren();
     el.dateList.replaceChildren();
 
@@ -1133,10 +1133,14 @@
 
     const bookmarkButton = document.createElement("button");
     bookmarkButton.type = "button";
-    bookmarkButton.className = "bookmark-button" + (state.bookmarkIds.has(article.id) ? " is-bookmarked" : "");
-    bookmarkButton.textContent = state.bookmarkIds.has(article.id) ? "Poista kirjanmerkeistä" : "Tallenna myöhempää varten";
-    bookmarkButton.setAttribute("aria-pressed", String(state.bookmarkIds.has(article.id)));
-    bookmarkButton.setAttribute("aria-label", bookmarkButton.textContent + ": " + article.title);
+    const isBookmarked = state.bookmarkIds.has(article.id);
+    bookmarkButton.className = "bookmark-button" + (isBookmarked ? " is-bookmarked" : "");
+    bookmarkButton.innerHTML = isBookmarked
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.75h12a1 1 0 0 1 1 1V21l-7-4-7 4V4.75a1 1 0 0 1 1-1z" /></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.75h12a1 1 0 0 1 1 1V21l-7-4-7 4V4.75a1 1 0 0 1 1-1z" /></svg>';
+    bookmarkButton.setAttribute("aria-pressed", String(isBookmarked));
+    bookmarkButton.setAttribute("aria-label", (isBookmarked ? "Poista kirjanmerkeistä" : "Tallenna myöhempää varten") + ": " + article.title);
+    bookmarkButton.title = isBookmarked ? "Poista kirjanmerkeistä" : "Tallenna myöhempää varten";
     bookmarkButton.addEventListener("click", () => {
       setBookmark(article.id, !state.bookmarkIds.has(article.id));
       render();
