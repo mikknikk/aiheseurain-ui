@@ -1,4 +1,4 @@
-import { api } from "./api.js";
+import { api } from "./api.js?v=__ASSET_VERSION__";
 
 const metricsElement=document.querySelector("#metrics"),tasksBody=document.querySelector("#tasks-body"),topicFilter=document.querySelector("#topic-filter"),taskCount=document.querySelector("#task-count"),updatedAt=document.querySelector("#updated-at"),errorMessage=document.querySelector("#error-message"),detailSection=document.querySelector("#task-detail"),detailContent=document.querySelector("#detail-content"),refreshButton=document.querySelector("#refresh-button");
 let allTasks=[];
