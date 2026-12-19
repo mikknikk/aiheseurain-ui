@@ -65,8 +65,12 @@ const topics = {
     await page.goto("http://127.0.0.1:4173/valvomo/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Valvomo" }).waitFor();
     await page.getByText("Tiedot päivitetty").waitFor();
-    assert.deepEqual(apiRequests, [],
-      "The current public Valvomo must not require an authenticated API session.");
+    const unexpectedApiRequests = apiRequests.filter(requestUrl => {
+      const url = new URL(requestUrl);
+      return url.searchParams.get("r") !== "/v1/auth/me";
+    });
+    assert.deepEqual(unexpectedApiRequests, [],
+      "The public Valvomo may check the optional account session, but must not require authenticated API data.");
     await page.getByRole("button", { name: "testiaihe", exact: true }).waitFor();
     assert.equal(await page.locator("#metrics .metric").count(), 7,
       "The overview should render all seven metric cards.");
