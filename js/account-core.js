@@ -98,10 +98,10 @@
             <button type="button" id="account-dialog-close" class="login-dialog-close" aria-label="Sulje käyttäjätili-ikkuna">×</button>
           </div>
           <p id="account-description" class="account-description">Kirjautumalla voit synkronoida lukutilasi eri laitteiden välillä.</p>
-          <form id="login-form" class="login-form">
+          <form id="login-form" name="login" class="login-form" method="post" action="${apiUrl("/v1/auth/login").href}" autocomplete="on">
             <p id="login-error" class="login-error" role="alert" hidden></p>
             <label for="login-username">Käyttäjätunnus</label>
-            <input id="login-username" name="username" type="text" autocomplete="username" required maxlength="100">
+            <input id="login-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="100">
             <label for="login-password">Salasana</label>
             <input id="login-password" name="password" type="password" autocomplete="current-password" required>
             <div class="login-actions">
