@@ -273,10 +273,14 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       "Axe violations (account dialog): " + dialogAxe.violations.map(v => v.id + ": " + v.help).join("; "));
     await page.getByLabel("Käyttäjätunnus").fill("admin");
     await page.getByLabel("Salasana").fill("test-password");
+    const bookmarkSyncResponse = page.waitForResponse(response => {
+      const endpoint = new URL(response.url()).searchParams.get("r") || "";
+      return response.request().method() === "PUT" && endpoint.startsWith("/v1/reader/bookmarks/");
+    });
     await page.locator("#login-form button[type=submit]").click();
     await page.getByRole("button", { name: "Käyttäjätili", exact: true }).waitFor();
+    await bookmarkSyncResponse;
     await page.locator(".site-account-label").filter({ hasText: "Testikäyttäjä" }).waitFor();
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem("aiheseurain-lukija-bookmark-sync-v1") || "[]").length === 0);
     // The shared account UI assertions above are the login-state confirmation.
     assert.deepEqual(syncWrites, [
       { guid: "legacy-guid", is_read: false },
