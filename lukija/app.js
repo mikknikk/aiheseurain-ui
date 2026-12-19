@@ -14,6 +14,12 @@
     generatedAt: null,
     topicLabels: {},
     readIds: new Set(),
+    bookmarkIds: new Set(),
+    bookmarkFilter: false,
+    pendingBookmarkSync: [],
+    bookmarkSyncCursor: null,
+    syncingBookmarks: false,
+    flushingBookmarkSync: false,
     user: null,
     pendingSync: [],
     syncCursor: null,
@@ -39,6 +45,7 @@
     list: document.querySelector("#article-list"),
     updated: document.querySelector("#updated-at"),
     markAllRead: document.querySelector("#mark-all-read"),
+    showBookmarks: document.querySelector("#show-bookmarks"),
     dateList: document.querySelector("#date-list"),
     dateDisclosure: document.querySelector("#date-disclosure"),
     backToTop: document.querySelector("#back-to-top")
@@ -55,6 +62,10 @@
   const READ_MIGRATION_KEY = "aiheseurain-lukija-read-migrated-v1";
   const SYNC_STORAGE_KEY = "aiheseurain-lukija-sync-v1";
   const SYNC_CURSOR_STORAGE_KEY = "aiheseurain-lukija-sync-cursor-v1";
+  const BOOKMARK_STORAGE_KEY = "aiheseurain-lukija-bookmarks-v1";
+  const BOOKMARK_MIGRATION_KEY = "aiheseurain-lukija-bookmarks-migrated-v1";
+  const BOOKMARK_SYNC_STORAGE_KEY = "aiheseurain-lukija-bookmark-sync-v1";
+  const BOOKMARK_CURSOR_STORAGE_KEY = "aiheseurain-lukija-bookmark-cursor-v1";
   async function apiRequest(route, options = {}) {
     return window.AiheseurainAccount.request(route, options);
   }
@@ -97,6 +108,33 @@
     }
   }
 
+  function loadPendingBookmarkSync() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(BOOKMARK_SYNC_STORAGE_KEY) || "[]");
+      state.pendingBookmarkSync = Array.isArray(saved)
+        ? saved.filter(item => item && typeof item.guid === "string" && typeof item.is_bookmarked === "boolean")
+          .map(item => ({
+            user_id: item.user_id !== undefined && item.user_id !== null && Number.isInteger(Number(item.user_id)) ? Number(item.user_id) : null,
+            guid: item.guid,
+            is_bookmarked: item.is_bookmarked
+          }))
+        : [];
+    } catch { state.pendingBookmarkSync = []; }
+  }
+
+  function savePendingBookmarkSync() {
+    try { localStorage.setItem(BOOKMARK_SYNC_STORAGE_KEY, JSON.stringify(state.pendingBookmarkSync)); }
+    catch { setStatus("Kirjanmerkkien synkronointijonon tallennus ei onnistunut", true); }
+  }
+
+  function adoptLegacyPendingBookmarkSync(user) {
+    let changed = false;
+    for (const item of state.pendingBookmarkSync) {
+      if (item.user_id === null) { item.user_id = Number(user.id); changed = true; }
+    }
+    if (changed) savePendingBookmarkSync();
+  }
+
   function updateAccountUi() {
     // Yhteinen account-ui.js piirtää käyttäjätilan kaikilla sivuilla.
   }
@@ -108,6 +146,8 @@
       if (user) {
         loadAccountReadIds(user);
         adoptLegacyPendingSync(user);
+        loadAccountBookmarkIds(user);
+        adoptLegacyPendingBookmarkSync(user);
       }
       updateAccountUi();
     } catch {
@@ -118,6 +158,137 @@
   }
 
   // Kirjautuminen ja uloskirjautuminen hoidetaan yhteisessä account-core.js-palvelussa.
+
+  function queueBookmarkState(articleId, isBookmarked) {
+    if (!state.user) return;
+    const article = state.articles.find(item => item.id === articleId);
+    if (!article || !article.guid) return;
+    const userId = Number(state.user.id);
+    state.pendingBookmarkSync = state.pendingBookmarkSync.filter(item => item.user_id !== userId || item.guid !== article.guid);
+    state.pendingBookmarkSync.push({ user_id: userId, guid: article.guid, is_bookmarked: Boolean(isBookmarked) });
+    savePendingBookmarkSync();
+    void flushPendingBookmarkSync();
+  }
+
+  async function flushPendingBookmarkSync() {
+    if (!state.user || state.flushingBookmarkSync) return;
+    state.flushingBookmarkSync = true;
+    try {
+      while (state.user && state.pendingBookmarkSync.some(item => item.user_id === Number(state.user.id))) {
+        const index = state.pendingBookmarkSync.findIndex(item => item.user_id === Number(state.user.id));
+        const change = state.pendingBookmarkSync[index];
+        try {
+          await apiRequest("/v1/reader/bookmarks/" + encodeURIComponent(change.guid), {
+            method: "PUT", body: { is_bookmarked: change.is_bookmarked }, csrf: true
+          });
+          state.pendingBookmarkSync.splice(index, 1);
+          savePendingBookmarkSync();
+        } catch (error) {
+          if (error.status === 401) void window.AiheseurainAccount.refresh();
+          break;
+        }
+      }
+    } finally { state.flushingBookmarkSync = false; }
+  }
+
+  function loadBookmarks(storageKey = BOOKMARK_STORAGE_KEY) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      state.bookmarkIds = new Set(Array.isArray(saved) ? saved.filter(id => typeof id === "string") : []);
+    } catch { state.bookmarkIds = new Set(); }
+  }
+
+  function saveBookmarks() {
+    try {
+      const key = state.user ? BOOKMARK_STORAGE_KEY + ":user:" + state.user.id : BOOKMARK_STORAGE_KEY;
+      localStorage.setItem(key, JSON.stringify(Array.from(state.bookmarkIds)));
+    } catch { setStatus("Kirjanmerkkien paikallinen tallennus ei onnistunut", true); }
+  }
+
+  function loadAccountBookmarkIds(user) {
+    const key = BOOKMARK_STORAGE_KEY + ":user:" + user.id;
+    try {
+      if (localStorage.getItem(key) === null && localStorage.getItem(BOOKMARK_MIGRATION_KEY) !== "1") {
+        localStorage.setItem(key, JSON.stringify(Array.from(state.bookmarkIds)));
+        localStorage.setItem(BOOKMARK_MIGRATION_KEY, "1");
+      }
+      const cursor = localStorage.getItem(BOOKMARK_CURSOR_STORAGE_KEY + ":" + user.id);
+      state.bookmarkSyncCursor = cursor !== null && cursor !== "" && Number.isSafeInteger(Number(cursor)) && Number(cursor) >= 0 ? Number(cursor) : null;
+    } catch { state.bookmarkSyncCursor = null; }
+    loadBookmarks(key);
+  }
+
+  function saveBookmarkCursor() {
+    if (!state.user || !Number.isInteger(state.bookmarkSyncCursor)) return;
+    try { localStorage.setItem(BOOKMARK_CURSOR_STORAGE_KEY + ":" + state.user.id, String(state.bookmarkSyncCursor)); }
+    catch { setStatus("Kirjanmerkkien synkronointikursorin tallennus ei onnistunut", true); }
+  }
+
+  async function syncBookmarks() {
+    if (!state.user || state.syncingBookmarks) return false;
+    const userId = Number(state.user.id);
+    state.syncingBookmarks = true;
+    try {
+      let pending = new Set(state.pendingBookmarkSync.filter(item => item.user_id === userId).map(item => item.guid));
+      if (state.bookmarkSyncCursor === null) {
+        const snapshot = await apiRequest("/v1/reader/bookmarks");
+        if (!state.user || Number(state.user.id) !== userId) return false;
+        const remote = new Set((snapshot.bookmarks || []).map(item => item.article_guid));
+        for (const article of state.articles) {
+          if (pending.has(article.guid)) continue;
+          if (remote.has(article.guid)) state.bookmarkIds.add(article.id);
+          else if (state.bookmarkIds.has(article.id)) {
+            state.pendingBookmarkSync.push({ user_id: userId, guid: article.guid, is_bookmarked: true });
+          } else state.bookmarkIds.delete(article.id);
+        }
+        state.bookmarkSyncCursor = Number.isInteger(Number(snapshot.cursor)) ? Number(snapshot.cursor) : 0;
+        saveBookmarkCursor();
+      } else {
+        await fetchRemoteBookmarkChanges(userId, pending);
+      }
+      if (!state.user || Number(state.user.id) !== userId) return false;
+      pending = new Set(state.pendingBookmarkSync.filter(item => item.user_id === userId).map(item => item.guid));
+      saveBookmarks();
+      savePendingBookmarkSync();
+      await flushPendingBookmarkSync();
+      if (!state.user || Number(state.user.id) !== userId || state.pendingBookmarkSync.some(item => item.user_id === userId)) return false;
+      await fetchRemoteBookmarkChanges(userId, new Set());
+      if (!state.user || Number(state.user.id) !== userId) return false;
+      saveBookmarks();
+      render();
+      return true;
+    } catch (error) {
+      if (error.status === 401) void window.AiheseurainAccount.refresh();
+      else setStatus("Kirjanmerkkien synkronointi odottaa yhteyttä", true);
+      return false;
+    } finally { state.syncingBookmarks = false; }
+  }
+
+  async function fetchRemoteBookmarkChanges(userId, pendingGuids) {
+    let cursor = Number.isInteger(state.bookmarkSyncCursor) ? state.bookmarkSyncCursor : 0;
+    while (state.user && Number(state.user.id) === userId) {
+      const previous = cursor;
+      const data = await apiRequest("/v1/reader/bookmark-changes", { query: { after: cursor } });
+      if (!state.user || Number(state.user.id) !== userId) return false;
+      for (const change of (Array.isArray(data.changes) ? data.changes : [])) {
+        const article = state.articles.find(item => item.guid === change.article_guid);
+        if (!article || pendingGuids.has(change.article_guid)) continue;
+        if (Number(change.is_bookmarked) === 1) state.bookmarkIds.add(article.id);
+        else state.bookmarkIds.delete(article.id);
+      }
+      const next = Number(data.cursor);
+      if (Number.isInteger(next) && next >= cursor) { state.bookmarkSyncCursor = next; cursor = next; saveBookmarkCursor(); }
+      if (!Array.isArray(data.changes) || data.changes.length < 1000 || cursor <= previous) break;
+    }
+    return true;
+  }
+
+  function setBookmark(articleId, isBookmarked) {
+    if (isBookmarked) state.bookmarkIds.add(articleId);
+    else state.bookmarkIds.delete(articleId);
+    saveBookmarks();
+    queueBookmarkState(articleId, isBookmarked);
+  }
 
   function queueReadState(articleId, isRead) {
     if (!state.user) return;
@@ -485,7 +656,10 @@
       state.articles = results.flat();
       state.articles.sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
 
-      if (state.user) await syncReaderState();
+      if (state.user) {
+        await syncReaderState();
+        await syncBookmarks();
+      }
       applyLocationToState();
 
       render();
@@ -538,6 +712,7 @@
     const requestedSort = params.get("sort");
     state.sort = requestedSort === "oldest" ? "oldest" : "newest";
     state.readFilter = params.get("read") === "unread" ? "unread" : "all";
+    state.bookmarkFilter = params.get("bookmarks") === "1";
     el.search.value = state.search;
     el.sort.value = state.sort;
     syncReadFilterControls();
@@ -559,10 +734,12 @@
     url.searchParams.delete("q");
     url.searchParams.delete("guid");
     url.searchParams.delete("read");
+    url.searchParams.delete("bookmarks");
     url.searchParams.set("sort", state.sort);
     if (state.readFilter === "unread") {
       url.searchParams.set("read", "unread");
     }
+    if (state.bookmarkFilter) url.searchParams.set("bookmarks", "1");
 
     if (state.activeTopic !== "all") {
       url.searchParams.set("topic", state.activeTopic);
@@ -709,7 +886,8 @@
       // Keep the currently opened item visible after opening marks it read.
       const readMatches = state.readFilter === "all" ||
         !state.readIds.has(article.id) || state.expandedId === article.id;
-      return topicMatches && readMatches && (!query || searchable.includes(query));
+      const bookmarkMatches = !state.bookmarkFilter || state.bookmarkIds.has(article.id);
+      return topicMatches && readMatches && bookmarkMatches && (!query || searchable.includes(query));
     });
     articles.sort((a, b) => {
       const diff = (a.date?.getTime() || 0) - (b.date?.getTime() || 0);
@@ -722,6 +900,7 @@
     const unreadActive = state.readFilter === "unread";
     el.showUnread.setAttribute("aria-pressed", String(unreadActive));
     el.showAll.setAttribute("aria-pressed", String(!unreadActive));
+    el.showBookmarks.setAttribute("aria-pressed", String(state.bookmarkFilter));
   }
 
   function render() {
@@ -737,6 +916,7 @@
     const readCount = articles.filter(article => state.readIds.has(article.id)).length;
     el.summary.textContent = articles.length + " julkaisua · " + readCount + " luettu · " + (articles.length - readCount) + " lukematonta";
     el.markAllRead.disabled = !articles.some(article => !state.readIds.has(article.id));
+    el.showBookmarks.textContent = state.bookmarkFilter ? "Näytä kaikki julkaisut" : "Kirjanmerkit";
     el.list.replaceChildren();
     el.dateList.replaceChildren();
 
@@ -951,6 +1131,20 @@
     });
     meta.append(readButton);
 
+    const bookmarkButton = document.createElement("button");
+    bookmarkButton.type = "button";
+    bookmarkButton.className = "bookmark-button" + (state.bookmarkIds.has(article.id) ? " is-bookmarked" : "");
+    bookmarkButton.textContent = state.bookmarkIds.has(article.id) ? "Poista kirjanmerkeistä" : "Tallenna myöhempää varten";
+    bookmarkButton.setAttribute("aria-pressed", String(state.bookmarkIds.has(article.id)));
+    bookmarkButton.setAttribute("aria-label", bookmarkButton.textContent + ": " + article.title);
+    bookmarkButton.addEventListener("click", () => {
+      setBookmark(article.id, !state.bookmarkIds.has(article.id));
+      render();
+      const updated = Array.from(el.list.querySelectorAll(".article-card")).find(item => item.dataset.articleId === article.id);
+      (updated?.querySelector(".bookmark-button") || el.showBookmarks).focus({ preventScroll: true });
+    });
+    meta.append(bookmarkButton);
+
     const body = document.createElement("div");
     body.className = "article-body";
     body.id = panelId;
@@ -1043,6 +1237,12 @@
   }
   el.showUnread.addEventListener("click", () => changeReadFilter("unread"));
   el.showAll.addEventListener("click", () => changeReadFilter("all"));
+  el.showBookmarks.addEventListener("click", () => {
+    state.bookmarkFilter = !state.bookmarkFilter;
+    state.expandedId = null;
+    updateFilterUrl("pushState");
+    render();
+  });
   el.markAllRead.addEventListener("click", () => {
     for (const article of getVisibleArticles()) {
       state.readIds.add(article.id);
@@ -1052,15 +1252,18 @@
     render();
   });
   el.refresh.addEventListener("click", loadAll);
-  window.addEventListener("focus", () => { if (state.user) syncReaderState(); });
+  window.addEventListener("focus", () => { if (state.user) { syncReaderState(); syncBookmarks(); } });
   window.addEventListener("online", () => {
-    if (state.user) flushPendingSync().then(syncReaderState);
+    if (state.user) {
+      flushPendingSync().then(syncReaderState);
+      flushPendingBookmarkSync().then(syncBookmarks);
+    }
   });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && state.user) syncReaderState();
+    if (!document.hidden && state.user) { syncReaderState(); syncBookmarks(); }
   });
   window.setInterval(() => {
-    if (state.user && !document.hidden) syncReaderState();
+    if (state.user && !document.hidden) { syncReaderState(); syncBookmarks(); }
   }, 60000);
   el.backToTop.addEventListener("click", () => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1083,18 +1286,27 @@
     if (nextUser) {
       loadAccountReadIds(nextUser);
       adoptLegacyPendingSync(nextUser);
+      loadAccountBookmarkIds(nextUser);
+      adoptLegacyPendingBookmarkSync(nextUser);
       if (previousId !== nextId) state.syncCursor = null;
     } else {
       state.syncCursor = null;
+      state.bookmarkSyncCursor = null;
       loadReadIds();
+      loadBookmarks();
     }
     updateAccountUi();
     render();
-    if (nextUser && previousId !== nextId && state.articles.length) void syncReaderState();
+    if (nextUser && previousId !== nextId && state.articles.length) {
+      void syncReaderState();
+      void syncBookmarks();
+    }
   });
 
   loadReadIds();
   loadPendingSync();
+  loadBookmarks();
+  loadPendingBookmarkSync();
   updateAccountUi();
   initializeAuth().finally(loadAll);
 })();
