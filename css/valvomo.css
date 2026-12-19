@@ -22,3 +22,6 @@
 .loading{color:var(--muted)}[hidden]{display:none!important}
 .valvomo-footer{width:min(1320px,100%);margin:0 auto;padding:15px clamp(20px,4vw,60px) 28px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
 @media(max-width:760px){.valvomo-main{padding:30px 17px 22px}.valvomo-main section{margin-bottom:30px}.valvomo-main th,.valvomo-main td{padding:10px 11px}.filter-label{width:100%}.filter-label select{width:100%}.valvomo-footer{padding-inline:17px}}
+
+.section-tools{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+@media(max-width:760px){.section-tools{width:100%;justify-content:space-between}}
