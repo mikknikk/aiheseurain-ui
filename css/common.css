@@ -42,3 +42,4 @@
 @media(max-width:420px){.site-account-note{display:none}.site-account-placeholder{padding:7px 9px}.site-account-label{font-size:12px}}
 @media(max-width:360px){.site-brand small{font-size:11px}.site-nav a{font-size:12px;padding-inline:5px}}
 @media(prefers-reduced-motion:reduce){.home-app-card{transition:none}}
+\n/* Shared account UI action; follows the existing compact header controls. */\n.site-account-action{padding:5px 9px;border:1px solid #718078;border-radius:6px;background:#2b3d33;color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}\n.site-account-action:hover{background:#3a5144}\n.site-account-action:focus-visible{outline:3px solid #8db9ff;outline-offset:3px}\n.site-account-action:disabled{opacity:.65;cursor:wait}\n
