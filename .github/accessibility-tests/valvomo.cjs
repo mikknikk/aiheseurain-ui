@@ -65,12 +65,16 @@ const topics = {
     await page.goto("http://127.0.0.1:4173/valvomo/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Valvomo" }).waitFor();
     await page.getByText("Tiedot päivitetty").waitFor();
-    const unexpectedApiRequests = apiRequests.filter(requestUrl => {
+
+    // A public page may check whether an optional account session exists.
+    // It must not call any endpoint that requires authentication to render public data.
+    const requiredSessionApiRequests = apiRequests.filter(requestUrl => {
       const url = new URL(requestUrl);
       return url.searchParams.get("r") !== "/v1/auth/me";
     });
-    assert.deepEqual(unexpectedApiRequests, [],
-      "The public Valvomo may check the optional account session, but must not require authenticated API data.");
+    assert.deepEqual(requiredSessionApiRequests, [],
+      "Public Valvomo must render without authenticated API data; only the optional /v1/auth/me check is allowed.");
+
     await page.getByRole("button", { name: "testiaihe", exact: true }).waitFor();
     assert.equal(await page.locator("#metrics .metric").count(), 7,
       "The overview should render all seven metric cards.");
