@@ -34,11 +34,12 @@
         <div class="search-wrap"><label for="search-input">Hae julkaisuista</label><input id="search-input" type="search" placeholder="Kirjoita hakusana…" autocomplete="off" aria-describedby="result-summary"></div>
       </div>
       <div class="feed-toolbar"><div class="feed-actions"><span id="status" class="status" role="status" aria-live="polite">Ladataan julkaisuja…</span>
-        <button id="refresh-button" class="content-refresh-button" type="button"><span class="refresh-icon" aria-hidden="true">↻</span><span>Päivitä</span></button>
         <p id="result-summary" class="result-summary" role="status" aria-live="polite" aria-atomic="true">Valmistellaan näkymää…</p>
         <div id="read-filter" class="read-filter" role="group" aria-label="Rajaa lukutilan mukaan"><button id="show-unread" class="read-filter-button" type="button" aria-pressed="false">Näytä vain lukemattomat</button><button id="show-all" class="read-filter-button" type="button" aria-pressed="true">Näytä kaikki</button></div>
         <button id="mark-all-read" class="mark-all-read-button" type="button" disabled>Merkitse kaikki luetuiksi</button></div>
-        <div class="sort-control"><label for="sort-select">Järjestys</label><select id="sort-select"><option value="newest">Uusimmat ensin</option><option value="oldest">Vanhimmat ensin</option></select></div>
+        <div class="toolbar-right"><div class="sort-control"><label for="sort-select">Järjestys</label><select id="sort-select"><option value="newest">Uusimmat ensin</option><option value="oldest">Vanhimmat ensin</option></select></div>
+          <button id="refresh-button" class="content-refresh-button" type="button"><span class="refresh-icon" aria-hidden="true">↻</span><span>Päivitä</span></button>
+        </div>
       </div>
       <div id="error-area" class="error-area" role="alert" aria-live="assertive" hidden></div>
       <section id="article-list" class="article-list" aria-label="Julkaisut" aria-busy="true"><p class="loading-card"><span class="spinner" aria-hidden="true"></span>Ladataan syötteitä…</p></section>
