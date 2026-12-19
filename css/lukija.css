@@ -555,3 +555,9 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 /* Status now lives with the feed controls rather than in the top navigation. */
 .feed-actions>.status{color:#526158;font-size:13px}
 @media(max-width:760px){.feed-actions>.status{max-width:none}}
+
+
+/* Keep sorting and manual refresh grouped at the right edge, as in Valvomo. */
+.toolbar-right{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:0 0 auto}
+@media(max-width:760px){.toolbar-right{margin-left:auto}}
+@media(max-width:380px){.toolbar-right{width:100%;justify-content:flex-end}}
