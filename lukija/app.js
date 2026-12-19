@@ -45,6 +45,8 @@
     updated: document.querySelector("#updated-at"),
     markAllRead: document.querySelector("#mark-all-read"),
     showBookmarks: document.querySelector("#show-bookmarks"),
+    unreadFilterCount: document.querySelector("#unread-filter-count"),
+    bookmarkFilterCount: document.querySelector("#bookmark-filter-count"),
     dateList: document.querySelector("#date-list"),
     dateDisclosure: document.querySelector("#date-disclosure"),
     backToTop: document.querySelector("#back-to-top")
@@ -184,6 +186,7 @@
           savePendingBookmarkSync();
         } catch (error) {
           if (error.status === 401) void window.AiheseurainAccount.refresh();
+          else setStatus("Kirjanmerkin tallennus palvelimelle epäonnistui (" + (error.status ? "HTTP " + error.status : error.message || "verkkovirhe") + ")", true);
           break;
         }
       }
@@ -258,7 +261,7 @@
       return true;
     } catch (error) {
       if (error.status === 401) void window.AiheseurainAccount.refresh();
-      else setStatus("Kirjanmerkkien synkronointi odottaa yhteyttä", true);
+      else setStatus("Kirjanmerkkien synkronointi epäonnistui (" + (error.status ? "HTTP " + error.status : error.message || "verkkovirhe") + ")", true);
       return false;
     } finally { state.syncingBookmarks = false; }
   }
@@ -318,6 +321,8 @@
         } catch (error) {
           if (error.status === 401) {
             void window.AiheseurainAccount.refresh();
+          } else {
+            setStatus("Lukutilan tallennus palvelimelle epäonnistui (" + (error.status ? "HTTP " + error.status : error.message || "verkkovirhe") + ")", true);
           }
           break;
         }
@@ -403,7 +408,7 @@
       if (error.status === 401) {
         void window.AiheseurainAccount.refresh();
       } else {
-        setStatus("Lukutilan synkronointi odottaa yhteyttä", true);
+        setStatus("Lukutilan synkronointi epäonnistui (" + (error.status ? "HTTP " + error.status : error.message || "verkkovirhe") + ")", true);
       }
       return false;
     } finally {
@@ -914,7 +919,10 @@
     const readCount = articles.filter(article => state.readIds.has(article.id)).length;
     el.summary.textContent = articles.length + " julkaisua · " + readCount + " luettu · " + (articles.length - readCount) + " lukematonta";
     el.markAllRead.disabled = !articles.some(article => !state.readIds.has(article.id));
-    el.showBookmarks.textContent = "Näytä vain tallennetut";
+    const unreadCount = articles.filter(article => !state.readIds.has(article.id)).length;
+    const bookmarkCount = articles.filter(article => state.bookmarkIds.has(article.id)).length;
+    el.unreadFilterCount.textContent = "(" + unreadCount + ")";
+    el.bookmarkFilterCount.textContent = "(" + bookmarkCount + ")";
     el.list.replaceChildren();
     el.dateList.replaceChildren();
 
