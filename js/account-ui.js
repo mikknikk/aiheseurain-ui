@@ -1,42 +1,42 @@
 /**
  * Yhteisen käyttäjätilan esityskerros Etusivulle ja Valvomoon.
  *
- * Tämä tiedosto EI käsittele salasanoja, evästeitä, istuntoja, CSRF-tunnisteita
+ * Tämä tiedosto ei käsittele salasanoja, evästeitä, istuntoja, CSRF-tunnisteita
  * eikä käyttöoikeuksia. Ne kuuluvat olemassa olevaan kirjautumisratkaisuun.
  *
- * Kun kirjautumisratkaisun yhteensopiva sovitin on olemassa, sen tulee tarjota:
- *   window.AiheseurainAccount.getCurrentUser() -> Promise<null | { displayName: string }>
- *   window.AiheseurainAccount.openLogin()      -> avaa olemassa olevan kirjautumisnäkymän
- *   window.AiheseurainAccount.logout()         -> Promise<void>
- *
- * Älä toteuta näitä toimintoja tässä tiedostossa. Sovittimen kytkentä kuvataan
- * docs/account-ui-integration.md-tiedostossa.
+ * Sovittimen rajapinta kuvataan docs/account-ui-integration.md-tiedostossa.
  */
 (() => {
   const config = window.AIHESEURAIN_CONFIG || {};
   const roots = document.querySelectorAll("[data-account-ui]");
   if (!roots.length) return;
 
+  // Feature flag pois päältä: ei näytetä eikä alusteta yhteistä käyttäjätiliä.
+  if (config.ENABLE_SHARED_ACCOUNT_UI !== true) {
+    roots.forEach(root => { root.hidden = true; });
+    return;
+  }
+
   const adapter = window.AiheseurainAccount;
-  const connected = config.AUTH_UI_MODE === "connected" &&
-    adapter &&
+  const adapterReady = adapter &&
     typeof adapter.getCurrentUser === "function" &&
     typeof adapter.openLogin === "function" &&
     typeof adapter.logout === "function";
 
+  // Fail closed: flagin päällekytkentä ilman sovitinta ei luo feikkikirjautumista.
+  if (!adapterReady) {
+    roots.forEach(root => {
+      root.hidden = false;
+      root.textContent = "Käyttäjätilin kytkentä ei ole valmis";
+    });
+    return;
+  }
+
   function render(root, user) {
     root.replaceChildren();
+    root.hidden = false;
     const label = document.createElement("span");
     label.className = "site-account-label";
-
-    if (!connected) {
-      label.textContent = "Käyttäjätili";
-      const note = document.createElement("span");
-      note.className = "site-account-note";
-      note.textContent = "Kirjautumisen kytkentä odottaa sovitinta";
-      root.append(label, note);
-      return;
-    }
 
     if (user) {
       label.textContent = user.displayName || "Kirjautunut";
@@ -75,8 +75,5 @@
     }
   }
 
-  roots.forEach(root => {
-    if (connected) refresh(root);
-    else render(root, null);
-  });
+  roots.forEach(refresh);
 })();
