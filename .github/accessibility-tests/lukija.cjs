@@ -75,7 +75,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     if (endpoint === "/v1/reader/bookmark-changes" && method === "GET") {
       const after = Number(url.searchParams.get("after") || 0);
       const changes = serverBookmarkChanges.filter(change => change.id > after).slice(0, 1000);
-      const cursor = changes.length === 1000 ? changes[changes.length - 1].id : (serverBookmarkChanges.length ? serverBookmarkChanges[serverBookmarkChanges.length - 1].id : after);
+      const cursor = changes.length === 1000 ? changes[changes.length - 1].id : (serverBookmarkChanges.length ? serverBookmarkChanges[serverBookmarkChanges.length - 1].id : 0);
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ changes, cursor }) });
     }
     if (endpoint?.startsWith("/v1/reader/bookmarks/") && method === "PUT") {
@@ -94,7 +94,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       const changes = serverChanges.filter(change => change.id > after).slice(0, 1000);
       const cursor = changes.length === 1000
         ? changes[changes.length - 1].id
-        : (serverChanges.length ? serverChanges[serverChanges.length - 1].id : after);
+        : (serverChanges.length ? serverChanges[serverChanges.length - 1].id : 0);
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ changes, cursor }) });
     }
     if (endpoint?.startsWith("/v1/reader/states/") && method === "PUT") {
@@ -120,6 +120,9 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       { user_id: 2, guid: "test-guid-1", is_read: false },
       { guid: "legacy-guid", is_read: false }
     ]));
+    // Simulate cursors saved by the old API, which could include another user's higher IDs.
+    localStorage.setItem("aiheseurain-lukija-sync-cursor-v1:1", "999");
+    localStorage.setItem("aiheseurain-lukija-bookmark-cursor-v1:1", "999");
   });
 
   await page.route("**/topics.json", route => route.fulfill({
