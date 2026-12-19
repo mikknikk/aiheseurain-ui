@@ -109,8 +109,8 @@
             </div>
           </form>
           <div class="login-dialog-footer">
-            <button type="button" id="login-cancel" class="login-cancel">Peruuta</button>
             <button id="logout-button" class="login-submit" type="button" hidden>Kirjaudu ulos</button>
+            <button type="button" id="login-cancel" class="login-cancel">Peruuta</button>
           </div>
         </div>
       </dialog>`;
