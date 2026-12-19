@@ -151,10 +151,19 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     });
     assert.equal(await page.locator(".article-read-status").textContent(), "Lukematon",
       "Saving a bookmark must not mark the publication as read.");
-    await page.getByRole("button", { name: "Näytä vain tallennetut", exact: true }).click();
+    await page.locator("#show-bookmarks").check();
     await page.waitForFunction(() => new URL(location.href).searchParams.get("bookmarks") === "1");
     assert.equal(await page.locator(".article-card").count(), 1, "The bookmark filter should show saved publications.");
-    await page.getByRole("button", { name: "Näytä vain tallennetut", exact: true }).click();
+    await page.locator("#show-unread").check();
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("read") === "unread");
+    assert.equal(await page.locator(".article-card").count(), 1,
+      "The unread and saved filters should be active simultaneously.");
+    await page.locator("#show-bookmarks").uncheck();
+    await page.waitForFunction(() => !new URL(location.href).searchParams.has("bookmarks") &&
+      new URL(location.href).searchParams.get("read") === "unread");
+    await page.locator("#show-unread").uncheck();
+    await page.waitForFunction(() => !new URL(location.href).searchParams.has("read"));
+    assert.equal(await page.locator("#show-all").count(), 0, "The 'Näytä kaikki' control must be removed.");
 
     // Topic and search filters must be reflected in the URL and restored on navigation.
     await page.getByLabel("Hae julkaisuista").fill("testihakua");
