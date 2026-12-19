@@ -614,3 +614,8 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 .login-dialog-close:hover { background: #edf3ee; color: #17251f; }
 .login-dialog-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
 .login-dialog-footer .login-cancel { margin-left: auto; }
+
+
+/* Counts in the active Reader filters. */
+.filter-count { color: #64736a; font-variant-numeric: tabular-nums; font-weight: 500; }
+.read-filter-option:has(input:checked) .filter-count { color: inherit; }
