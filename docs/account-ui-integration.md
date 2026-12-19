@@ -1,91 +1,74 @@
-# Yhteisen käyttäjätilin käyttöönotto
+# Yhteinen käyttäjätili
 
-Yhteisen käyttäjätilin käyttöliittymässä on feature flag. Se on oletuksena
-pois päältä. Lukijan nykyinen kirjautumistoteutus säilyy ennallaan.
+Etusivu, Lukija ja Valvomo käyttävät samaa käyttäjätilipalvelua. Kirjautuminen
+ei ole sivukohtainen: palvelimen istunto ja käyttäjän tila ovat yhteiset kaikilla
+sivuilla samalla verkkotunnuksella.
 
-## 1. Feature flag
+## Käyttömalli
 
-Tiedosto: `js/account-ui-config.js`
+- Kaikki kolme sivua ja niiden julkinen sisältö ovat käytettävissä ilman kirjautumista.
+- Yläpalkin käyttäjätilipainike ja kirjautumisdialogi ovat kaikilla sivuilla samat.
+- Kirjautuminen ja uloskirjautuminen tehdään yhteisen API-rajapinnan kautta.
+- Käyttäjätilan muutokset välitetään avoinna oleville Aiheseurain-välilehdille.
+- Lukija käyttää samaa käyttäjätilaa lukutilan synkronointiin.
+- Käyttäjän roolit ja käyttöoikeudet saadaan yhteisestä `/v1/auth/me`-vastauksesta.
+  Palvelin vastaa käyttöoikeuksien tarkistamisesta suojatuissa toiminnoissa.
+- Julkisten julkaisujen lukeminen ei edellytä käyttäjätiliä.
 
-Oletusarvo (pois päältä):
+## Tiedostot
+
+- `js/account-core.js`: yhteinen API-asiakas, kirjautuminen, uloskirjautuminen,
+  istunnon tarkistus ja välilehtien välinen tilapäivitys.
+- `js/account-ui.js`: yhteisen käyttäjätilan näyttäminen yläpalkissa.
+- `js/account-ui-config.js`: yhteisen käyttöliittymän käyttökytkin.
+- `lukija/app.js`: Lukijan lukutilan käsittely; kirjautumis- ja istuntotoiminnot
+  tulevat yhteisestä palvelusta.
+- `api/public/index.php`: palvelimen kirjautumis-, istunto-, käyttäjä- ja
+  lukutilarajapinnat.
+
+## Käyttöönoton kytkin
+
+Tiedostossa `js/account-ui-config.js`:
 
 ```js
 window.AIHESEURAIN_CONFIG = Object.freeze({
-  // false = ominaisuus pois käytöstä
-  // true  = ottaa yhteisen käyttäjätilan käyttöliittymän käyttöön,
-  //         kun account-adapter.js on myös toteutettu ja ladattu.
-  ENABLE_SHARED_ACCOUNT_UI: false
+  ENABLE_SHARED_ACCOUNT_UI: true
 });
 ```
 
-Kun sovitin on toteutettu ja testattu, ominaisuuden voi ottaa käyttöön
-vaihtamalla vain tämän arvon:
+Arvo `true` ottaa saman käyttäjätilikäyttöliittymän käyttöön Etusivulla,
+Lukijassa ja Valvomossa. Arvo `false` piilottaa käyttäjätilipainikkeen kaikilta
+kolmelta sivulta. Se ei muuta palvelimen istuntoja eikä estä julkisten sivujen
+käyttöä.
 
-```js
-ENABLE_SHARED_ACCOUNT_UI: true
-```
+## Skriptien latausjärjestys
 
-Kun arvo on `false`, Etusivu ja Valvomo eivät näytä käyttäjätilin
-käyttöliittymää eivätkä yritä alustaa sitä.
+Kaikilla sivuilla ladataan tässä järjestyksessä:
 
-**Huomaa:** feature flag ei itsessään luo kirjautumista. Jos arvo on `true`
-mutta sovitin puuttuu, sivu näyttää ilmoituksen siitä, ettei kytkentä ole
-valmis. Kirjautumistoiminnot eivät tällöin aktivoidu.
+1. `account-core.js`
+2. `account-ui-config.js`
+3. `account-ui.js`
+4. Sivun oma sovelluskoodi
 
-## 2. Sovitin olemassa olevaan kirjautumiseen
+Yhteinen kirjautumisdialogi luodaan `account-core.js)-tiedostossa, joten
+sivukohtaisia kirjautumislomakkeita ei pidä lisätä.
 
-Tiedosto: `js/account-adapter.js` (lisätään, kun yhteys olemassa olevaan
-kirjautumisratkaisuun toteutetaan).
+## Käyttöoikeudet
 
-Sovittimen on julkaistava seuraava rajapinta:
+Käyttöliittymä voi lukea kirjautuneen käyttäjän roolit ja oikeudet
+`AiheseurainAccount.getCurrentUser()`-rajapinnasta. Käyttöliittymän piilotus tai
+näyttäminen ei kuitenkaan ole käyttöoikeustarkistus: kaikki suojatut API-toiminnot
+tarkistavat oikeuden palvelimella.
 
-```js
-window.AiheseurainAccount = {
-  // Palauta null, jos käyttäjä ei ole kirjautunut.
-  // Muussa tapauksessa palauta vähintään { displayName: "Näytettävä nimi" }.
-  async getCurrentUser() {
-    // TODO: käytä olemassa olevaa kirjautumistilan tarkistusta.
-  },
+## Testattavat tilanteet
 
-  // Avaa olemassa oleva kirjautumisnäkymä.
-  openLogin() {
-    // TODO: kutsu olemassa olevaa kirjautumisnäkymää.
-  },
+- [ ] Etusivu, Lukija ja Valvomo avautuvat kirjautumatta.
+- [ ] Kirjautuminen onnistuu miltä tahansa kolmesta sivusta.
+- [ ] Siirtyminen sivulta toiselle säilyttää kirjautumistilan.
+- [ ] Uloskirjautuminen yhdeltä sivulta päivittää myös muut avoimet välilehdet.
+- [ ] Lukijan lukutilan synkronointi toimii kirjautuneella käyttäjällä.
+- [ ] Lukijan paikallinen lukutila säilyy uloskirjautumisen jälkeen.
+- [ ] Käyttöoikeudet tarkistetaan palvelimella, ei pelkästään käyttöliittymässä.
 
-  // Käytä olemassa olevaa uloskirjautumistoimintoa.
-  async logout() {
-    // TODO: kutsu olemassa olevaa uloskirjautumistoimintoa.
-  }
-};
-```
-
-Tämä on rajapintamalli, ei valmis toteutus. Älä toteuta tässä käyttöliittymässä
-uutta istuntojen, salasanojen, evästeiden, CSRF-suojauksen tai käyttöoikeuksien
-hallintaa. Sovittimen tulee käyttää olemassa olevia toimintoja.
-
-## 3. Skriptien latausjärjestys
-
-Etusivulla ja Valvomossa järjestyksen tulee olla:
-
-1. `js/account-ui-config.js`
-2. `js/account-adapter.js` (kun se on olemassa)
-3. `js/account-ui.js`
-
-Sovitin ladataan ennen käyttöliittymäkerrosta.
-
-## 4. Käyttäytyminen
-
-- Feature flag `false`: yhteisen käyttäjätilan käyttöliittymä on piilossa.
-- Feature flag `true` + sovitin puuttuu: näytetään kytkennän puuttumisesta
-  kertova ilmoitus, eikä kirjautumispainikkeita näytetä.
-- Feature flag `true` + sovitin käytettävissä: näytetään kirjautumis- tai
-  uloskirjautumisnäkymä sovittimen palauttaman tilan mukaan.
-
-## 5. Ennen käyttöönottoa
-
-- [ ] Sovitin käyttää olemassa olevaa kirjautumisratkaisua.
-- [ ] Kirjautumattoman ja kirjautuneen käyttäjän tila on testattu.
-- [ ] Kirjautuminen ja uloskirjautuminen toimivat kaikilta sovellussivuilta.
-- [ ] Palvelin tarkistaa käyttöoikeudet riippumatta käyttöliittymän tilasta.
-
-Nykyinen asetusarvo on `false`. Ominaisuus pysyy siten pois käytöstä.
+Automaattista tai selaimessa tehtävää käyttötestausta ei ole tämän muutoksen
+yhteydessä vielä vahvistettu.
