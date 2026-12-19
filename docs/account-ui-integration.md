@@ -20,35 +20,22 @@ sivuilla samalla verkkotunnuksella.
 - `js/account-core.js`: yhteinen API-asiakas, kirjautuminen, uloskirjautuminen,
   istunnon tarkistus ja välilehtien välinen tilapäivitys.
 - `js/account-ui.js`: yhteisen käyttäjätilan näyttäminen yläpalkissa.
-- `js/account-ui-config.js`: yhteisen käyttöliittymän käyttökytkin.
 - `lukija/app.js`: Lukijan lukutilan käsittely; kirjautumis- ja istuntotoiminnot
   tulevat yhteisestä palvelusta.
 - `api/public/index.php`: palvelimen kirjautumis-, istunto-, käyttäjä- ja
   lukutilarajapinnat.
 
-## Käyttöönoton kytkin
+## Käyttöönotto
 
-Tiedostossa `js/account-ui-config.js`:
-
-```js
-window.AIHESEURAIN_CONFIG = Object.freeze({
-  ENABLE_SHARED_ACCOUNT_UI: true
-});
-```
-
-Arvo `true` ottaa saman käyttäjätilikäyttöliittymän käyttöön Etusivulla,
-Lukijassa ja Valvomossa. Arvo `false` piilottaa käyttäjätilipainikkeen kaikilta
-kolmelta sivulta. Se ei muuta palvelimen istuntoja eikä estä julkisten sivujen
-käyttöä.
+Yhteinen käyttäjätilikäyttöliittymä on aina käytössä kaikilla kolmella sivulla. Erillistä feature flag -asetusta ei ole. Julkisten sivujen käyttö ei edellytä kirjautumista.
 
 ## Skriptien latausjärjestys
 
 Kaikilla sivuilla ladataan tässä järjestyksessä:
 
 1. `account-core.js`
-2. `account-ui-config.js`
-3. `account-ui.js`
-4. Sivun oma sovelluskoodi
+2. `account-ui.js`
+3. Sivun oma sovelluskoodi
 
 Yhteinen kirjautumisdialogi luodaan `account-core.js-tiedostossa, joten
 sivukohtaisia kirjautumislomakkeita ei pidä lisätä.
