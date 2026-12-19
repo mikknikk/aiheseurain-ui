@@ -1,14 +1,16 @@
 /**
- * Aiheseuraimen yhteisen käyttäjätilin käyttöliittymän asetukset.
+ * Aiheseuraimen yhteisen käyttäjätilin feature flag.
  *
- * TÄRKEÄÄ:
- * "connected" ottaa käyttöliittymän käyttöön vain, jos sivulle on lisäksi
- * liitetty toimiva AiheseurainAccount-sovitin. Tätä arvoa ei pidä vaihtaa
- * ennen kuin sovitin on toteutettu ja testattu nykyisen kirjautumisratkaisun
- * kanssa. Pelkkä tämän asetuksen vaihtaminen ei toteuta kirjautumista.
+ * KÄYTTÖÖNOTTO:
+ * - false = yhteisen käyttäjätilin käyttöliittymä on pois käytöstä.
+ * - true  = käyttöliittymä yrittää käyttää account-adapter.js-sovitinta.
+ *
+ * Huomaa: true ei yksin toteuta kirjautumista. Ennen päälle kytkemistä
+ * account-adapter.js:n täytyy olla toteutettu ja kytketty olemassa olevaan
+ * kirjautumisratkaisuun. Puuttuva sovitin jätetään pois päältä -tilaan
+ * (fail closed), eikä käyttöliittymä tarjoa toimimattomia kirjautumispainikkeita.
  */
 window.AIHESEURAIN_CONFIG = Object.freeze({
-  // VAIHDA "placeholder" -> "connected" vasta kun account-adapter.js on
-  // toteutettu ja liitetty kaikkiin sovelluksiin. Oletusarvo on turvallinen.
-  AUTH_UI_MODE: "placeholder"
+  // VAIHDA false -> true vasta, kun account-adapter.js on valmis ja testattu.
+  ENABLE_SHARED_ACCOUNT_UI: false
 });
