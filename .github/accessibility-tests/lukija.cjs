@@ -151,10 +151,10 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     });
     assert.equal(await page.locator(".article-read-status").textContent(), "Lukematon",
       "Saving a bookmark must not mark the publication as read.");
-    await page.getByRole("button", { name: "Kirjanmerkit", exact: true }).click();
+    await page.getByRole("button", { name: "Näytä vain tallennetut", exact: true }).click();
     await page.waitForFunction(() => new URL(location.href).searchParams.get("bookmarks") === "1");
     assert.equal(await page.locator(".article-card").count(), 1, "The bookmark filter should show saved publications.");
-    await page.getByRole("button", { name: "Näytä kaikki julkaisut", exact: true }).click();
+    await page.getByRole("button", { name: "Näytä vain tallennetut", exact: true }).click();
 
     // Topic and search filters must be reflected in the URL and restored on navigation.
     await page.getByLabel("Hae julkaisuista").fill("testihakua");
