@@ -53,7 +53,9 @@
     window.dispatchEvent(new CustomEvent("aiheseurain:account-change", { detail }));
     if (broadcast) {
       if (channel) channel.postMessage({ type: "refresh" });
-      try { localStorage.setItem(storageSignal, String(Date.now())); } catch {}
+      else {
+        try { localStorage.setItem(storageSignal, String(Date.now())); } catch {}
+      }
     }
   }
 
@@ -131,6 +133,7 @@
         });
         password.value = "";
         setSession(data.user, data.csrf_token, true);
+        await refresh();
         dialog.close();
       } catch (error) {
         errorNode.textContent = error.status === 401
@@ -143,7 +146,17 @@
         submit.disabled = false;
       }
     });
-    dialog.querySelector("#logout-button").addEventListener("click", logout);
+    dialog.querySelector("#logout-button").addEventListener("click", async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await logout();
+      } catch {
+        dialog.querySelector("#account-description").textContent = "Uloskirjautuminen ei onnistunut. Yritä uudelleen.";
+      } finally {
+        button.disabled = false;
+      }
+    });
     return dialog;
   }
 
@@ -182,6 +195,8 @@
     request,
     getCurrentUser: () => user,
     getCsrfToken: () => csrfToken,
+    hasRole: role => Boolean(user && Array.isArray(user.roles) && user.roles.includes(role)),
+    hasPermission: permission => Boolean(user && Array.isArray(user.permissions) && user.permissions.includes(permission)),
     openLogin,
     logout
   });
