@@ -696,9 +696,11 @@
       state.articles = results.flat();
       state.articles.sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
 
+      let accountSyncSucceeded = true;
       if (state.user) {
-        await syncReaderState();
-        await syncBookmarks();
+        const readerSyncSucceeded = await syncReaderState();
+        const bookmarkSyncSucceeded = await syncBookmarks();
+        accountSyncSucceeded = readerSyncSucceeded && bookmarkSyncSucceeded;
       }
       applyLocationToState();
 
@@ -707,7 +709,16 @@
         const expandedCard = el.list.querySelector(".article-card.expanded");
         if (expandedCard) expandedCard.scrollIntoView({ block: "start" });
       }
-      setStatus(state.errors.length ? "Osittainen lataus" : "Julkaisut ajan tasalla", state.errors.length > 0);
+      if (state.errors.length) {
+        setStatus("Osittainen lataus", true);
+      } else if (state.user && !accountSyncSucceeded) {
+        // Do not replace a more specific synchronization error with feed success.
+        if (!el.status.classList.contains("error")) {
+          setStatus("Synkronointi ei ole vielä valmis", true);
+        }
+      } else {
+        setStatus("Julkaisut ajan tasalla");
+      }
       el.updated.textContent = state.generatedAt
         ? "Syötehakemisto luotu " + formatDate(new Date(state.generatedAt), true)
         : "Syötehakemiston päivitysaika ei tiedossa";
