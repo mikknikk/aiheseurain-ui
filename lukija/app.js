@@ -917,16 +917,16 @@
     return button;
   }
 
-  function getVisibleArticles() {
+  function getVisibleArticles(options = {}) {
     const query = state.search.toLocaleLowerCase("fi").trim();
     const articles = state.articles.filter(article => {
       const topicMatches = state.activeTopic === "all" || article.topicId === state.activeTopic;
       const searchable = (article.title + " " + article.preview + " " +
         article.topicLabel + " " + article.searchableContent).toLocaleLowerCase("fi");
       // Keep the currently opened item visible after opening marks it read.
-      const readMatches = state.readFilter === "all" ||
+      const readMatches = options.ignoreReadFilter || state.readFilter === "all" ||
         !state.readIds.has(article.id) || state.expandedId === article.id;
-      const bookmarkMatches = !state.bookmarkFilter || state.bookmarkIds.has(article.id);
+      const bookmarkMatches = options.ignoreBookmarkFilter || !state.bookmarkFilter || state.bookmarkIds.has(article.id);
       return topicMatches && readMatches && bookmarkMatches && (!query || searchable.includes(query));
     });
     articles.sort((a, b) => {
@@ -955,8 +955,11 @@
     const readCount = articles.filter(article => state.readIds.has(article.id)).length;
     el.summary.textContent = articles.length + " julkaisua · " + readCount + " luettu · " + (articles.length - readCount) + " lukematonta";
     el.markAllRead.disabled = !articles.some(article => !state.readIds.has(article.id));
-    const unreadCount = articles.filter(article => !state.readIds.has(article.id)).length;
-    const bookmarkCount = articles.filter(article => state.bookmarkIds.has(article.id)).length;
+    // Each count ignores its own checkbox, but respects all other active page filters.
+    const unreadCount = getVisibleArticles({ ignoreReadFilter: true })
+      .filter(article => !state.readIds.has(article.id)).length;
+    const bookmarkCount = getVisibleArticles({ ignoreBookmarkFilter: true })
+      .filter(article => state.bookmarkIds.has(article.id)).length;
     el.unreadFilterCount.textContent = "(" + unreadCount + ")";
     el.bookmarkFilterCount.textContent = "(" + bookmarkCount + ")";
     el.list.replaceChildren();
