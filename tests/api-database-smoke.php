@@ -97,6 +97,24 @@ $change = $pdo->prepare(
 $change->execute([':user' => $userId, ':guid' => 'test-guid-1', ':changed' => $now]);
 check((int) $pdo->query('SELECT COUNT(*) FROM article_state_changes')->fetchColumn() === 1, 'reader change cursor records changes');
 
+// A different account must not advance this account's synchronization cursor.
+$createAccount->execute([
+    ':username' => 'other-user',
+    ':hash' => password_hash('correct horse battery staple', PASSWORD_DEFAULT),
+    ':name' => 'Other User',
+    ':created' => $now,
+    ':updated' => $now,
+]);
+$otherUserId = (int) $pdo->lastInsertId();
+$change->execute([':user' => $otherUserId, ':guid' => 'other-guid', ':changed' => $now]);
+$readerCursor = $pdo->prepare('SELECT COALESCE(MAX(id), 0) FROM article_state_changes WHERE user_id = :user');
+$readerCursor->execute([':user' => $userId]);
+$userReaderCursor = (int) $readerCursor->fetchColumn();
+$readerCursor->execute([':user' => $otherUserId]);
+$otherReaderCursor = (int) $readerCursor->fetchColumn();
+check($otherReaderCursor > $userReaderCursor, 'separate accounts receive globally increasing reader change IDs');
+check($userReaderCursor === 1, 'another account cannot advance the current user reader cursor');
+
 $bookmark = $pdo->prepare(
     'INSERT INTO reader_bookmarks (user_id, article_guid, created_at, updated_at)
      VALUES (:user, :guid, :created, :updated)'
@@ -116,6 +134,14 @@ $bookmarkChange = $pdo->prepare(
 );
 $bookmarkChange->execute([':user' => $userId, ':guid' => 'test-guid-1', ':changed' => $now]);
 check((int) $pdo->query('SELECT COUNT(*) FROM reader_bookmark_changes')->fetchColumn() === 1, 'bookmark change cursor records changes');
+$bookmarkChange->execute([':user' => $otherUserId, ':guid' => 'other-guid', ':changed' => $now]);
+$bookmarkCursor = $pdo->prepare('SELECT COALESCE(MAX(id), 0) FROM reader_bookmark_changes WHERE user_id = :user');
+$bookmarkCursor->execute([':user' => $userId]);
+$userBookmarkCursor = (int) $bookmarkCursor->fetchColumn();
+$bookmarkCursor->execute([':user' => $otherUserId]);
+$otherBookmarkCursor = (int) $bookmarkCursor->fetchColumn();
+check($otherBookmarkCursor > $userBookmarkCursor, 'separate accounts receive globally increasing bookmark change IDs');
+check($userBookmarkCursor === 1, 'another account cannot advance the current user bookmark cursor');
 
 $blocked = false;
 try {
@@ -124,6 +150,6 @@ try {
     $blocked = true;
 }
 check($blocked, 'foreign keys prevent deleting a user with retained reader data');
-check((int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() === 4, 'user history remains intact');
+check((int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() === 5, 'user history remains intact');
 
 fwrite(STDOUT, "All API database smoke tests passed.\n");
