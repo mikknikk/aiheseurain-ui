@@ -144,6 +144,10 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(await loginForm.locator('[name="password"]').getAttribute("autocomplete"), "current-password");
     assert.ok(await loginForm.getAttribute("action"), "The login form should expose a concrete action URL for password managers.");
     await page.locator(".article-summary").waitFor();
+    assert.equal(await page.locator("#unread-filter-count").textContent(), "(1)",
+      "The unread filter count should reflect the current visible article set.");
+    assert.equal(await page.locator("#bookmark-filter-count").textContent(), "(0)",
+      "The saved filter count should reflect the current visible article set.");
     await page.locator("#topic-list .topic-button").filter({ hasText: "Testiaihe oikein" }).waitFor();
     assert.equal(await page.locator("#article-list .article-topic").first().textContent(), "Testiaihe oikein",
       "The configured topic label should be used in article metadata.");
