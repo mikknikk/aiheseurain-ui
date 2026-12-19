@@ -45,3 +45,14 @@
 \n/* Shared account UI action; follows the existing compact header controls. */\n.site-account-action{padding:5px 9px;border:1px solid #718078;border-radius:6px;background:#2b3d33;color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}\n.site-account-action:hover{background:#3a5144}\n.site-account-action:focus-visible{outline:3px solid #8db9ff;outline-offset:3px}\n.site-account-action:disabled{opacity:.65;cursor:wait}\n
 /* The shared account feature flag hides this region when disabled. */
 .site-account-placeholder[hidden]{display:none}
+
+
+/* Shared refresh action placed in each application's content area. */
+.content-refresh-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:7px 12px;border:1px solid #b7cdbb;border-radius:7px;background:#f4f8f4;color:#214d38;font:inherit;font-size:13px;font-weight:650;white-space:nowrap;cursor:pointer}
+.content-refresh-button:hover:not(:disabled){border-color:#789b80;background:#eaf2ec}
+.content-refresh-button:disabled{opacity:.6;cursor:wait}
+.content-refresh-button:focus-visible{outline:3px solid #155eef;outline-offset:3px}
+.content-refresh-button[aria-busy="true"] .refresh-icon{animation:content-refresh-spin .8s linear infinite}
+.refresh-icon{display:inline-block;font-size:18px;line-height:1}
+@keyframes content-refresh-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.content-refresh-button[aria-busy="true"] .refresh-icon{animation:none}}
