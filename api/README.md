@@ -87,8 +87,11 @@ Do not put the database or private configuration under `public/`.
 - `GET /api/?r=%2Fv1%2Freader%2Fstates`
 - `GET /api/?r=%2Fv1%2Freader%2Fchanges&after={cursor}`
 - `PUT /api/?r=%2Fv1%2Freader%2Fstates%2F{guid}`
+- `GET /api/?r=%2Fv1%2Freader%2Fbookmarks`
+- `GET /api/?r=%2Fv1%2Freader%2Fbookmark-changes&after={cursor}`
+- `PUT /api/?r=%2Fv1%2Freader%2Fbookmarks%2F{guid}`
 
-Reader sync uses a full state snapshot for a new account/device and then the incremental `/reader/changes?after={cursor}` endpoint. The cursor is an increasing change ID; clients persist it per account and continue from it after reconnecting.
+Reader read-state sync uses a full state snapshot for a new account/device and then the incremental `/reader/changes?after={cursor}` endpoint. Bookmarks use the corresponding `/reader/bookmarks` snapshot and `/reader/bookmark-changes?after={cursor}` change feed. Each cursor is an increasing change ID; clients persist them per account and continue from them after reconnecting. Bookmarks are stored separately from read-state so changing one never changes the other. The database migration `002_reader_bookmarks.sql` is applied automatically by the API migration runner.
 
 All state-changing authenticated requests require the `X-CSRF-Token` header returned by login or `/auth/me`. Authentication uses a secure, HttpOnly cookie.
 
