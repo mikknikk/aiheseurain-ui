@@ -50,7 +50,7 @@ Kaikilla sivuilla ladataan tässä järjestyksessä:
 3. `account-ui.js`
 4. Sivun oma sovelluskoodi
 
-Yhteinen kirjautumisdialogi luodaan `account-core.js)-tiedostossa, joten
+Yhteinen kirjautumisdialogi luodaan `account-core.js-tiedostossa, joten
 sivukohtaisia kirjautumislomakkeita ei pidä lisätä.
 
 ## Käyttöoikeudet
