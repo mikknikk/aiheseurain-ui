@@ -64,34 +64,8 @@
   const READ_MIGRATION_KEY = "aiheseurain-lukija-read-migrated-v1";
   const SYNC_STORAGE_KEY = "aiheseurain-lukija-sync-v1";
   const SYNC_CURSOR_STORAGE_KEY = "aiheseurain-lukija-sync-cursor-v1";
-  const API_BASE = new URL("../api/", window.location.href);
-
-  function apiUrl(route, query = {}) {
-    const url = new URL(API_BASE);
-    url.searchParams.set("r", route);
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
-    }
-    return url;
-  }
-
   async function apiRequest(route, options = {}) {
-    const method = options.method || "GET";
-    const headers = { Accept: "application/json", ...(options.headers || {}) };
-    const request = { method, credentials: "same-origin", headers, cache: "no-store" };
-    if (options.body !== undefined) {
-      headers["Content-Type"] = "application/json";
-      request.body = JSON.stringify(options.body);
-    }
-    if (options.csrf && state.csrfToken) headers["X-CSRF-Token"] = state.csrfToken;
-    const response = await fetch(apiUrl(route, options.query), request);
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const error = new Error(payload.error || ("HTTP " + response.status));
-      error.status = response.status;
-      throw error;
-    }
-    return payload;
+    return window.AiheseurainAccount.request(route, options);
   }
 
   function loadPendingSync() {
@@ -133,88 +107,28 @@
   }
 
   function updateAccountUi() {
-    const signedIn = Boolean(state.user);
-    el.accountButton.textContent = signedIn
-      ? (state.user.display_name || state.user.username)
-      : "Kirjaudu";
-    el.accountButton.setAttribute("aria-label", signedIn
-      ? "Kirjautunut käyttäjänä " + (state.user.display_name || state.user.username) + ". Avaa käyttäjävalikko."
-      : "Kirjaudu Aiheseuraimeen");
-    el.loginForm.hidden = signedIn;
-    el.logoutButton.hidden = !signedIn;
-    el.accountDescription.textContent = signedIn
-      ? "Kirjautunut: " + (state.user.display_name || state.user.username) + ". Lukutila synkronoidaan laitteiden välillä."
-      : "Kirjautumalla voit synkronoida lukutilasi eri laitteiden välillä.";
+    // Yhteinen account-ui.js piirtää käyttäjätilan kaikilla sivuilla.
   }
 
   async function initializeAuth() {
     try {
-      const data = await apiRequest("/v1/auth/me");
-      state.user = data.user;
-      state.csrfToken = data.csrf_token;
-      loadAccountReadIds(state.user);
-      adoptLegacyPendingSync(state.user);
+      const user = await window.AiheseurainAccount.initialize();
+      state.user = user;
+      state.csrfToken = window.AiheseurainAccount.getCsrfToken();
+      if (user) {
+        loadAccountReadIds(user);
+        adoptLegacyPendingSync(user);
+      }
       updateAccountUi();
-    } catch (error) {
+    } catch {
       state.user = null;
       state.csrfToken = null;
       updateAccountUi();
-      if (error.status !== 401) setStatus("Kirjautumispalveluun ei saatu yhteyttä", true);
+      setStatus("Kirjautumispalveluun ei saatu yhteyttä", true);
     }
   }
 
-  async function submitLogin(event) {
-    event.preventDefault();
-    el.loginError.hidden = true;
-    const submit = el.loginForm.querySelector('button[type="submit"]');
-    submit.disabled = true;
-    try {
-      const data = await apiRequest("/v1/auth/login", {
-        method: "POST",
-        body: { username: el.loginUsername.value.trim(), password: el.loginPassword.value }
-      });
-      state.user = data.user;
-      state.csrfToken = data.csrf_token;
-      loadAccountReadIds(state.user);
-      adoptLegacyPendingSync(state.user);
-      el.loginPassword.value = "";
-      updateAccountUi();
-      el.accountDialog.close();
-      const synced = await syncReaderState();
-      setStatus(
-        synced ? "Kirjautunut · lukutila synkronoitu" : "Kirjautunut · synkronointi odottaa yhteyttä",
-        !synced
-      );
-    } catch (error) {
-      el.loginError.textContent = error.status === 401
-        ? "Käyttäjätunnus tai salasana on väärä."
-        : error.status === 429
-          ? "Kirjautuminen on tilapäisesti lukittu. Yritä myöhemmin uudelleen."
-          : "Kirjautuminen ei onnistunut. Tarkista yhteys ja yritä uudelleen.";
-      el.loginError.hidden = false;
-    } finally {
-      submit.disabled = false;
-    }
-  }
-
-  async function logout() {
-    try {
-      await apiRequest("/v1/auth/logout", { method: "POST", csrf: true });
-    } catch (error) {
-      if (error.status !== 401) {
-        setStatus("Uloskirjautuminen ei onnistunut", true);
-        return;
-      }
-    }
-    state.user = null;
-    state.csrfToken = null;
-    state.syncCursor = null;
-    loadReadIds();
-    updateAccountUi();
-    render();
-    el.accountDialog.close();
-    setStatus("Kirjauduttu ulos · paikallinen lukutila säilyy");
-  }
+  // Kirjautuminen ja uloskirjautuminen hoidetaan yhteisessä account-core.js-palvelussa.
 
   function queueReadState(articleId, isRead) {
     if (!state.user) return;
@@ -244,12 +158,7 @@
           savePendingSync();
         } catch (error) {
           if (error.status === 401) {
-            state.user = null;
-            state.csrfToken = null;
-            state.syncCursor = null;
-            loadReadIds();
-            updateAccountUi();
-            render();
+            void window.AiheseurainAccount.refresh();
           }
           break;
         }
@@ -333,12 +242,7 @@
       return true;
     } catch (error) {
       if (error.status === 401) {
-        state.user = null;
-        state.csrfToken = null;
-        state.syncCursor = null;
-        loadReadIds();
-        updateAccountUi();
-        render();
+        void window.AiheseurainAccount.refresh();
       } else {
         setStatus("Lukutilan synkronointi odottaa yhteyttä", true);
       }
@@ -1159,13 +1063,6 @@
     render();
   });
   el.refresh.addEventListener("click", loadAll);
-  el.accountButton.addEventListener("click", () => {
-    el.loginError.hidden = true;
-    if (typeof el.accountDialog.showModal === "function") el.accountDialog.showModal();
-  });
-  el.loginForm.addEventListener("submit", submitLogin);
-  el.logoutButton.addEventListener("click", logout);
-  el.accountDialog.querySelector("#login-cancel").addEventListener("click", () => el.accountDialog.close());
   window.addEventListener("focus", () => { if (state.user) syncReaderState(); });
   window.addEventListener("online", () => {
     if (state.user) flushPendingSync().then(syncReaderState);
@@ -1187,6 +1084,26 @@
       const expandedCard = el.list.querySelector(".article-card.expanded");
       if (expandedCard) expandedCard.scrollIntoView({ block: "start" });
     }
+  });
+
+  window.addEventListener("aiheseurain:account-change", event => {
+    const nextUser = event.detail ? event.detail.user : null;
+    const previousId = state.user ? Number(state.user.id) : null;
+    const nextId = nextUser ? Number(nextUser.id) : null;
+    state.user = nextUser;
+    state.csrfToken = window.AiheseurainAccount.getCsrfToken();
+    if (nextUser) {
+      loadAccountReadIds(nextUser);
+      adoptLegacyPendingSync(nextUser);
+      if (previousId !== nextId) state.syncCursor = null;
+    } else {
+      state.csrfToken = null;
+      state.syncCursor = null;
+      loadReadIds();
+    }
+    updateAccountUi();
+    render();
+    if (nextUser && previousId !== nextId) void syncReaderState();
   });
 
   loadReadIds();
