@@ -35,7 +35,11 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
   let authenticated = false;
   const serverStates = new Map();
   const serverChanges = [];
+  const serverBookmarks = new Set();
+  const serverBookmarkChanges = [];
+  let nextBookmarkChangeId = 1;
   let nextChangeId = 1;
+  const syncBookmarkWrites = [];
   const syncWrites = [];
   const syncReads = [];
   await page.route("**/api/**", async route => {
@@ -61,6 +65,28 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
         states: Array.from(serverStates, ([article_guid, is_read]) => ({ article_guid, is_read, updated_at: "2026-12-19 00:00:00" })),
         cursor: serverChanges.length ? serverChanges[serverChanges.length - 1].id : 0
       }) });
+    }
+    if (endpoint === "/v1/reader/bookmarks" && method === "GET") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+        bookmarks: Array.from(serverBookmarks, article_guid => ({ article_guid, updated_at: "2026-12-19 00:00:00" })),
+        cursor: serverBookmarkChanges.length ? serverBookmarkChanges[serverBookmarkChanges.length - 1].id : 0
+      }) });
+    }
+    if (endpoint === "/v1/reader/bookmark-changes" && method === "GET") {
+      const after = Number(url.searchParams.get("after") || 0);
+      const changes = serverBookmarkChanges.filter(change => change.id > after).slice(0, 1000);
+      const cursor = changes.length === 1000 ? changes[changes.length - 1].id : (serverBookmarkChanges.length ? serverBookmarkChanges[serverBookmarkChanges.length - 1].id : after);
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ changes, cursor }) });
+    }
+    if (endpoint?.startsWith("/v1/reader/bookmarks/") && method === "PUT") {
+      assert.equal(route.request().headers()["x-csrf-token"], "test-csrf-token", "Bookmark writes must include the CSRF token.");
+      const guid = decodeURIComponent(endpoint.slice("/v1/reader/bookmarks/".length));
+      const body = route.request().postDataJSON();
+      if (body.is_bookmarked) serverBookmarks.add(guid); else serverBookmarks.delete(guid);
+      const changeId = nextBookmarkChangeId++;
+      serverBookmarkChanges.push({ id: changeId, article_guid: guid, is_bookmarked: body.is_bookmarked, changed_at: "2026-12-19 00:00:00" });
+      syncBookmarkWrites.push({ guid, is_bookmarked: body.is_bookmarked });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: "ok", change_id: changeId }) });
     }
     if (endpoint === "/v1/reader/changes" && method === "GET") {
       const after = Number(url.searchParams.get("after") || 0);
@@ -116,6 +142,19 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       "The configured topic label should be used in article metadata.");
     assert.match(await page.locator("#article-list .article-date").first().textContent(), /10\.00/,
       "The publication date should include the time in Helsinki time.");
+
+    // A guest bookmark is saved locally and remains independent of read state.
+    await page.locator(".bookmark-button").click();
+    await page.waitForFunction(() => {
+      const saved = JSON.parse(localStorage.getItem("aiheseurain-lukija-bookmarks-v1") || "[]");
+      return saved.length === 1;
+    });
+    assert.equal(await page.locator(".article-read-status").textContent(), "Lukematon",
+      "Saving a bookmark must not mark the publication as read.");
+    await page.getByRole("button", { name: "Kirjanmerkit", exact: true }).click();
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("bookmarks") === "1");
+    assert.equal(await page.locator(".article-card").count(), 1, "The bookmark filter should show saved publications.");
+    await page.getByRole("button", { name: "Näytä kaikki julkaisut", exact: true }).click();
 
     // Topic and search filters must be reflected in the URL and restored on navigation.
     await page.getByLabel("Hae julkaisuista").fill("testihakua");
@@ -242,6 +281,8 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       { guid: "legacy-guid", is_read: false },
       { guid: "test-guid-1", is_read: true }
     ], "Legacy queued changes and local read state should be uploaded to the first signed-in account.");
+    assert.deepEqual(syncBookmarkWrites, [{ guid: "test-guid-1", is_bookmarked: true }],
+      "A guest bookmark should be migrated to the first signed-in account and synchronized.");
     assert.ok(syncReads.includes(0), "Initial sync should start from the saved server cursor.");
     assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "2",
       "The account sync cursor should be persisted.");
