@@ -8,6 +8,9 @@
   <title>Aiheseurain – Lukija</title>
   <link rel="stylesheet" href="../css/lukija.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="../css/common.css?v=__ASSET_VERSION__">
+  <script src="../js/account-core.js?v=__ASSET_VERSION__" defer></script>
+  <script src="../js/account-ui-config.js?v=__ASSET_VERSION__" defer></script>
+  <script src="../js/account-ui.js?v=__ASSET_VERSION__" defer></script>
   <script src="app.js?v=__ASSET_VERSION__" defer></script>
 </head>
 <body>
@@ -20,8 +23,7 @@
     <div class="topbar-meta">
       <span id="status" class="status" role="status" aria-live="polite">Ladataan julkaisuja…</span>
       <button id="refresh-button" class="icon-button" type="button" aria-label="Päivitä julkaisut"><span aria-hidden="true">↻</span></button>
-      <!-- Lukijan nykyinen kirjautumistoiminto säilytetään; ulkoasu noudattaa yhteistä sivupohjaa. -->
-      <button id="account-button" class="site-account-action account-button" type="button">Kirjaudu</button>
+      <div class="site-account-placeholder" data-account-ui aria-label="Käyttäjätili"></div>
     </div>
   </header>
   <div class="app-layout">
@@ -47,24 +49,6 @@
     </main>
     <aside class="date-sidebar" aria-label="Päivähakemisto"><details id="date-disclosure" class="date-disclosure"><summary class="date-sidebar-heading"><span>Päivät</span><span class="date-disclosure-icon" aria-hidden="true">⌄</span></summary><nav id="date-list" class="date-list" aria-label="Siirry julkaisupäivään"><p class="date-list-empty">Päivämääriä ei vielä ole.</p></nav></details></aside>
   </div>
-  <dialog id="account-dialog" class="login-dialog" aria-labelledby="account-dialog-title">
-    <div class="login-dialog-content">
-      <h2 id="account-dialog-title">Aiheseuraimen käyttäjätili</h2>
-      <p id="account-description" class="account-description">Kirjautumalla voit synkronoida lukutilasi eri laitteiden välillä.</p>
-      <form id="login-form" class="login-form">
-        <p id="login-error" class="login-error" role="alert" hidden></p>
-        <label for="login-username">Käyttäjätunnus</label>
-        <input id="login-username" name="username" type="text" autocomplete="username" required maxlength="100">
-        <label for="login-password">Salasana</label>
-        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
-        <div class="login-actions">
-          <button type="submit" class="login-submit">Kirjaudu</button>
-          <button type="button" id="login-cancel" class="login-cancel">Peruuta</button>
-        </div>
-      </form>
-      <button id="logout-button" class="login-submit" type="button" hidden>Kirjaudu ulos</button>
-    </div>
-  </dialog>
   <button id="back-to-top" class="back-to-top" type="button" aria-label="Siirry sivun alkuun" hidden><span aria-hidden="true">↑</span></button>
 </body>
 </html>
