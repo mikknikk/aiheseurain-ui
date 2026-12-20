@@ -40,7 +40,7 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'D
     }
     requireWriteCsrf($user);
     $body = Response::body();
-    if ($method === 'DELETE') {
+    if ($method === 'DELETE' || ($method === 'POST' && ($body['action'] ?? '') === 'delete')) {
         $id = $body['id'] ?? null;
         if (!is_int($id) || $id < 1) Response::json(['error' => 'invalid_id'], 422);
         $stmt = $pdo->prepare('DELETE FROM notification_rules WHERE id=?');
