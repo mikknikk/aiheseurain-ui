@@ -6,26 +6,19 @@ const addButton=document.querySelector("#notification-add");
 const kinds=[["publication-created","Uusi julkaisu"],["screening-created","Uusi näytös"],["movie-first-screening","Uuden elokuvan ensimmäinen näytös"]];
 let topics=[];
 let topicLabels={};
-let topicFieldCounter=0;
 
 function select(options,value){
   const element=document.createElement("select");
   for(const [id,label] of options){const option=document.createElement("option");option.value=id;option.textContent=label;element.append(option)}
   element.value=value;return element;
 }
-function topicChoices(value,name){
-  const fieldset=document.createElement("fieldset");fieldset.className="notification-topic-choices";
-  const legend=document.createElement("legend");legend.textContent="Aihe";fieldset.append(legend);
-  const choices=[{id:"",label:"Kaikki aiheet"},...topics.map(topic=>({id:topic.topic_id,label:topic.label||topic.name||topicLabels[topic.topic_id]||topic.topic_id}))];
-  if(value&&!choices.some(item=>item.id===value))choices.push({id:value,label:value+" (ei nykyisessä aiheluettelossa)"});
-  const listElement=document.createElement("div");listElement.className="notification-topic-list";
-  for(const choice of choices){
-    const label=document.createElement("label");label.className="notification-topic-option";
-    const radio=document.createElement("input");radio.type="radio";radio.name=name;radio.value=choice.id;radio.checked=choice.id===(value||"");
-    const text=document.createElement("span");text.textContent=choice.label;
-    label.append(radio,text);listElement.append(label);
-  }
-  fieldset.append(listElement);return fieldset;
+function topicChoices(value){
+  const choices=[["","Kaikki aiheet"],...topics.map(topic=>[topic.topic_id,topic.label||topic.name||topicLabels[topic.topic_id]||topic.topic_id])];
+  if(value&&!choices.some(item=>item[0]===value))choices.push([value,value+" (ei nykyisessä aiheluettelossa)"]);
+  const field=document.createElement("label");field.className="notification-field notification-topic-field";
+  const caption=document.createElement("span");caption.textContent="Aihe";
+  const control=select(choices,value||"");control.setAttribute("aria-label","Aihe");
+  field.append(caption,control);return field;
 }
 function editor(rule={}){
   const form=document.createElement("form");form.className="notification-rule-form";
@@ -37,7 +30,7 @@ function editor(rule={}){
   for(const [name,control] of [["Tapahtuma",kind],["Discord-webhookin tunnus",channel]]){
     const label=document.createElement("label");label.className="notification-field";label.append(document.createTextNode(name),control);fieldset.append(label);
   }
-  const topicField=topicChoices(rule.topic_id||"", "notification-topic-"+(++topicFieldCounter));
+  const topicField=topicChoices(rule.topic_id||"");
   fieldset.append(topicField);
   const enabledLabel=document.createElement("label");enabledLabel.className="notification-enabled";enabledLabel.append(enabled,document.createTextNode("Käytössä"));fieldset.append(enabledLabel);
   const actions=document.createElement("div");actions.className="notification-actions";
@@ -46,7 +39,7 @@ function editor(rule={}){
   form.addEventListener("submit",async event=>{
     event.preventDefault();save.disabled=true;
     try{
-      const selected=topicField.querySelector('input[type="radio"]:checked');
+      const selected=topicField.querySelector("select");
       await window.AiheseurainAccount.request("/v1/notifications/rules",{method:"POST",csrf:true,body:{id:rule.id?Number(rule.id):null,event_type:kind.value,channel:"discord:"+channel.value.trim(),topic_id:selected?.value||null,enabled:enabled.checked}});
       await loadRules();status.textContent="Sääntö tallennettu.";
     }catch(error){status.textContent="Tallennus epäonnistui: "+error.message}
