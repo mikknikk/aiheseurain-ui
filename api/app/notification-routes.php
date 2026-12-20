@@ -13,7 +13,7 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST'], t
     $channel = $body['channel'] ?? '';
     $topic = $body['topic_id'] ?? null;
     if (!in_array($kind, ['publication-created','screening-created','movie-first-screening'], true)
-        || !in_array($channel, ['email','discord'], true)
+        || (!is_string($channel) || !preg_match('/^discord:[a-z0-9_-]{1,64}$/D', $channel))
         || ($topic !== null && (!is_string($topic) || !preg_match('/^[a-z0-9_-]{1,100}$/', $topic)))
         || !is_bool($body['enabled'] ?? null)) {
         Response::json(['error' => 'invalid_notification_rule'], 422);
