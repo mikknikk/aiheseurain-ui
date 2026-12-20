@@ -1,6 +1,37 @@
 <?php
 declare(strict_types=1);
 // Included by the API router. Rules are shared across the installation.
+
+function notificationWebhookConfig(): array
+{
+    $databasePath = AppConfig::values()['database_path'];
+    $root = dirname(dirname($databasePath));
+    $path = $root . DIRECTORY_SEPARATOR . 'notifications.local.json';
+    if (!is_file($path)) {
+        Response::json(['error' => 'notification_config_unavailable'], 503);
+    }
+    $config = json_decode((string) file_get_contents($path), true);
+    $webhooks = is_array($config) ? ($config['discord_webhooks'] ?? null) : null;
+    if (!is_array($webhooks)) {
+        Response::json(['error' => 'notification_config_invalid'], 503);
+    }
+    return $webhooks;
+}
+
+if ($route === '/v1/notifications/webhooks' && $method === 'GET') {
+    requireUser($pdo, 'system.manage');
+    $webhooks = notificationWebhookConfig();
+    $identifiers = [];
+    foreach ($webhooks as $identifier => $url) {
+        if (is_string($identifier) && preg_match('/^[a-z0-9_-]{1,64}$/D', $identifier)
+            && is_string($url) && $url !== '') {
+            $identifiers[] = $identifier;
+        }
+    }
+    sort($identifiers, SORT_NATURAL | SORT_FLAG_CASE);
+    Response::json(['webhooks' => $identifiers]);
+}
+
 if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST'], true)) {
     $user = requireUser($pdo, 'system.manage');
     if ($method === 'GET') {
@@ -12,15 +43,21 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST'], t
     $kind = $body['event_type'] ?? '';
     $channel = $body['channel'] ?? '';
     $topic = $body['topic_id'] ?? null;
+    $webhooks = notificationWebhookConfig();
+    $channelName = is_string($channel) && str_starts_with($channel, 'discord:')
+        ? substr($channel, strlen('discord:'))
+        : '';
+    $configured = isset($webhooks[$channelName]) && is_string($webhooks[$channelName]) && $webhooks[$channelName] !== '';
     if (!in_array($kind, ['publication-created','screening-created','movie-first-screening'], true)
-        || (!is_string($channel) || !preg_match('/^discord:[a-z0-9_-]{1,64}$/D', $channel))
+        || !$configured
+        || !preg_match('/^[a-z0-9_-]{1,64}$/D', $channelName)
         || ($topic !== null && (!is_string($topic) || !preg_match('/^[a-z0-9_-]{1,100}$/', $topic)))
         || !is_bool($body['enabled'] ?? null)) {
         Response::json(['error' => 'invalid_notification_rule'], 422);
     }
     $id = $body['id'] ?? null;
     if ($id !== null && (!is_int($id) || $id < 1)) Response::json(['error' => 'invalid_id'], 422);
-    $values = [(int) $body['enabled'], $kind, $topic, $channel];
+    $values = [(int) $body['enabled'], $kind, $topic, 'discord:' . $channelName];
     if ($id === null) {
         $pdo->prepare('INSERT INTO notification_rules(enabled,event_type,topic_id,channel) VALUES (?,?,?,?)')->execute($values);
         $id = (int) $pdo->lastInsertId();
