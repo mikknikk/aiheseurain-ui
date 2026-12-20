@@ -59,7 +59,7 @@
 @media(max-width:600px){.notification-rule-form{padding:13px}.notification-rule-form fieldset{grid-template-columns:1fr;gap:12px}.notification-actions .content-refresh-button{width:100%}}
 
 .notification-actions{align-items:center;gap:10px}
-.notification-delete-button{min-height:42px;padding:8px 14px;border:1px solid #a85b43;border-radius:8px;background:#fff;color:#8b3e2b;font:inherit;font-weight:650;cursor:pointer}
+.notification-delete-button{min-height:40px;padding:7px 12px;border:1px solid #a85b43;border-radius:8px;background:#fff;color:#8b3e2b;font:inherit;font-size:13px;font-weight:650;white-space:nowrap;cursor:pointer}
 .notification-delete-button:hover{background:#fff3ef}
 .notification-delete-button:disabled{opacity:.55;cursor:wait}
 @media(max-width:600px){.notification-actions{flex-direction:column-reverse;align-items:stretch}.notification-actions button{width:100%}}
