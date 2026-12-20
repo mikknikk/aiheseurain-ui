@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 function notificationWebhookConfig(): array
 {
-    // The notification worker reads this same file from the application root.
-    // Resolve it from the deployed API source location, not from database_path.
+    // Resolve the shared config directory from the deployed API source location.
     $root = dirname(__DIR__, 2);
-    $path = $root . DIRECTORY_SEPARATOR . 'notifications.local.json';
+    $path = $root . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'notifications.local.json';
     if (!is_file($path)) {
         Response::json(['error' => 'notification_config_unavailable'], 503);
     }
