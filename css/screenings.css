@@ -1,0 +1,49 @@
+.screenings-layout{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1440px;margin:0 auto;min-height:calc(100vh - 130px)}
+.screenings-sidebar{align-self:start;position:sticky;top:0;padding:28px 14px 24px;border-right:1px solid var(--line);background:#fbfcfb}
+.screenings-sidebar h2{margin:0 0 12px;padding:0 8px;color:#526158;font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.screening-topic-list{display:grid;gap:4px}
+.screening-topic-button{width:100%;min-height:44px;padding:9px 10px;border:1px solid transparent;border-radius:7px;background:transparent;color:#405047;text-align:left;font:inherit;font-size:13px;cursor:pointer}
+.screening-topic-button:hover{border-color:#c5d4c8;background:#f0f4f0}
+.screening-topic-button[aria-current=true]{border-color:#b7cdbb;background:#e3eee5;color:#173f2b;font-weight:750;box-shadow:inset 3px 0 0 #34764a}
+.screenings-main{min-width:0;padding:36px clamp(18px,4vw,54px) 28px}
+.screenings-heading{display:flex;align-items:end;justify-content:space-between;gap:22px;flex-wrap:wrap;margin-bottom:20px}
+.screenings-heading h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,4vw,42px);font-weight:550;line-height:1.15}
+.screenings-heading .eyebrow{margin:0 0 10px;color:#526158;font-size:11px;font-weight:700;letter-spacing:.12em}
+.screenings-tools{display:grid;grid-template-columns:minmax(180px,300px) auto;align-items:end;gap:8px 10px}
+.screenings-tools label{grid-column:1/-1;color:#405047;font-size:13px;font-weight:650}
+.screenings-tools input{min-width:0;min-height:42px;padding:8px 11px;border:1px solid #a4afa7;border-radius:8px;background:#fff;color:var(--ink);font:inherit}
+.screening-status{margin:0 0 14px;color:#526158;font-size:13px}
+.screening-results{display:grid;gap:18px}
+.screening-film{min-width:0;padding:18px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(26,47,34,.025)}
+.screening-film-heading{margin-bottom:13px}
+.screening-film-heading h2{display:inline;margin:0;font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:600;color:var(--ink)}
+.screening-film-year{margin-left:8px;color:#64736a;font-size:13px}
+.screening-original-title,.screening-ids{margin:5px 0 0;color:#526158;font-size:13px}
+.screening-film-heading a,.screening-links a{display:inline-block;margin-top:8px;color:#245c3e;font-size:13px;font-weight:650;text-underline-offset:3px}
+.screening-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px}
+.screening-card{min-width:0;padding:13px;border:1px solid #e0e8e1;border-radius:9px;background:#fbfdfb}
+.screening-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.screening-card time{color:#24382c;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}
+.screening-state{display:inline-flex;align-items:center;min-height:24px;padding:3px 8px;border-radius:20px;background:#edf1ed;color:#405047;font-size:11px;font-weight:700;white-space:nowrap}
+.screening-state.status-scheduled{background:#e5f1e7;color:#245c3e}.screening-state.status-cancelled{background:#fff0eb;color:#913e29}
+.screening-place{margin:9px 0 4px;color:#24382c;font-size:14px;font-weight:650;overflow-wrap:anywhere}
+.screening-language,.screening-notes{margin:4px 0 0;color:#526158;font-size:12px;line-height:1.55}
+.screening-notes{padding-top:7px;border-top:1px solid #e0e8e1}
+.screening-links{display:flex;flex-wrap:wrap;gap:12px}
+.screening-links a{margin-top:9px}
+.screenings-main .page-footer{margin-top:28px}
+@media(max-width:760px){
+ .screenings-layout{display:flex;flex-direction:column}
+ .screenings-sidebar{position:static;width:100%;box-sizing:border-box;padding:12px 17px;border-right:0;border-bottom:1px solid var(--line)}
+ .screenings-sidebar h2{margin:0 0 7px;padding:0;font-size:12px}
+ .screening-topic-list{display:grid;grid-template-columns:1fr;gap:3px}
+ .screening-topic-button{min-height:46px;padding:9px 11px}
+ .screenings-main{padding:28px 17px 22px}
+ .screenings-heading{display:block}
+ .screenings-tools{grid-template-columns:minmax(0,1fr) auto;margin-top:18px}
+ .screenings-tools label{grid-column:1/-1}
+ .screenings-tools .content-refresh-button{min-height:42px;padding-inline:10px}
+ .screening-film{padding:14px}
+ .screening-film-heading h2{font-size:21px}
+ .screening-cards{grid-template-columns:1fr}
+}
