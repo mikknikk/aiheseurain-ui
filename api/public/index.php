@@ -671,4 +671,6 @@ if (in_array($method, ['POST', 'PUT'], true) && preg_match('#^/v1/reader/states/
     }
 }
 
+require __DIR__ . '/../../api/app/notification-routes.php';
+
 Response::json(['error' => 'not_found'], 404);
