@@ -13,9 +13,15 @@ function select(options,value){
   for(const [id,label] of options){const option=document.createElement("option");option.value=id;option.textContent=label;element.append(option)}
   element.value=value;return element;
 }
+function topicLabel(topicId){
+  if(topicLabels[topicId])return topicLabels[topicId];
+  const text=String(topicId||"").replace(/[-_]+/g," ").trim().toLocaleLowerCase("fi");
+  return text?text.charAt(0).toLocaleUpperCase("fi")+text.slice(1):"";
+}
 function topicChoices(value){
-  const choices=[["","Kaikki aiheet"],...topics.map(topic=>[topic.topic_id,topic.label||topic.name||topicLabels[topic.topic_id]||topic.topic_id])];
-  if(value&&!choices.some(item=>item[0]===value))choices.push([value,value+" (ei nykyisessä aiheluettelossa)"]);
+  const sortedTopics=[...topics].sort((a,b)=>String(a.topic_id||"").localeCompare(String(b.topic_id||""),"fi"));
+  const choices=[["","Kaikki aiheet"],...sortedTopics.map(topic=>[topic.topic_id,topicLabel(topic.topic_id)])];
+  if(value&&!choices.some(item=>item[0]===value))choices.push([value,topicLabel(value)+" (ei nykyisessä aiheluettelossa)"]);
   const field=document.createElement("label");field.className="notification-field notification-topic-field";
   const caption=document.createElement("span");caption.textContent="Aihe";
   const control=select(choices,value||"");control.setAttribute("aria-label","Aihe");
