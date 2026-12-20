@@ -25,7 +25,10 @@ function editor(rule={}){
   const fieldset=document.createElement("fieldset");const legend=document.createElement("legend");
   legend.textContent=rule.id?"Ilmoitussääntö "+rule.id:"Uusi ilmoitussääntö";fieldset.append(legend);
   const kind=select(kinds,rule.event_type||"publication-created");
-  const channel=document.createElement("input");channel.type="text";channel.required=true;channel.pattern="[a-z0-9_-]{1,64}";channel.placeholder="esim. elokuvat";channel.value=(rule.channel||"discord:").replace(/^discord:/,"");
+  const webhookOptions=[["julkaisut","Julkaisut"],["elokuvat","Elokuvat"],["testi","Testiwebhook"]];
+  const currentChannel=(rule.channel||"discord:").replace(/^discord:/,"");
+  if(currentChannel&&!webhookOptions.some(option=>option[0]===currentChannel))webhookOptions.push([currentChannel,currentChannel+" (nykyinen tunnus)"]);
+  const channel=select(webhookOptions,currentChannel||"julkaisut");
   const enabled=document.createElement("input");enabled.type="checkbox";enabled.checked=rule.enabled===undefined||Boolean(Number(rule.enabled));
   for(const [name,control] of [["Tapahtuma",kind],["Discord-webhookin tunnus",channel]]){
     const label=document.createElement("label");label.className="notification-field";label.append(document.createTextNode(name),control);fieldset.append(label);
@@ -40,7 +43,7 @@ function editor(rule={}){
     event.preventDefault();save.disabled=true;
     try{
       const selected=topicField.querySelector("select");
-      await window.AiheseurainAccount.request("/v1/notifications/rules",{method:"POST",csrf:true,body:{id:rule.id?Number(rule.id):null,event_type:kind.value,channel:"discord:"+channel.value.trim(),topic_id:selected?.value||null,enabled:enabled.checked}});
+      await window.AiheseurainAccount.request("/v1/notifications/rules",{method:"POST",csrf:true,body:{id:rule.id?Number(rule.id):null,event_type:kind.value,channel:"discord:"+channel.value,topic_id:selected?.value||null,enabled:enabled.checked}});
       await loadRules();status.textContent="Sääntö tallennettu.";
     }catch(error){status.textContent="Tallennus epäonnistui: "+error.message}
     finally{save.disabled=false}
