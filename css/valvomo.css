@@ -51,14 +51,9 @@
 .notification-rule-form legend{grid-column:1/-1;margin-bottom:3px;color:var(--ink);font-weight:750}
 .notification-field{display:grid;gap:6px;min-width:0;color:#405047;font-size:13px;font-weight:650}
 .notification-field input,.notification-field select{box-sizing:border-box;width:100%;min-height:44px;padding:8px 10px;border:1px solid #a4afa7;border-radius:8px;background:#fff;color:var(--ink);font:inherit}
-.notification-topic-choices{grid-column:1/-1;min-width:0;margin:0;padding:0;border:0}
-.notification-topic-choices legend{margin-bottom:7px;font-size:13px}
-.notification-topic-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:5px;max-height:250px;overflow:auto;padding:5px;border:1px solid var(--line);border-radius:9px;background:#fafcfa}
-.notification-topic-option{display:flex;align-items:center;gap:9px;min-width:0;min-height:42px;padding:7px 9px;border:1px solid transparent;border-radius:7px;color:#405047;font-size:13px;cursor:pointer}
-.notification-topic-option:has(input:checked){border-color:#b7cdbb;background:#e8f0e9;color:#173f2b;font-weight:700}
-.notification-topic-option input{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:#315f40}
-.notification-topic-option span{overflow-wrap:anywhere}
+.notification-topic-field{grid-column:1/-1}
+.notification-topic-field select{max-width:100%}
 .notification-enabled{display:flex;align-items:center;gap:8px;min-height:40px;color:#405047;font-size:13px;font-weight:650}
 .notification-enabled input{width:18px;height:18px;accent-color:#315f40}
 .notification-actions{display:flex;justify-content:flex-end;margin-top:12px}
-@media(max-width:600px){.notification-rule-form{padding:13px}.notification-rule-form fieldset{grid-template-columns:1fr;gap:12px}.notification-topic-list{grid-template-columns:1fr;max-height:45vh}.notification-topic-option{min-height:46px}.notification-actions .content-refresh-button{width:100%}}
+@media(max-width:600px){.notification-rule-form{padding:13px}.notification-rule-form fieldset{grid-template-columns:1fr;gap:12px}.notification-actions .content-refresh-button{width:100%}}
