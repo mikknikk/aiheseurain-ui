@@ -619,3 +619,10 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 /* Counts in the active Reader filters. */
 .filter-count { color: #64736a; font-variant-numeric: tabular-nums; font-weight: 500; }
 .read-filter-option:has(input:checked) .filter-count { color: inherit; }
+
+/* Subnavigation for Reader sections */
+.app-subnav{display:flex;gap:6px;width:min(1320px,100%);margin:0 auto;padding:12px clamp(20px,4vw,60px);border-bottom:1px solid var(--line);background:#f8faf8}
+.app-subnav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid transparent;border-radius:8px;color:#405047;text-decoration:none;font-size:14px;font-weight:650}
+.app-subnav a:hover{background:#edf3ee}
+.app-subnav a[aria-current=page]{border-color:#b7cdbb;background:#e8f0e9;color:#173f2b}
+@media(max-width:760px){.app-subnav{padding:8px 17px;gap:6px}.app-subnav a{flex:1;justify-content:center;min-height:44px;padding:8px 10px}}
