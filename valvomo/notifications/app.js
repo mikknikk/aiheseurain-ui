@@ -39,13 +39,25 @@ function editor(rule={}){
   const channel=select(webhookOptions,defaultChannel);
   channel.required=true;
   const enabled=document.createElement("input");enabled.type="checkbox";enabled.checked=rule.enabled===undefined||Boolean(Number(rule.enabled));
+  const topicField=topicChoices(rule.topic_id||"");
+  fieldset.append(topicField);
   for(const [name,control] of [["Tapahtuma",kind],["Discord-webhookin tunnus",channel]]){
     const label=document.createElement("label");label.className="notification-field";label.append(document.createTextNode(name),control);fieldset.append(label);
   }
-  const topicField=topicChoices(rule.topic_id||"");
-  fieldset.append(topicField);
   const enabledLabel=document.createElement("label");enabledLabel.className="notification-enabled";enabledLabel.append(enabled,document.createTextNode("Käytössä"));fieldset.append(enabledLabel);
   const actions=document.createElement("div");actions.className="notification-actions";
+  if(rule.id){
+    const remove=document.createElement("button");remove.type="button";remove.className="notification-delete-button";remove.textContent="Poista";
+    remove.addEventListener("click",async()=>{
+      if(!window.confirm("Poistetaanko ilmoitussääntö "+rule.id+"?"))return;
+      remove.disabled=true;
+      try{
+        await window.AiheseurainAccount.request("/v1/notifications/rules",{method:"DELETE",csrf:true,body:{id:Number(rule.id)}});
+        await loadRules();status.textContent="Ilmoitussääntö poistettu.";
+      }catch(error){status.textContent="Poistaminen epäonnistui: "+error.message;remove.disabled=false}
+    });
+    actions.append(remove);
+  }
   const save=document.createElement("button");save.type="submit";save.className="content-refresh-button";save.textContent="Tallenna";actions.append(save);
   form.append(fieldset,actions);
   form.addEventListener("submit",async event=>{
