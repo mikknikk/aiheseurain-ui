@@ -20,6 +20,9 @@ const assert = require("node:assert/strict");
       user: { id: 1, username: "admin", display_name: "Ylläpitäjä", roles: ["admin"], permissions: ["system.manage"] },
       csrf_token: "test-token"
     }) });
+    if (endpoint === "/v1/notifications/webhooks" && route.request().method() === "GET") return route.fulfill({
+      status: 200, contentType: "application/json", body: JSON.stringify({ webhooks: ["julkaisut", "elokuvat", "testi"] })
+    });
     if (endpoint === "/v1/notifications/rules" && route.request().method() === "GET") return route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ rules: [{ id: 1, enabled: 1, event_type: "screening-created", topic_id: "topic-two", channel: "discord:elokuvat" }] })
     });
@@ -34,6 +37,9 @@ const assert = require("node:assert/strict");
     await page.getByRole("heading", { name: "Ilmoitukset" }).waitFor();
     await page.getByText("Ilmoitussääntö 1").waitFor();
     assert.equal(await page.locator(".notification-topic-field select").inputValue(), "topic-two");
+    const webhookSelect = page.locator(".notification-rule-form select").nth(1);
+    assert.deepEqual(await webhookSelect.locator("option").evaluateAll(options => options.map(option => option.value)), ["julkaisut", "elokuvat", "testi"]);
+    assert.equal(await webhookSelect.inputValue(), "elokuvat");
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]).analyze();
     assert.equal(axe.violations.length, 0, "Axe violations: "+axe.violations.map(v=>v.id+": "+v.help).join("; "));
     await page.locator(".notification-topic-field select").selectOption("topic-one");
