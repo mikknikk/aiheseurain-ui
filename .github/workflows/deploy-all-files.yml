@@ -46,6 +46,10 @@ jobs:
         run: node .github/accessibility-tests/lukija.cjs
       - name: Test Valvomo accessibility and behavior
         run: node .github/accessibility-tests/valvomo.cjs
+      - name: Test notification management page
+        run: node .github/accessibility-tests/notifications.cjs
+      - name: Test screening data reader
+        run: node .github/accessibility-tests/screenings.cjs
 
   deploy:
     name: Deploy UI
