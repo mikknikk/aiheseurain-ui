@@ -49,7 +49,7 @@ const assert = require("node:assert/strict");
     const webhookSelect = page.locator(".notification-rule-form select").nth(2);
     assert.deepEqual(await webhookSelect.locator("option").evaluateAll(options => options.map(option => option.value)), ["julkaisut", "elokuvat", "testi"]);
     assert.equal(await webhookSelect.inputValue(), "elokuvat");
-    assert.equal(await page.locator(".notification-rule-form fieldset").locator("label").first().innerText(), "Aihe", "Topic selector must be the first setting.");
+    assert.equal(await page.locator(".notification-rule-form fieldset").locator("label").first().locator("span").innerText(), "Aihe", "Topic selector must be the first setting.");
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]).analyze();
     assert.equal(axe.violations.length, 0, "Axe violations: "+axe.violations.map(v=>v.id+": "+v.help).join("; "));
     await page.locator(".notification-topic-field select").selectOption("topic-one");
