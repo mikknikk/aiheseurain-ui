@@ -10,6 +10,7 @@
   const refreshEl=document.querySelector("#screening-refresh");
   const updatedEl=document.querySelector("#screening-updated");
   let topics=[];
+  let topicLabels={};
   let activeTopic=new URLSearchParams(location.search).get("topic")||"";
   let registry=null;
   const languageNames={fi:"suomi",sv:"ruotsi",en:"englanti",hi:"hindi",ta:"tamili",te:"telugu",ml:"malajalam",kn:"kannada",bn:"bengali",mr:"marathi",ur:"urdu",ja:"japani",ko:"korea",fr:"ranska",de:"saksa",es:"espanja"};
@@ -21,7 +22,7 @@
   async function loadTopics(){
     const response=await fetch(API+encodeURIComponent("/v1/screenings/topics"),{cache:"no-store"});
     if(!response.ok)throw new Error("Aiheiden lataus epäonnistui (HTTP "+response.status+").");
-    const data=await response.json();topics=Array.isArray(data.topics)?data.topics:[];
+    const data=await response.json();topics=Array.isArray(data.topics)?data.topics:[];try{const labelsResponse=await fetch("../topics.json",{cache:"no-store"});if(labelsResponse.ok)topicLabels=await labelsResponse.json()}catch{}topics=topics.map(topic=>({...topic,label:topic.label||topicLabels[topic.topic_id]||topic.topic_id}));
     topicsEl.replaceChildren();
     for(const topic of topics){const button=document.createElement("button");button.type="button";button.className="screening-topic-button";button.dataset.topic=topic.topic_id;button.textContent=topic.label||topic.name||topic.topic_id;button.addEventListener("click",()=>setTopic(topic.topic_id));topicsEl.append(button)}
     if(!topics.length){topicsEl.textContent="Näytösdataa ei ole vielä saatavilla.";return}
