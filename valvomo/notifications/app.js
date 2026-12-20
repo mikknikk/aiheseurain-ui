@@ -5,6 +5,7 @@ const accessError=document.querySelector("#notification-access-error");
 const addButton=document.querySelector("#notification-add");
 const kinds=[["publication-created","Uusi julkaisu"],["screening-created","Uusi näytös"],["movie-first-screening","Uuden elokuvan ensimmäinen näytös"]];
 let topics=[];
+let topicLabels={};
 
 function select(options,value){
   const element=document.createElement("select");
@@ -14,7 +15,7 @@ function select(options,value){
 function topicChoices(value,name){
   const fieldset=document.createElement("fieldset");fieldset.className="notification-topic-choices";
   const legend=document.createElement("legend");legend.textContent="Aihe";fieldset.append(legend);
-  const choices=[{id:"",label:"Kaikki aiheet"},...topics.map(topic=>({id:topic.topic_id,label:topic.label||topic.name||topic.topic_id}))];
+  const choices=[{id:"",label:"Kaikki aiheet"},...topics.map(topic=>({id:topic.topic_id,label:topic.label||topic.name||topicLabels[topic.topic_id]||topic.topic_id}))];
   if(value&&!choices.some(item=>item.id===value))choices.push({id:value,label:value+" (ei nykyisessä aiheluettelossa)"});
   const listElement=document.createElement("div");listElement.className="notification-topic-list";
   for(const choice of choices){
@@ -64,7 +65,7 @@ async function initialize(){
     if(!account.hasPermission("system.manage")){
       accessError.hidden=false;accessError.textContent="Ilmoitussääntöjen hallintaan tarvitaan ylläpitäjän oikeudet.";return;
     }
-    const topicResponse=await fetch("../data/topics.json",{cache:"no-store"});if(!topicResponse.ok)throw new Error("Aiheiden lataus epäonnistui (HTTP "+topicResponse.status+").");const topicData=await topicResponse.json();topics=Array.isArray(topicData.topics)?topicData.topics:[];
+    const topicResponse=await fetch("../data/topics.json",{cache:"no-store"});if(!topicResponse.ok)throw new Error("Aiheiden lataus epäonnistui (HTTP "+topicResponse.status+").");const topicData=await topicResponse.json();topics=Array.isArray(topicData.topics)?topicData.topics:[];try{const labelsResponse=await fetch("../../lukija/topics.json",{cache:"no-store"});if(labelsResponse.ok)topicLabels=await labelsResponse.json()}catch{}
     section.hidden=false;
     await loadRules();
   }catch(error){accessError.hidden=false;accessError.textContent="Ilmoitusten lataus epäonnistui: "+error.message}
