@@ -52,7 +52,7 @@ function editor(rule={}){
       if(!window.confirm("Poistetaanko ilmoitussääntö "+rule.id+"?"))return;
       remove.disabled=true;
       try{
-        await window.AiheseurainAccount.request("/v1/notifications/rules",{method:"DELETE",csrf:true,body:{id:Number(rule.id)}});
+        await window.AiheseurainAccount.request("/v1/notifications/rules",{method:"POST",csrf:true,body:{action:"delete",id:Number(rule.id)}});
         await loadRules();status.textContent="Ilmoitussääntö poistettu.";
       }catch(error){status.textContent="Poistaminen epäonnistui: "+error.message;remove.disabled=false}
     });
