@@ -26,7 +26,7 @@ function editor(rule={}){
   const fieldset=document.createElement("fieldset");const legend=document.createElement("legend");
   legend.textContent=rule.id?"Ilmoitussääntö "+rule.id:"Uusi ilmoitussääntö";fieldset.append(legend);
   const kind=select(kinds,rule.event_type||"publication-created");
-  const webhookOptions=webhookIdentifiers.map(id=>[id,id==="testi"?"Testiwebhook":id]);
+  const webhookOptions=webhookIdentifiers.map(id=>[id,id]);
   const currentChannel=(rule.channel||"").replace(/^discord:/,"");
   if(currentChannel&&!webhookOptions.some(option=>option[0]===currentChannel))webhookOptions.push([currentChannel,currentChannel+" (ei enää asetuksissa)"]);
   const defaultChannel=webhookOptions.some(option=>option[0]===currentChannel)?currentChannel:(webhookOptions[0]?.[0]||"");
