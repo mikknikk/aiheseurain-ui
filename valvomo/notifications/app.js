@@ -6,6 +6,7 @@ const addButton=document.querySelector("#notification-add");
 const kinds=[["publication-created","Uusi julkaisu"],["screening-created","Uusi näytös"],["movie-first-screening","Uuden elokuvan ensimmäinen näytös"]];
 let topics=[];
 let topicLabels={};
+let webhookIdentifiers=[];
 
 function select(options,value){
   const element=document.createElement("select");
@@ -25,10 +26,12 @@ function editor(rule={}){
   const fieldset=document.createElement("fieldset");const legend=document.createElement("legend");
   legend.textContent=rule.id?"Ilmoitussääntö "+rule.id:"Uusi ilmoitussääntö";fieldset.append(legend);
   const kind=select(kinds,rule.event_type||"publication-created");
-  const webhookOptions=[["julkaisut","Julkaisut"],["elokuvat","Elokuvat"],["testi","Testiwebhook"]];
-  const currentChannel=(rule.channel||"discord:").replace(/^discord:/,"");
-  if(currentChannel&&!webhookOptions.some(option=>option[0]===currentChannel))webhookOptions.push([currentChannel,currentChannel+" (nykyinen tunnus)"]);
-  const channel=select(webhookOptions,currentChannel||"julkaisut");
+  const webhookOptions=webhookIdentifiers.map(id=>[id,id==="testi"?"Testiwebhook":id]);
+  const currentChannel=(rule.channel||"").replace(/^discord:/,"");
+  if(currentChannel&&!webhookOptions.some(option=>option[0]===currentChannel))webhookOptions.push([currentChannel,currentChannel+" (ei enää asetuksissa)"]);
+  const defaultChannel=webhookOptions.some(option=>option[0]===currentChannel)?currentChannel:(webhookOptions[0]?.[0]||"");
+  const channel=select(webhookOptions,defaultChannel);
+  channel.required=true;
   const enabled=document.createElement("input");enabled.type="checkbox";enabled.checked=rule.enabled===undefined||Boolean(Number(rule.enabled));
   for(const [name,control] of [["Tapahtuma",kind],["Discord-webhookin tunnus",channel]]){
     const label=document.createElement("label");label.className="notification-field";label.append(document.createTextNode(name),control);fieldset.append(label);
@@ -62,6 +65,9 @@ async function initialize(){
     if(!account.hasPermission("system.manage")){
       accessError.hidden=false;accessError.textContent="Ilmoitussääntöjen hallintaan tarvitaan ylläpitäjän oikeudet.";return;
     }
+    const webhookData=await account.request("/v1/notifications/webhooks");
+    webhookIdentifiers=Array.isArray(webhookData.webhooks)?webhookData.webhooks:[];
+    if(!webhookIdentifiers.length)throw new Error("Asetustiedostossa ei ole määritelty Discord-webhookeja.");
     const topicResponse=await fetch("../data/topics.json",{cache:"no-store"});if(!topicResponse.ok)throw new Error("Aiheiden lataus epäonnistui (HTTP "+topicResponse.status+").");const topicData=await topicResponse.json();topics=Array.isArray(topicData.topics)?topicData.topics:[];try{const labelsResponse=await fetch("../../lukija/topics.json",{cache:"no-store"});if(labelsResponse.ok)topicLabels=await labelsResponse.json()}catch{}
     section.hidden=false;
     await loadRules();
