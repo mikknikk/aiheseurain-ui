@@ -20,20 +20,14 @@
     <!-- Sama yhteinen käyttäjätilanäkymä kuin Etusivulla. -->
     <div class="site-account-placeholder" data-account-ui aria-label="Käyttäjätili"></div>
   </header>
+  <nav class="app-subnav" aria-label="Valvomon sivut"><a href="../valvomo/" aria-current="page">Etusivu</a><a href="../valvomo/notifications/">Ilmoitukset</a></nav>
   <main id="main" class="valvomo-main">
     <header class="page-heading valvomo-heading"><div><p class="eyebrow">TEHTÄVIEN JA ARKISTON SEURANTA</p><h1>Valvomo</h1><p class="page-description">Arkiston tilanne ja käsitellyt tehtävät.</p></div></header>
     <section aria-labelledby="overview-heading"><div class="section-heading"><h2 id="overview-heading">Yleiskuva</h2><div class="section-tools"><p id="updated-at" class="muted" aria-live="polite">Ladataan tietoja…</p><button id="refresh-button" class="content-refresh-button" type="button"><span class="refresh-icon" aria-hidden="true">↻</span><span>Päivitä</span></button></div></div><div id="metrics" class="metrics" aria-live="polite"><p class="loading">Ladataan yhteenvetoa…</p></div></section>
-    <section aria-labelledby="tasks-heading"><div class="section-heading"><h2 id="tasks-heading">Arkiston tehtävät</h2><label class="filter-label" for="topic-filter">Aihe<select id="topic-filter"><option value="">Kaikki aiheet</option></select></label></div>
+    <section aria-labelledby="tasks-heading"><div class="section-heading"><h2 id="tasks-heading">Arkiston tehtävät</h2><details id="topic-filter-disclosure" class="topic-filter-disclosure"><summary id="topic-filter-summary">Aihe: Kaikki aiheet</summary><nav id="topic-filter-list" class="topic-filter-list" aria-label="Valitse tehtävien aihe"></nav></details></div>
       <div class="table-wrap"><table><caption class="visually-hidden">Arkistoidut tehtävät uusimmasta vanhimpaan</caption><thead><tr><th scope="col">Aihe</th><th scope="col">Tehtävätyyppi</th><th scope="col">Valmistunut / julkaistu</th><th scope="col">Tulos</th><th scope="col">Tila</th></tr></thead><tbody id="tasks-body"><tr><td colspan="5">Ladataan tehtäviä…</td></tr></tbody></table></div><p id="task-count" class="muted"></p>
     </section>
     <section id="task-detail" aria-labelledby="detail-heading" hidden><h2 id="detail-heading">Tehtävän tiedot</h2><dl id="detail-content" class="detail-grid"></dl></section>
-    <section id="notification-settings" aria-labelledby="notification-heading" hidden>
-      <h2 id="notification-heading">Ilmoitukset</h2>
-      <p>Yhteiset ilmoitussäännöt. Kanavien yhteystiedot määritetään palvelimella.</p>
-      <div id="notification-rules"></div>
-      <button id="notification-add" type="button">Lisää sääntö</button>
-      <p id="notification-status" role="status"></p>
-    </section>
     <div id="error-message" class="error" role="alert" hidden></div>
   </main><footer class="valvomo-footer">Aiheseurain · Valvomo</footer>
 </body>
