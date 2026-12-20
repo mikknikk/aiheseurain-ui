@@ -29,15 +29,15 @@ const assert = require("node:assert/strict");
     if (endpoint === "/v1/notifications/rules" && route.request().method() === "GET") return route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ rules })
     });
+    if (endpoint === "/v1/notifications/rules" && route.request().method() === "POST" && route.request().postDataJSON().action === "delete") {
+      deletedRule = route.request().postDataJSON();
+      rules = rules.filter(rule => rule.id !== deletedRule.id);
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: deletedRule.id, deleted: true }) });
+    }
     if (endpoint === "/v1/notifications/rules" && route.request().method() === "POST") {
       savedRule = route.request().postDataJSON();
       rules = [{ id: 1, enabled: savedRule.enabled ? 1 : 0, event_type: savedRule.event_type, topic_id: savedRule.topic_id, channel: savedRule.channel }];
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: 1 }) });
-    }
-    if (endpoint === "/v1/notifications/rules" && route.request().method() === "DELETE") {
-      deletedRule = route.request().postDataJSON();
-      rules = rules.filter(rule => rule.id !== deletedRule.id);
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: deletedRule.id, deleted: true }) });
     }
     return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "not_found" }) });
   });
@@ -60,7 +60,7 @@ const assert = require("node:assert/strict");
     assert.equal(savedRule.topic_id, "topic-one", "The selected topic must be saved as the rule's topic_id.");
     await page.getByRole("button", { name: "Poista" }).click();
     await page.getByText("Ilmoitussääntö poistettu.").waitFor();
-    assert.deepEqual(deletedRule, { id: 1 });
+    assert.deepEqual(deletedRule, { action: "delete", id: 1 });
     assert.equal(await page.locator(".notification-rule-form").count(), 0, "Deleted rule must disappear from the page.");
     await page.setViewportSize({ width: 320, height: 800 });
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false,"Notification page must not overflow horizontally at 320px.");
