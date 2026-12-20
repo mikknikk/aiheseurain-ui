@@ -105,11 +105,13 @@ const topics = {
     assert.equal(skipLink.outline, "solid", "Keyboard focus should have a visible outline.");
     assert.notEqual(skipLink.outlineWidth, "0px", "Keyboard focus outline must not be suppressed.");
 
-    await page.locator("#topic-filter").selectOption("toinen-aihe");
+    await page.locator("#topic-filter-disclosure summary").click();
+    await page.locator("#topic-filter-list button[data-topic=\"toinen-aihe\"]").click();
     assert.equal(await page.locator("#tasks-body tr").count(), 1,
       "The topic filter should reduce the task list.");
-    await page.locator("#topic-filter").selectOption("");
-    await page.getByRole("button", { name: "testiaihe", exact: true }).click();
+    await page.locator("#topic-filter-disclosure summary").click();
+    await page.locator("#topic-filter-list button[data-topic=\"\"]").click();
+    await page.locator("#tasks-body .task-link").filter({ hasText: "testiaihe" }).click();
     await page.getByRole("region", { name: "Tehtävän tiedot" }).waitFor();
     await page.getByRole("link", { name: "Avaa raportti Lukijassa" }).waitFor();
 
