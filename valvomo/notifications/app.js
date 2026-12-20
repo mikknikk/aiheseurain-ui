@@ -1,0 +1,76 @@
+import { api } from "../js/api.js?v=__ASSET_VERSION__";
+
+const section=document.querySelector("#notification-settings");
+const list=document.querySelector("#notification-rules");
+const status=document.querySelector("#notification-status");
+const accessError=document.querySelector("#notification-access-error");
+const addButton=document.querySelector("#notification-add");
+const kinds=[["publication-created","Uusi julkaisu"],["screening-created","Uusi näytös"],["movie-first-screening","Uuden elokuvan ensimmäinen näytös"]];
+let topics=[];
+
+function select(options,value){
+  const element=document.createElement("select");
+  for(const [id,label] of options){const option=document.createElement("option");option.value=id;option.textContent=label;element.append(option)}
+  element.value=value;return element;
+}
+function topicChoices(value,name){
+  const fieldset=document.createElement("fieldset");fieldset.className="notification-topic-choices";
+  const legend=document.createElement("legend");legend.textContent="Aihe";fieldset.append(legend);
+  const choices=[{id:"",label:"Kaikki aiheet"},...topics.map(topic=>({id:topic.topic_id,label:topic.label||topic.name||topic.topic_id}))];
+  if(value&&!choices.some(item=>item.id===value))choices.push({id:value,label:value+" (ei nykyisessä aiheluettelossa)"});
+  const listElement=document.createElement("div");listElement.className="notification-topic-list";
+  for(const choice of choices){
+    const label=document.createElement("label");label.className="notification-topic-option";
+    const radio=document.createElement("input");radio.type="radio";radio.name=name;radio.value=choice.id;radio.checked=choice.id===(value||"");
+    const text=document.createElement("span");text.textContent=choice.label;
+    label.append(radio,text);listElement.append(label);
+  }
+  fieldset.append(listElement);return fieldset;
+}
+function editor(rule={}){
+  const form=document.createElement("form");form.className="notification-rule-form";
+  const fieldset=document.createElement("fieldset");const legend=document.createElement("legend");
+  legend.textContent=rule.id?"Ilmoitussääntö "+rule.id:"Uusi ilmoitussääntö";fieldset.append(legend);
+  const kind=select(kinds,rule.event_type||"publication-created");
+  const channel=document.createElement("input");channel.type="text";channel.required=true;channel.pattern="[a-z0-9_-]{1,64}";channel.placeholder="esim. elokuvat";channel.value=(rule.channel||"discord:").replace(/^discord:/,"");
+  const enabled=document.createElement("input");enabled.type="checkbox";enabled.checked=rule.enabled===undefined||Boolean(Number(rule.enabled));
+  for(const [name,control] of [["Tapahtuma",kind],["Discord-webhookin tunnus",channel]]){
+    const label=document.createElement("label");label.className="notification-field";label.append(document.createTextNode(name),control);fieldset.append(label);
+  }
+  const topicField=topicChoices(rule.topic_id||"", "topic-"+(rule.id||"new")+"-"+Math.random().toString(36).slice(2));
+  fieldset.append(topicField);
+  const enabledLabel=document.createElement("label");enabledLabel.className="notification-enabled";enabledLabel.append(enabled,document.createTextNode("Käytössä"));fieldset.append(enabledLabel);
+  const actions=document.createElement("div");actions.className="notification-actions";
+  const save=document.createElement("button");save.type="submit";save.className="content-refresh-button";save.textContent="Tallenna";actions.append(save);
+  form.append(fieldset,actions);
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();save.disabled=true;
+    try{
+      const selected=topicField.querySelector('input[type="radio"]:checked');
+      await window.AiheseurainAccount.request("/v1/notifications/rules",{method:"POST",csrf:true,body:{id:rule.id?Number(rule.id):null,event_type:kind.value,channel:"discord:"+channel.value.trim(),topic_id:selected?.value||null,enabled:enabled.checked}});
+      await loadRules();status.textContent="Sääntö tallennettu.";
+    }catch(error){status.textContent="Tallennus epäonnistui: "+error.message}
+    finally{save.disabled=false}
+  });
+  list.append(form);
+}
+async function loadRules(){
+  const data=await window.AiheseurainAccount.request("/v1/notifications/rules");
+  list.replaceChildren();for(const rule of data.rules||[])editor(rule);
+}
+async function initialize(){
+  try{
+    const account=window.AiheseurainAccount;
+    if(!account)return;
+    const user=await account.initialize();
+    if(!account.hasPermission("system.manage")){
+      accessError.hidden=false;accessError.textContent="Ilmoitussääntöjen hallintaan tarvitaan ylläpitäjän oikeudet.";return;
+    }
+    const topicData=await api.getTopics();topics=Array.isArray(topicData.topics)?topicData.topics:[];
+    section.hidden=false;
+    await loadRules();
+  }catch(error){accessError.hidden=false;accessError.textContent="Ilmoitusten lataus epäonnistui: "+error.message}
+}
+addButton.addEventListener("click",()=>editor());
+window.addEventListener("aiheseurain:account-change",()=>{if(window.AiheseurainAccount?.hasPermission("system.manage"))loadRules().catch(error=>status.textContent=error.message)});
+initialize();
