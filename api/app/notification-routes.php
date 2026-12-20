@@ -32,7 +32,7 @@ if ($route === '/v1/notifications/webhooks' && $method === 'GET') {
     Response::json(['webhooks' => $identifiers]);
 }
 
-if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST'], true)) {
+if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'DELETE'], true)) {
     $user = requireUser($pdo, 'system.manage');
     if ($method === 'GET') {
         $rows = $pdo->query('SELECT id, enabled, event_type, topic_id, channel FROM notification_rules ORDER BY id')->fetchAll();
@@ -40,6 +40,14 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST'], t
     }
     requireWriteCsrf($user);
     $body = Response::body();
+    if ($method === 'DELETE') {
+        $id = $body['id'] ?? null;
+        if (!is_int($id) || $id < 1) Response::json(['error' => 'invalid_id'], 422);
+        $stmt = $pdo->prepare('DELETE FROM notification_rules WHERE id=?');
+        $stmt->execute([$id]);
+        if (!$stmt->rowCount()) Response::json(['error' => 'rule_not_found'], 404);
+        Response::json(['id' => $id, 'deleted' => true]);
+    }
     $kind = $body['event_type'] ?? '';
     $channel = $body['channel'] ?? '';
     $topic = $body['topic_id'] ?? null;
