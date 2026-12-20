@@ -22,7 +22,7 @@ const registry = {
  });
  try{
    await page.goto("http://127.0.0.1:4173/lukija/screenings/",{waitUntil:"networkidle"});
-   await page.getByRole("heading",{name:"intialaiset-elokuvat"}).waitFor();
+   await page.getByRole("heading",{name:"Intialaiset elokuvat"}).waitFor();
    await page.getByText("Testielokuva").waitFor();
    await page.getByText("Testikino · Sali 1 · Helsinki").waitFor();
    await page.getByText("Puhekieli: hindi · Tekstitys: englanti").waitFor();
