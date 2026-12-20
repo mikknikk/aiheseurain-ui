@@ -1,5 +1,3 @@
-import { api } from "../js/api.js?v=__ASSET_VERSION__";
-
 const section=document.querySelector("#notification-settings");
 const list=document.querySelector("#notification-rules");
 const status=document.querySelector("#notification-status");
@@ -66,7 +64,7 @@ async function initialize(){
     if(!account.hasPermission("system.manage")){
       accessError.hidden=false;accessError.textContent="Ilmoitussääntöjen hallintaan tarvitaan ylläpitäjän oikeudet.";return;
     }
-    const topicData=await api.getTopics();topics=Array.isArray(topicData.topics)?topicData.topics:[];
+    const topicResponse=await fetch("../data/topics.json",{cache:"no-store"});if(!topicResponse.ok)throw new Error("Aiheiden lataus epäonnistui (HTTP "+topicResponse.status+").");const topicData=await topicResponse.json();topics=Array.isArray(topicData.topics)?topicData.topics:[];
     section.hidden=false;
     await loadRules();
   }catch(error){accessError.hidden=false;accessError.textContent="Ilmoitusten lataus epäonnistui: "+error.message}
