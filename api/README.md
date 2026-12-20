@@ -74,6 +74,8 @@ Do not put the database or private configuration under `public/`.
 ## Current endpoints
 
 - `GET /api/` and `GET /api/?r=%2Fv1%2Fhealth`: health information.
+- `GET /api/?r=%2Fv1%2Fscreenings%2Ftopics`: list topics with screening registries.
+- `GET /api/?r=%2Fv1%2Fscreenings&topic={topic_id}`: read one public screening registry. Topic IDs are validated; files remain outside the web root and are served read-only.
 - `POST /api/?r=%2Fv1%2Fauth%2Flogin`
 - `POST /api/?r=%2Fv1%2Fauth%2Flogout`
 - `POST /api/?r=%2Fv1%2Fauth%2Flogout-all`
