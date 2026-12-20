@@ -671,6 +671,54 @@ if (in_array($method, ['POST', 'PUT'], true) && preg_match('#^/v1/reader/states/
     }
 }
 
+/* Public, read-only screening registry. Files remain outside the web root. */
+function screeningRegistryRoot(): string
+{
+    $databasePath = AppConfig::values()['database_path'];
+    return dirname(dirname($databasePath)) . '/data-repository';
+}
+
+if ($method === 'GET' && $route === '/v1/screenings/topics') {
+    $root = realpath(screeningRegistryRoot());
+    $topics = [];
+    if ($root !== false && is_dir($root)) {
+        foreach (scandir($root) ?: [] as $topicId) {
+            if (!preg_match('/^[a-zA-Z0-9_-]{1,100}$/D', $topicId)) {
+                continue;
+            }
+            $file = $root . DIRECTORY_SEPARATOR . $topicId . DIRECTORY_SEPARATOR . 'screenings.json';
+            if (!is_file($file)) {
+                continue;
+            }
+            $topics[] = ['topic_id' => $topicId];
+        }
+    }
+    usort($topics, static fn(array $a, array $b): int => strcasecmp($a['topic_id'], $b['topic_id']));
+    Response::json(['topics' => $topics]);
+}
+
+if ($method === 'GET' && $route === '/v1/screenings') {
+    $topicId = $_GET['topic'] ?? '';
+    if (!is_string($topicId) || !preg_match('/^[a-zA-Z0-9_-]{1,100}$/D', $topicId)) {
+        Response::json(['error' => 'invalid_topic'], 400);
+    }
+    $root = realpath(screeningRegistryRoot());
+    if ($root === false || !is_dir($root)) {
+        Response::json(['error' => 'screening_data_unavailable'], 503);
+    }
+    $file = realpath($root . DIRECTORY_SEPARATOR . $topicId . DIRECTORY_SEPARATOR . 'screenings.json');
+    if ($file === false || strpos($file, $root . DIRECTORY_SEPARATOR) !== 0 || !is_file($file)) {
+        Response::json(['error' => 'screening_data_not_found'], 404);
+    }
+    $raw = file_get_contents($file);
+    $registry = $raw === false ? null : json_decode($raw, true);
+    if (!is_array($registry) || ($registry['schema_version'] ?? null) !== '2.0' || ($registry['topic_id'] ?? null) !== $topicId) {
+        Response::json(['error' => 'invalid_screening_data'], 500);
+    }
+    $registry['generated_at'] = gmdate('c', (int) filemtime($file));
+    Response::json($registry);
+}
+
 require __DIR__ . '/../../api/app/notification-routes.php';
 
 Response::json(['error' => 'not_found'], 404);
