@@ -6,6 +6,7 @@ const addButton=document.querySelector("#notification-add");
 const kinds=[["publication-created","Uusi julkaisu"],["screening-created","Uusi näytös"],["movie-first-screening","Uuden elokuvan ensimmäinen näytös"]];
 let topics=[];
 let topicLabels={};
+let topicFieldCounter=0;
 
 function select(options,value){
   const element=document.createElement("select");
@@ -36,7 +37,7 @@ function editor(rule={}){
   for(const [name,control] of [["Tapahtuma",kind],["Discord-webhookin tunnus",channel]]){
     const label=document.createElement("label");label.className="notification-field";label.append(document.createTextNode(name),control);fieldset.append(label);
   }
-  const topicField=topicChoices(rule.topic_id||"", "topic-"+(rule.id||"new")+"-"+Math.random().toString(36).slice(2));
+  const topicField=topicChoices(rule.topic_id||"", "notification-topic-"+(++topicFieldCounter));
   fieldset.append(topicField);
   const enabledLabel=document.createElement("label");enabledLabel.className="notification-enabled";enabledLabel.append(enabled,document.createTextNode("Käytössä"));fieldset.append(enabledLabel);
   const actions=document.createElement("div");actions.className="notification-actions";
