@@ -27,15 +27,15 @@ function notificationEditor(rule={}){
   const form=document.createElement("form"), fields=document.createElement("fieldset"), legend=document.createElement("legend");
   legend.textContent=rule.id?"Ilmoitussääntö "+rule.id:"Uusi ilmoitussääntö";fields.append(legend);
   const kind=notificationSelect(notificationKinds,rule.event_type||"publication-created");
-  const channel=notificationSelect([["email","Sähköposti"],["discord","Discord webhook"]],rule.channel||"discord");
+  const channel=document.createElement("input");channel.type="text";channel.required=true;channel.pattern="[a-z0-9_-]{1,64}";channel.placeholder="esim. elokuvat";channel.value=(rule.channel||"discord:").replace(/^discord:/,"");
   const topic=document.createElement("input");topic.type="text";topic.value=rule.topic_id||"";topic.placeholder="Kaikki aiheet";topic.pattern="[a-z0-9_-]+";
   const enabled=document.createElement("input");enabled.type="checkbox";enabled.checked=rule.enabled===undefined||Boolean(Number(rule.enabled));
-  for(const [name,control] of [["Tapahtuma",kind],["Aihe (tyhjä = kaikki)",topic],["Kanava",channel],["Käytössä",enabled]]){
+  for(const [name,control] of [["Tapahtuma",kind],["Aihe (tyhjä = kaikki)",topic],["Discord-webhookin tunnus",channel],["Käytössä",enabled]]){
     const label=document.createElement("label");label.append(document.createTextNode(name+" "),control);fields.append(label);
   }
   const save=document.createElement("button");save.type="submit";save.textContent="Tallenna";fields.append(save);form.append(fields);
   form.addEventListener("submit",async e=>{e.preventDefault();save.disabled=true;try{
-    await window.AiheseurainAccount.request("/v1/notifications/rules",{method:"POST",csrf:true,body:{id:rule.id?Number(rule.id):null,event_type:kind.value,channel:channel.value,topic_id:topic.value.trim()||null,enabled:enabled.checked}});
+    await window.AiheseurainAccount.request("/v1/notifications/rules",{method:"POST",csrf:true,body:{id:rule.id?Number(rule.id):null,event_type:kind.value,channel:"discord:"+channel.value.trim(),topic_id:topic.value.trim()||null,enabled:enabled.checked}});
     await loadNotificationRules();notificationStatus.textContent="Sääntö tallennettu.";
   }catch(error){notificationStatus.textContent="Tallennus epäonnistui: "+error.message}finally{save.disabled=false}});
   notificationList.append(form);
