@@ -52,6 +52,8 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .count { min-width: 28px; padding: 3px 7px; border-radius: 20px; background: #edf1ed; color: #425148; text-align: center; font-size: 12px; }
 .topic-list { display: grid; gap: 5px; }
 .topic-button {
+  text-decoration: none;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 7px;
