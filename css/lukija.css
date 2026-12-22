@@ -626,3 +626,9 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 .app-subnav a:hover{background:#edf3ee}
 .app-subnav a[aria-current=page]{border-color:#b7cdbb;background:#e8f0e9;color:#173f2b}
 @media(max-width:760px){.app-subnav{padding:8px 17px;gap:6px}.app-subnav a{flex:1;justify-content:center;min-height:44px;padding:8px 10px}}
+
+/* Task-type feeds nested under the selected topic. */
+.topic-type-list { display: grid; gap: 3px; margin: 0 0 5px 12px; padding-left: 8px; border-left: 2px solid var(--line); min-width: 0; }
+.topic-type-button { font-size: 13px; }
+.topic-type-button .topic-label { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .topic-type-list { margin-right: 0; } }
