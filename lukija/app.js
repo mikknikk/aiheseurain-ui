@@ -962,6 +962,7 @@
       state.expandedId = null;
       updateFilterUrl("pushState");
       render();
+      window.scrollTo({ top: 0, behavior: "auto" });
       if (window.matchMedia("(max-width: 760px)").matches) {
         el.topicDisclosure.open = false;
         el.topicDisclosure.querySelector("summary").focus({ preventScroll: true });
