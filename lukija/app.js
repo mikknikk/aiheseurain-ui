@@ -6,6 +6,7 @@
     feeds: [],
     articles: [],
     activeTopic: "all",
+    activeType: "all",
     search: "",
     sort: "newest",
     readFilter: "all",
@@ -768,6 +769,7 @@
     state.activeTopic = requestedTopic && availableTopics.has(requestedTopic)
       ? requestedTopic
       : "all";
+    state.activeType = state.activeTopic !== "all" && requestedType && state.feeds.some(feed => feed.topic_id === state.activeTopic && (feed.task_type_id || "rss") === requestedType) ? requestedType : "all";
     state.search = params.get("q") || "";
     const requestedSort = params.get("sort");
     state.sort = requestedSort === "oldest" ? "oldest" : "newest";
@@ -791,6 +793,7 @@
   function updateFilterUrl(method = "replaceState") {
     const url = new URL(window.location.href);
     url.searchParams.delete("topic");
+    url.searchParams.delete("type");
     url.searchParams.delete("q");
     url.searchParams.delete("guid");
     url.searchParams.delete("read");
@@ -803,6 +806,7 @@
 
     if (state.activeTopic !== "all") {
       url.searchParams.set("topic", state.activeTopic);
+      if (state.activeType !== "all") url.searchParams.set("type", state.activeType);
     }
     if (state.search.trim()) {
       url.searchParams.set("q", state.search.trim());
@@ -884,15 +888,28 @@
     for (const topic of topics) {
       const count = counts.get(topic) || { total: 0, unread: 0 };
       el.topics.append(makeTopicButton(topic, topicLabel(topic), count.unread, count.total));
+      if (state.activeTopic === topic) {
+        const types = Array.from(new Set(state.feeds.filter(feed => feed.topic_id === topic).map(feed => feed.task_type_id || "rss"))).sort((a,b) => a.localeCompare(b,"fi"));
+        const sublist = document.createElement("div");
+        sublist.className = "topic-type-list";
+        sublist.setAttribute("aria-label", "Tehtävätyypit: " + topicLabel(topic));
+        for (const type of types) {
+          const articles = state.articles.filter(article => article.topicId === topic && article.taskTypeId === type);
+          sublist.append(makeTopicButton(topic, humanize(type), articles.filter(article => !state.readIds.has(article.id)).length, articles.length, type));
+        }
+        el.topics.append(sublist);
+      }
     }
   }
 
-  function makeTopicButton(id, label, unreadCount, totalCount) {
+  function makeTopicButton(id, label, unreadCount, totalCount, type = "all") {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "topic-button" + (state.activeTopic === id ? " active" : "");
+    const selected = state.activeTopic === id && state.activeType === type;
+    button.className = "topic-button" + (selected ? " active" : "") + (type !== "all" ? " topic-type-button" : "");
+    if (type !== "all") button.dataset.type = type;
     button.dataset.topic = id;
-    button.setAttribute("aria-pressed", String(state.activeTopic === id));
+    button.setAttribute("aria-pressed", String(selected));
     const topicLabelNode = document.createElement("span");
     topicLabelNode.className = "topic-label";
     topicLabelNode.textContent = label;
@@ -924,6 +941,7 @@
     button.addEventListener("click", () => {
       state.retainedIds.clear();
       state.activeTopic = id;
+      state.activeType = type;
       state.expandedId = null;
       updateFilterUrl("pushState");
       render();
@@ -931,7 +949,7 @@
         el.topicDisclosure.open = false;
         el.topicDisclosure.querySelector("summary").focus({ preventScroll: true });
       } else {
-        const selected = el.topics.querySelector('[data-topic="' + CSS.escape(id) + '"]');
+        const selected = Array.from(el.topics.querySelectorAll(".topic-button")).find(item => item.dataset.topic === id && (item.dataset.type || "all") === type);
         if (selected) selected.focus({ preventScroll: true });
       }
     });
@@ -941,7 +959,7 @@
   function getVisibleArticles(options = {}) {
     const query = state.search.toLocaleLowerCase("fi").trim();
     const articles = state.articles.filter(article => {
-      const topicMatches = state.activeTopic === "all" || article.topicId === state.activeTopic;
+      const topicMatches = (state.activeTopic === "all" || article.topicId === state.activeTopic) && (state.activeType === "all" || article.taskTypeId === state.activeType);
       const searchable = (article.title + " " + article.preview + " " +
         article.topicLabel + " " + article.searchableContent).toLocaleLowerCase("fi");
       // Keep the currently opened item visible after opening marks it read.
@@ -972,7 +990,7 @@
     const selectedTopic = state.activeTopic === "all" ? null : topicLabel(state.activeTopic);
     el.title.textContent = selectedTopic || "Kaikki julkaisut";
     el.description.textContent = selectedTopic
-      ? "Aiheen uusimmat julkaisut ja raportit."
+      ? (state.activeType === "all" ? "Aiheen uusimmat julkaisut ja raportit." : "Tehtävätyyppi: " + humanize(state.activeType))
       : "Aiheseuraimen seuranta-aiheiden uusimmat raportit yhdessä paikassa.";
     const readCount = articles.filter(article => state.readIds.has(article.id)).length;
     el.summary.textContent = articles.length + " julkaisua · " + readCount + " luettu · " + (articles.length - readCount) + " lukematonta";
@@ -995,6 +1013,7 @@
         : state.readFilter === "unread" &&
           !state.articles.some(article =>
             (state.activeTopic === "all" || article.topicId === state.activeTopic) &&
+            (state.activeType === "all" || article.taskTypeId === state.activeType) &&
             (!state.search.trim() || (article.title + " " + article.preview + " " +
               article.topicLabel + " " + article.searchableContent)
               .toLocaleLowerCase("fi").includes(state.search.toLocaleLowerCase("fi").trim()))
