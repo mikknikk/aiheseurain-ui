@@ -930,7 +930,7 @@
     button.className = "topic-button" + (selected ? " active" : "") + (type !== "all" ? " topic-type-button" : "");
     if (type !== "all") button.dataset.type = type;
     button.dataset.topic = id;
-    button.setAttribute("aria-pressed", String(selected));
+    if (selected) button.setAttribute("aria-current", "page");
     const topicLabelNode = document.createElement("span");
     topicLabelNode.className = "topic-label";
     topicLabelNode.textContent = label;
