@@ -585,6 +585,7 @@
       "screening-monitor": "Näytösseuranta",
       "review": "Arviot",
       "guide": "Oppaat",
+      "practical-guide": "Käytännön oppaat",
       "rss": "RSS-julkaisut"
     };
     return labels[type] || humanize(type);
