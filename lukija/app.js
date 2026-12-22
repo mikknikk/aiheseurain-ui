@@ -955,6 +955,10 @@
       state.retainedIds.clear();
       state.activeTopic = id;
       state.activeType = type;
+      state.readFilter = unreadCount > 0 ? "unread" : "all";
+      state.sort = unreadCount > 0 ? "oldest" : "newest";
+      el.sort.value = state.sort;
+      syncReadFilterControls();
       state.expandedId = null;
       updateFilterUrl("pushState");
       render();
