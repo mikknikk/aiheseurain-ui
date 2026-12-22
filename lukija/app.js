@@ -578,6 +578,18 @@
       : "";
   }
 
+  function taskTypeLabel(type) {
+    const labels = {
+      "news-report": "Uutisraportit",
+      "event-monitor": "Tapahtumaseuranta",
+      "screening-monitor": "Näytösseuranta",
+      "review": "Arviot",
+      "guide": "Oppaat",
+      "rss": "RSS-julkaisut"
+    };
+    return labels[type] || humanize(type);
+  }
+
   function topicLabel(topicId) {
     return state.topicLabels[topicId] || humanize(topicId);
   }
@@ -895,7 +907,7 @@
         sublist.setAttribute("aria-label", "Tehtävätyypit: " + topicLabel(topic));
         for (const type of types) {
           const articles = state.articles.filter(article => article.topicId === topic && article.taskTypeId === type);
-          sublist.append(makeTopicButton(topic, humanize(type), articles.filter(article => !state.readIds.has(article.id)).length, articles.length, type));
+          sublist.append(makeTopicButton(topic, taskTypeLabel(type), articles.filter(article => !state.readIds.has(article.id)).length, articles.length, type));
         }
         el.topics.append(sublist);
       }
@@ -990,7 +1002,7 @@
     const selectedTopic = state.activeTopic === "all" ? null : topicLabel(state.activeTopic);
     el.title.textContent = selectedTopic || "Kaikki julkaisut";
     el.description.textContent = selectedTopic
-      ? (state.activeType === "all" ? "Aiheen uusimmat julkaisut ja raportit." : "Tehtävätyyppi: " + humanize(state.activeType))
+      ? (state.activeType === "all" ? "Aiheen uusimmat julkaisut ja raportit." : "Tehtävätyyppi: " + taskTypeLabel(state.activeType))
       : "Aiheseuraimen seuranta-aiheiden uusimmat raportit yhdessä paikassa.";
     const readCount = articles.filter(article => state.readIds.has(article.id)).length;
     el.summary.textContent = articles.length + " julkaisua · " + readCount + " luettu · " + (articles.length - readCount) + " lukematonta";
