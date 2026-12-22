@@ -916,8 +916,16 @@
   }
 
   function makeTopicButton(id, label, unreadCount, totalCount, type = "all") {
-    const button = document.createElement("button");
-    button.type = "button";
+    const button = document.createElement("a");
+    const url = new URL(window.location.href);
+    for (const key of ["topic", "type", "q", "guid", "read", "bookmarks", "sort"]) url.searchParams.delete(key);
+    if (id !== "all") {
+      url.searchParams.set("topic", id);
+      if (type !== "all") url.searchParams.set("type", type);
+    }
+    if (unreadCount > 0) url.searchParams.set("read", "unread");
+    url.searchParams.set("sort", unreadCount > 0 ? "oldest" : "newest");
+    button.href = url.href;
     const selected = state.activeTopic === id && state.activeType === type;
     button.className = "topic-button" + (selected ? " active" : "") + (type !== "all" ? " topic-type-button" : "");
     if (type !== "all") button.dataset.type = type;
@@ -951,7 +959,9 @@
     totalDescription.textContent = " julkaisua yhteensä";
     total.append(totalDescription);
     button.append(total);
-    button.addEventListener("click", () => {
+    button.addEventListener("click", event => {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
       state.retainedIds.clear();
       state.activeTopic = id;
       state.activeType = type;
