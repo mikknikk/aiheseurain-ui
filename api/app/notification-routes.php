@@ -121,6 +121,19 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'D
     Response::json(['id' => $id]);
 }
 
+
+if ($route === '/v1/notifications/messages' && $method === 'GET') {
+    requireUser($pdo, 'system.manage');
+    $rows = $pdo->query("SELECT id,event_type,channel,topic_id,content,status,queue_ids,created_at,sent_at,attempts FROM notification_messages ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'test' THEN 1 WHEN 'failed' THEN 2 ELSE 3 END, COALESCE(sent_at,created_at) DESC, id DESC")->fetchAll();
+    foreach ($rows as &$row) {
+        $ids = json_decode((string) $row['queue_ids'], true);
+        $row['event_count'] = is_array($ids) ? count($ids) : 0;
+        unset($row['queue_ids']);
+    }
+    unset($row);
+    Response::json(['messages' => $rows]);
+}
+
 if ($route === '/v1/notifications/queue' && $method === 'GET') {
     requireUser($pdo, 'system.manage');
     $rows = $pdo->query("SELECT id,event_key,channel,payload,status,attempts,created_at FROM notification_queue ORDER BY id DESC")->fetchAll();
@@ -138,6 +151,7 @@ if ($route === '/v1/notifications/queue/reset' && $method === 'POST') {
     $pdo->exec('BEGIN IMMEDIATE');
     try {
         $count = $pdo->exec("DELETE FROM notification_queue WHERE status IN ('pending','test','failed')");
+        $pdo->exec("DELETE FROM notification_messages WHERE status IN ('pending','test','failed')");
         $seenDeleted = $pdo->exec('DELETE FROM notification_seen');
         $pdo->exec('COMMIT');
     } catch (Throwable $e) {
