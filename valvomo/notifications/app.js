@@ -89,10 +89,11 @@ async function initialize(){
     const topicResponse=await fetch("../data/topics.json",{cache:"no-store"});if(!topicResponse.ok)throw new Error("Aiheiden lataus epäonnistui (HTTP "+topicResponse.status+").");const topicData=await topicResponse.json();topics=Array.isArray(topicData.topics)?topicData.topics:[];try{const labelsResponse=await fetch("../../lukija/topics.json",{cache:"no-store"});if(labelsResponse.ok)topicLabels=await labelsResponse.json()}catch{}
     section.hidden=false;
     await loadRules();
+    await loadQueue();
   }catch(error){accessError.hidden=false;accessError.textContent="Ilmoitusten lataus epäonnistui: "+error.message}
 }
 addButton.addEventListener("click",()=>editor());
-window.addEventListener("aiheseurain:account-change",()=>{if(window.AiheseurainAccount?.hasPermission("system.manage"))loadRules().catch(error=>status.textContent=error.message)});
+window.addEventListener("aiheseurain:account-change",()=>{const account=window.AiheseurainAccount;if(account?.hasPermission("system.manage")){loadRules().catch(error=>status.textContent=error.message);loadQueue().catch(error=>status.textContent="Ilmoitusten lataus epäonnistui: "+error.message)}else{list.replaceChildren();queueList.replaceChildren();section.hidden=true;accessError.hidden=false;accessError.textContent="Ilmoitusten hallintaan tarvitaan ylläpitäjän oikeudet."}});
 initialize();
 
 const queueList=document.querySelector("#notification-queue");
@@ -125,4 +126,4 @@ resetQueue.addEventListener("click",async()=>{
   }catch(e){status.textContent="Jonon nollaus epäonnistui: "+e.message}
   finally{resetQueue.disabled=false}
 });
-loadQueue().catch(e=>status.textContent="Ilmoitusten lataus epäonnistui: "+e.message);
+
