@@ -206,9 +206,9 @@ templateSource.addEventListener("input",updateTemplatePreview);
 templateSave.addEventListener("click",async()=>{
   templateSave.disabled=true;
   try{
-    await window.AiheseurainAccount.request("/v1/notifications/templates",{method:"PUT",csrf:true,body:{event_type:templateKind.value,template:templateSource.value}});
-    notificationTemplates[templateKind.value]=templateSource.value;
-    status.textContent="Ilmoituspohja tallennettu.";
+    await window.AiheseurainAccount.request("/v1/notifications/templates",{method:"POST",csrf:true,body:{event_type:templateKind.value,template:templateSource.value}});
+    await loadTemplates();
+    status.textContent="Ilmoituspohja tallennettu ja tallennus varmistettu.";
   }catch(error){status.textContent="Pohjan tallennus epäonnistui: "+error.message}
   finally{templateSave.disabled=false}
 });
