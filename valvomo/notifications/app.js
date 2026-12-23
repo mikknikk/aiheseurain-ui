@@ -117,11 +117,11 @@ async function loadQueue(){
 }
 refreshQueue.addEventListener("click",()=>loadQueue().catch(e=>status.textContent="Lataus epäonnistui: "+e.message));
 resetQueue.addEventListener("click",async()=>{
-  if(!window.confirm("Poistetaanko kaikki jonottavat, testi- ja epäonnistuneet ilmoitukset? Lähetetyt ja havaintohistoria säilyvät."))return;
+  if(!window.confirm("Poistetaanko kaikki jonottavat, testi- ja epäonnistuneet ilmoitukset sekä testitiedostot? Lähetetyt ja havaintohistoria säilyvät."))return;
   resetQueue.disabled=true;
   try{
     const result=await window.AiheseurainAccount.request("/v1/notifications/queue/reset",{method:"POST",csrf:true,body:{}});
-    await loadQueue();status.textContent="Jono nollattu. Poistettuja ilmoituksia: "+result.deleted+".";
+    await loadQueue();status.textContent="Jono nollattu. Poistettuja ilmoituksia: "+result.deleted+", testitiedostoja: "+result.test_files_deleted+"."+(result.test_files_failed?" Testitiedostojen poisto epäonnistui: "+result.test_files_failed+".":"");
   }catch(e){status.textContent="Jonon nollaus epäonnistui: "+e.message}
   finally{resetQueue.disabled=false}
 });
