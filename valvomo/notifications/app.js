@@ -8,6 +8,75 @@ let topics=[];
 let topicLabels={};
 let webhookIdentifiers=[];
 
+let notificationTemplates={};
+let notificationTemplateDefaults={};
+const templateKind=document.querySelector("#notification-template-kind");
+const templateSource=document.querySelector("#notification-template-source");
+const templatePreview=document.querySelector("#notification-template-preview");
+const templateSave=document.querySelector("#notification-template-save");
+const templateReset=document.querySelector("#notification-template-reset");
+
+function templateLookup(name,contexts){
+  if(name===".")return contexts[contexts.length-1];
+  const parts=name.split(".");
+  for(let i=contexts.length-1;i>=0;i--){
+    let value=contexts[i],found=true;
+    for(const part of parts){if(value&&typeof value==="object"&&Object.prototype.hasOwnProperty.call(value,part))value=value[part];else{found=false;break}}
+    if(found)return value;
+  }
+  return "";
+}
+function renderTemplate(source,context){
+  const token=/{{\\s*([#/]?)([a-zA-Z0-9_.-]+|\\.)\\s*}}/g;
+  function render(text,contexts){
+    let output="",position=0,match;
+    while((match=token.exec(text))){
+      output+=text.slice(position,match.index);
+      const marker=match[1],name=match[2];
+      if(marker==="/"){position=token.lastIndex;continue}
+      if(marker==="#"){
+        let depth=1,scan=token.lastIndex,close=null,next;
+        const scanner=/{{\\s*([#/]?)([a-zA-Z0-9_.-]+|\\.)\\s*}}/g;scanner.lastIndex=scan;
+        while((next=scanner.exec(text))){
+          if(next[2]===name&&next[1]==="#")depth++;
+          else if(next[2]===name&&next[1]==="/"&&--depth===0){close=next;break}
+        }
+        if(!close){position=token.lastIndex;continue}
+        const inner=text.slice(token.lastIndex,close.index),value=templateLookup(name,contexts);
+        if(Array.isArray(value))for(const item of value)output+=render(inner,contexts.concat([item]));
+        else if(value&&typeof value==="object")output+=render(inner,contexts.concat([value]));
+        else if(value)output+=render(inner,contexts);
+        position=close.index+close[0].length;token.lastIndex=position;continue;
+      }
+      const value=templateLookup(name,contexts);
+      output+=value===null||value===undefined||typeof value==="object"?"":String(value);
+      position=token.lastIndex;
+    }
+    output+=text.slice(position);
+    return output;
+  }
+  token.lastIndex=0;
+  return render(source,[context]).replace(/{{\\s*\\/[a-zA-Z0-9_.-]+\\s*}}/g,"").trim();
+}
+function sampleTemplateContext(kind){
+  const screening={date:"2026-12-24",time:"18:30",room:"Sali 2"};
+  const venue={name:"Elokuvateatteri",city:"Helsinki"};
+  const film={title:"Esimerkkielokuva"};
+  if(kind==="screening-created")return {movies:[{title:film.title,cities:[{name:"Helsinki",screenings:[{date:screening.date,time:screening.time,room:screening.room,venue_name:venue.name,city:venue.city}]}]}]};
+  return {title:"Esimerkki-ilmoitus",link:"https://example.com",topic_id:"esimerkkiaihe",task_type_id:"news-report",film,screening,venue};
+}
+function updateTemplatePreview(){
+  if(!templatePreview||!templateSource)return;
+  templatePreview.textContent=renderTemplate(templateSource.value,sampleTemplateContext(templateKind.value))||"(Tyhjä ilmoitus)";
+}
+async function loadTemplates(){
+  const data=await window.AiheseurainAccount.request("/v1/notifications/templates");
+  notificationTemplates=data.templates||{};
+  notificationTemplateDefaults=data.defaults||{};
+  templateSource.value=notificationTemplates[templateKind.value]||"";
+  updateTemplatePreview();
+}
+
 function select(options,value){
   const element=document.createElement("select");
   for(const [id,label] of options){const option=document.createElement("option");option.value=id;option.textContent=label;element.append(option)}
@@ -89,6 +158,7 @@ async function initialize(){
     const topicResponse=await fetch("../data/topics.json",{cache:"no-store"});if(!topicResponse.ok)throw new Error("Aiheiden lataus epäonnistui (HTTP "+topicResponse.status+").");const topicData=await topicResponse.json();topics=Array.isArray(topicData.topics)?topicData.topics:[];try{const labelsResponse=await fetch("../../lukija/topics.json",{cache:"no-store"});if(labelsResponse.ok)topicLabels=await labelsResponse.json()}catch{}
     section.hidden=false;
     await loadRules();
+    await loadTemplates();
     await loadQueue();
   }catch(error){accessError.hidden=false;accessError.textContent="Ilmoitusten lataus epäonnistui: "+error.message}
 }
@@ -117,6 +187,22 @@ async function loadQueue(){
   }
 }
 refreshQueue.addEventListener("click",()=>loadQueue().catch(e=>status.textContent="Lataus epäonnistui: "+e.message));
+
+templateKind.addEventListener("change",()=>{templateSource.value=notificationTemplates[templateKind.value]||"";updateTemplatePreview()});
+templateSource.addEventListener("input",updateTemplatePreview);
+templateSave.addEventListener("click",async()=>{
+  templateSave.disabled=true;
+  try{
+    await window.AiheseurainAccount.request("/v1/notifications/templates",{method:"PUT",csrf:true,body:{event_type:templateKind.value,template:templateSource.value}});
+    notificationTemplates[templateKind.value]=templateSource.value;
+    status.textContent="Ilmoituspohja tallennettu.";
+  }catch(error){status.textContent="Pohjan tallennus epäonnistui: "+error.message}
+  finally{templateSave.disabled=false}
+});
+templateReset.addEventListener("click",()=>{
+  templateSource.value=notificationTemplateDefaults[templateKind.value]||"";
+  updateTemplatePreview();
+});
 resetQueue.addEventListener("click",async()=>{
   if(!window.confirm("Poistetaanko jonottavat, testi- ja epäonnistuneet ilmoitukset, niiden havaintohistoria sekä testitiedostot? Lähetetyt ilmoitukset säilyvät."))return;
   resetQueue.disabled=true;
