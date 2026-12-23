@@ -26,6 +26,10 @@
       <div class="section-heading"><h2 id="notification-heading">Ilmoitussäännöt</h2><button id="notification-add" class="content-refresh-button" type="button">Lisää sääntö</button></div>
       <p class="muted">Valitse tapahtumatyyppi, aihe ja palvelimella määritetty Discord-webhook. Tyhjä aihevalinta koskee kaikkia aiheita.</p>
       <div id="notification-rules" class="notification-rules"></div>
+      <div class="section-heading"><h2>Ilmoitusjono ja historia</h2><button id="notification-reset" class="notification-delete-button" type="button">Nollaa jono</button></div>
+      <p class="muted">Jonottavat, testit, epäonnistuneet ja lähetetyt ilmoitukset. Nollaus poistaa vain lähettämättömät ilmoitukset; lähetetyt ja havaintohistoria säilyvät.</p>
+      <button id="notification-queue-refresh" class="content-refresh-button" type="button">Päivitä ilmoitukset</button>
+      <div id="notification-queue"></div>
       <p id="notification-status" role="status" aria-live="polite"></p>
     </section>
     <div id="notification-access-error" class="error" role="alert" hidden></div>
