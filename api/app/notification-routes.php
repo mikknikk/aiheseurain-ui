@@ -82,3 +82,28 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'D
     }
     Response::json(['id' => $id]);
 }
+
+if ($route === '/v1/notifications/queue' && $method === 'GET') {
+    requireUser($pdo, 'system.manage');
+    $rows = $pdo->query("SELECT id,event_key,channel,payload,status,attempts,created_at FROM notification_queue ORDER BY id DESC")->fetchAll();
+    foreach ($rows as &$row) {
+        $row['payload'] = json_decode((string) $row['payload'], true);
+    }
+    unset($row);
+    Response::json(['notifications' => $rows]);
+}
+
+if ($route === '/v1/notifications/queue/reset' && $method === 'POST') {
+    $user = requireUser($pdo, 'system.manage');
+    requireWriteCsrf($user);
+    // Keep seen keys and sent history so old events are not re-enqueued.
+    $pdo->exec('BEGIN IMMEDIATE');
+    try {
+        $count = $pdo->exec("DELETE FROM notification_queue WHERE status IN ('pending','test','failed')");
+        $pdo->exec('COMMIT');
+    } catch (Throwable $e) {
+        $pdo->exec('ROLLBACK');
+        throw $e;
+    }
+    Response::json(['deleted' => $count]);
+}
