@@ -18,6 +18,44 @@ function notificationWebhookConfig(): array
     return $webhooks;
 }
 
+
+function notificationTemplateDefaults(): array
+{
+    return [
+        'publication-created' => "**{{title}}**\\nAihe: {{topic_id}}\\n{{link}}",
+        'screening-created' => "**Uusia elokuvanäytöksiä**\\n{{#movies}}**{{title}}**\\n{{#cities}}*{{name}}*\\n{{#screenings}}- {{date}}{{#time}} klo {{time}}{{/time}} – {{venue_name}}{{#room}}, {{room}}{{/room}}\\n{{/screenings}}{{/cities}}{{/movies}}",
+        'movie-first-screening' => "**Uusi elokuva: {{film.title}}**\\n{{screening.date}}{{#screening.time}} klo {{screening.time}}{{/screening.time}} – {{venue.name}}, {{venue.city}}{{#screening.room}}, {{screening.room}}{{/screening.room}}",
+    ];
+}
+
+if ($route === '/v1/notifications/templates' && in_array($method, ['GET', 'PUT'], true)) {
+    $user = requireUser($pdo, 'system.manage');
+    $defaults = notificationTemplateDefaults();
+    if ($method === 'GET') {
+        $stored = $pdo->query('SELECT event_type, template FROM notification_templates')->fetchAll();
+        $templates = $defaults;
+        foreach ($stored as $row) {
+            if (array_key_exists($row['event_type'], $templates)) $templates[$row['event_type']] = $row['template'];
+        }
+        Response::json(['templates' => $templates, 'defaults' => $defaults]);
+    }
+    requireWriteCsrf($user);
+    $body = Response::body();
+    $kind = $body['event_type'] ?? '';
+    $template = $body['template'] ?? null;
+    if (!array_key_exists($kind, $defaults) || !is_string($template) || strlen($template) > 10000) {
+        Response::json(['error' => 'invalid_notification_template'], 422);
+    }
+    if ($template === $defaults[$kind]) {
+        $stmt = $pdo->prepare('DELETE FROM notification_templates WHERE event_type=?');
+        $stmt->execute([$kind]);
+    } else {
+        $stmt = $pdo->prepare('INSERT INTO notification_templates(event_type,template,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(event_type) DO UPDATE SET template=excluded.template,updated_at=CURRENT_TIMESTAMP');
+        $stmt->execute([$kind, $template]);
+    }
+    Response::json(['status' => 'ok']);
+}
+
 if ($route === '/v1/notifications/webhooks' && $method === 'GET') {
     requireUser($pdo, 'system.manage');
     $webhooks = notificationWebhookConfig();
