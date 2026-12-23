@@ -165,31 +165,39 @@ addButton.addEventListener("click",()=>editor());
 window.addEventListener("aiheseurain:account-change",()=>{const account=window.AiheseurainAccount;if(account?.hasPermission("system.manage")){loadRules().catch(error=>status.textContent=error.message);loadQueue().catch(error=>status.textContent="Ilmoitusten lataus epäonnistui: "+error.message)}else{list.replaceChildren();queueList.replaceChildren();section.hidden=true;accessError.hidden=false;accessError.textContent="Ilmoitusten hallintaan tarvitaan ylläpitäjän oikeudet."}});
 initialize();
 
-const queueList=document.querySelector("#notification-queue");
+const queueList=document.querySelector("#notification-outgoing");
+const sentList=document.querySelector("#notification-sent");
 const resetQueue=document.querySelector("#notification-reset");
 const refreshQueue=document.querySelector("#notification-queue-refresh");
 
 async function loadQueue(){
   const data=await window.AiheseurainAccount.request("/v1/notifications/messages");
   queueList.replaceChildren();
+  sentList.replaceChildren();
   const rows=data.messages||[];
-  if(!rows.length){queueList.textContent="Ei ilmoitusviestejä.";return}
-  for(const item of rows){
-    const details=document.createElement("details");
-    details.className="notification-message";
-    const summary=document.createElement("summary");
-    const labels={pending:"Lähtevä",test:"Testiesikatselu",failed:"Epäonnistunut",sent:"Lähetetty"};
-    const channel=String(item.channel||"").replace(/^discord:/,"");
-    const when=item.sent_at||item.created_at||"";
-    summary.textContent=[labels[item.status]||item.status,when,channel,item.topic_id||"Kaikki aiheet",item.event_count+" tapahtumaa"].filter(Boolean).join(" · ");
-    const metadata=document.createElement("p");
-    metadata.className="muted";
-    metadata.textContent="Tapahtumatyyppi: "+(item.event_type||"")+" · Yrityksiä: "+(item.attempts||0);
-    const body=document.createElement("pre");
-    body.className="notification-message-content";
-    body.textContent=item.content||"(Tyhjä viesti)";
-    details.append(summary,metadata,body);queueList.append(details);
+  const outgoing=rows.filter(item=>item.status!=="sent");
+  const sent=rows.filter(item=>item.status==="sent");
+  function renderMessages(target,items,emptyText){
+    if(!items.length){target.textContent=emptyText;return}
+    for(const item of items){
+      const details=document.createElement("details");
+      details.className="notification-message";
+      const summary=document.createElement("summary");
+      const labels={pending:"Jonossa",test:"Testiesikatselu",failed:"Epäonnistunut"};
+      const channel=String(item.channel||"").replace(/^discord:/,"");
+      const when=item.sent_at||item.created_at||"";
+      summary.textContent=[labels[item.status]||item.status,when,channel,item.topic_id||"Kaikki aiheet",item.event_count+" tapahtumaa"].filter(Boolean).join(" · ");
+      const metadata=document.createElement("p");
+      metadata.className="muted";
+      metadata.textContent="Tapahtumatyyppi: "+(item.event_type||"")+" · Yrityksiä: "+(item.attempts||0);
+      const body=document.createElement("pre");
+      body.className="notification-message-content";
+      body.textContent=item.content||"(Tyhjä viesti)";
+      details.append(summary,metadata,body);target.append(details);
+    }
   }
+  renderMessages(queueList,outgoing,"Ei lähteviä viestejä.");
+  renderMessages(sentList,sent,"Ei vielä lähetettyjä viestejä.");
 }
 refreshQueue.addEventListener("click",()=>loadQueue().catch(e=>status.textContent="Lataus epäonnistui: "+e.message));
 
