@@ -85,7 +85,7 @@ final class Database
                 $statements = [];
                 if (!in_array('publication_after', $columns, true)) $statements[] = 'ALTER TABLE notification_rules ADD COLUMN publication_after TEXT';
                 if (!in_array('screening_after', $columns, true)) $statements[] = 'ALTER TABLE notification_rules ADD COLUMN screening_after TEXT';
-                $sql = implode(";\\n", $statements);
+                $sql = implode(";\n", $statements);
             }
             $pdo->beginTransaction();
             try {
