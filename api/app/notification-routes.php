@@ -50,7 +50,7 @@ if ($route === '/v1/notifications/templates' && in_array($method, ['GET', 'PUT']
         $stmt = $pdo->prepare('DELETE FROM notification_templates WHERE event_type=?');
         $stmt->execute([$kind]);
     } else {
-        $stmt = $pdo->prepare('INSERT INTO notification_templates(event_type,template,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(event_type) DO UPDATE SET template=excluded.template,updated_at=CURRENT_TIMESTAMP');
+        $stmt = $pdo->prepare('INSERT OR REPLACE INTO notification_templates(event_type,template,updated_at) VALUES (?,?,CURRENT_TIMESTAMP)');
         $stmt->execute([$kind, $template]);
     }
     Response::json(['status' => 'ok']);
