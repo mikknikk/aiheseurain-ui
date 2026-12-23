@@ -28,7 +28,7 @@ function notificationTemplateDefaults(): array
     ];
 }
 
-if ($route === '/v1/notifications/templates' && in_array($method, ['GET', 'PUT'], true)) {
+if ($route === '/v1/notifications/templates' && in_array($method, ['GET', 'POST', 'PUT'], true)) {
     $user = requireUser($pdo, 'system.manage');
     $defaults = notificationTemplateDefaults();
     if ($method === 'GET') {
