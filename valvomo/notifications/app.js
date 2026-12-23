@@ -14,9 +14,7 @@ function select(options,value){
   element.value=value;return element;
 }
 function topicLabel(topicId){
-  if(topicLabels[topicId])return topicLabels[topicId];
-  const text=String(topicId||"").replace(/[-_]+/g," ").trim().toLocaleLowerCase("fi");
-  return text?text.charAt(0).toLocaleUpperCase("fi")+text.slice(1):"";
+  return String(topicId||"");
 }
 function topicChoices(value){
   const sortedTopics=[...topics].sort((a,b)=>String(a.topic_id||"").localeCompare(String(b.topic_id||""),"fi"));
