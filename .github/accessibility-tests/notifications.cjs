@@ -54,7 +54,7 @@ const assert = require("node:assert/strict");
     assert.equal(axe.violations.length, 0, "Axe violations: "+axe.violations.map(v=>v.id+": "+v.help).join("; "));
     await page.locator(".notification-topic-field select").selectOption("topic-one");
     await page.locator(".notification-rule-form select").nth(2).selectOption("testi");
-    await page.getByRole("button", { name: "Tallenna" }).click();
+    await page.getByRole("button", { name: "Tallenna", exact: true }).click();
     await page.getByText("Sääntö tallennettu.").waitFor();
     assert.equal(savedRule.channel, "discord:testi", "Test webhook identifier must be saved.");
     assert.equal(savedRule.topic_id, "topic-one", "The selected topic must be saved as the rule's topic_id.");
