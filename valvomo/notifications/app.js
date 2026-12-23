@@ -27,8 +27,8 @@ function templateLookup(name,contexts){
   return "";
 }
 function renderTemplate(source,context){
-  const token=/{{\\s*([#/]?)([a-zA-Z0-9_.-]+|\\.)\\s*}}/g;
   function render(text,contexts){
+    const token=/{{\s*([#/]?)([a-zA-Z0-9_.-]+|\.)\s*}}/g;
     let output="",position=0,match;
     while((match=token.exec(text))){
       output+=text.slice(position,match.index);
@@ -36,7 +36,7 @@ function renderTemplate(source,context){
       if(marker==="/"){position=token.lastIndex;continue}
       if(marker==="#"){
         let depth=1,scan=token.lastIndex,close=null,next;
-        const scanner=/{{\\s*([#/]?)([a-zA-Z0-9_.-]+|\\.)\\s*}}/g;scanner.lastIndex=scan;
+        const scanner=/{{\s*([#/]?)([a-zA-Z0-9_.-]+|\.)\s*}}/g;scanner.lastIndex=scan;
         while((next=scanner.exec(text))){
           if(next[2]===name&&next[1]==="#")depth++;
           else if(next[2]===name&&next[1]==="/"&&--depth===0){close=next;break}
@@ -55,8 +55,7 @@ function renderTemplate(source,context){
     output+=text.slice(position);
     return output;
   }
-  token.lastIndex=0;
-  return render(source,[context]).replace(/{{\\s*\\/[a-zA-Z0-9_.-]+\\s*}}/g,"").trim();
+  return render(source,[context]).replace(/{{\s*\/[a-zA-Z0-9_.-]+\s*}}/g,"").trim();
 }
 function sampleTemplateContext(kind){
   const screening={date:"2026-12-24",time:"18:30",room:"Sali 2"};
