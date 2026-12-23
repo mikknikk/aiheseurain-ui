@@ -96,10 +96,11 @@ if ($route === '/v1/notifications/queue' && $method === 'GET') {
 if ($route === '/v1/notifications/queue/reset' && $method === 'POST') {
     $user = requireUser($pdo, 'system.manage');
     requireWriteCsrf($user);
-    // Keep seen keys and sent history so old events are not re-enqueued.
+    // Reset observation history together with unsent queue rows. Sent deliveries remain intact.
     $pdo->exec('BEGIN IMMEDIATE');
     try {
         $count = $pdo->exec("DELETE FROM notification_queue WHERE status IN ('pending','test','failed')");
+        $seenDeleted = $pdo->exec('DELETE FROM notification_seen');
         $pdo->exec('COMMIT');
     } catch (Throwable $e) {
         $pdo->exec('ROLLBACK');
@@ -118,5 +119,5 @@ if ($route === '/v1/notifications/queue/reset' && $method === 'POST') {
             }
         }
     }
-    Response::json(['deleted' => $count, 'test_files_deleted' => $testFilesDeleted, 'test_files_failed' => $testFilesFailed]);
+    Response::json(['deleted' => $count, 'seen_deleted' => $seenDeleted, 'test_files_deleted' => $testFilesDeleted, 'test_files_failed' => $testFilesFailed]);
 }
