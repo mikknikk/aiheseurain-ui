@@ -22,9 +22,9 @@ function notificationWebhookConfig(): array
 function notificationTemplateDefaults(): array
 {
     return [
-        'publication-created' => "**{{title}}**\\nAihe: {{topic_id}}\\n{{link}}",
-        'screening-created' => "**Uusia elokuvanäytöksiä**\\n{{#movies}}**{{title}}**\\n{{#cities}}*{{name}}*\\n{{#screenings}}- {{date}}{{#time}} klo {{time}}{{/time}} – {{venue_name}}{{#room}}, {{room}}{{/room}}\\n{{/screenings}}{{/cities}}{{/movies}}",
-        'movie-first-screening' => "**Uusi elokuva: {{film.title}}**\\n{{screening.date}}{{#screening.time}} klo {{screening.time}}{{/screening.time}} – {{venue.name}}, {{venue.city}}{{#screening.room}}, {{screening.room}}{{/screening.room}}",
+        'publication-created' => "**{{title}}**\nAihe: {{topic_id}}\n{{link}}",
+        'screening-created' => "**Uusia elokuvanäytöksiä**\n{{#movies}}**{{title}}**\n{{#cities}}*{{name}}*\n{{#screenings}}- {{date}}{{#time}} klo {{time}}{{/time}} – {{venue_name}}{{#room}}, {{room}}{{/room}}\n{{/screenings}}{{/cities}}{{/movies}}",
+        'movie-first-screening' => "**Uusi elokuva: {{film.title}}**\n{{screening.date}}{{#screening.time}} klo {{screening.time}}{{/screening.time}} – {{venue.name}}, {{venue.city}}{{#screening.room}}, {{screening.room}}{{/screening.room}}",
     ];
 }
 
