@@ -27,6 +27,22 @@
       <div class="section-heading"><h2 id="notification-heading">Ilmoitussäännöt</h2><button id="notification-add" class="content-refresh-button" type="button">Lisää sääntö</button></div>
       <p class="muted">Valitse tapahtumatyyppi, aihe ja palvelimella määritetty Discord-webhook. Tyhjä aihevalinta koskee kaikkia aiheita.</p>
       <div id="notification-rules" class="notification-rules"></div>
+      <section class="notification-template-section" aria-labelledby="notification-template-heading">
+        <div class="section-heading"><h2 id="notification-template-heading">Ilmoituspohjat</h2></div>
+        <p class="muted">Ilmoitukset muodostetaan tekstipohjista. JSON säilyy vain jonon sisäisenä tapahtumatietona ja testitiedoston metatietona.</p>
+        <label class="notification-field"><span>Muokattava ilmoitustyyppi</span><select id="notification-template-kind">
+          <option value="screening-created">Uusi näytös</option>
+          <option value="movie-first-screening">Uuden elokuvan ensimmäinen näytös</option>
+          <option value="publication-created">Uusi julkaisu</option>
+        </select></label>
+        <label class="notification-field"><span>Tekstipohja (Mustache)</span><textarea id="notification-template-source" rows="9" spellcheck="false"></textarea></label>
+        <p class="muted">Muuttujat: <code>{{title}}</code>, <code>{{film.title}}</code>, <code>{{screening.date}}</code>, <code>{{screening.time}}</code>, <code>{{venue.name}}</code>, <code>{{venue.city}}</code>, <code>{{screening.room}}</code>, <code>{{link}}</code>, <code>{{topic_id}}</code>, <code>{{task_type_id}}</code>. Koosteissa käytä osioita <code>{{#movies}}…{{/movies}}</code>, <code>{{#cities}}…{{/cities}}</code> ja <code>{{#screenings}}…{{/screenings}}</code>. Puuttuvat arvot jäävät tyhjiksi.</p>
+        <div class="notification-template-preview"><h3>Esikatselu</h3><pre id="notification-template-preview"></pre></div>
+        <div class="notification-actions">
+          <button id="notification-template-reset" class="notification-delete-button" type="button">Palauta oletus</button>
+          <button id="notification-template-save" class="content-refresh-button" type="button">Tallenna pohja</button>
+        </div>
+      </section>
       <div class="section-heading"><h2>Ilmoitusjono ja historia</h2><button id="notification-reset" class="notification-delete-button" type="button">Nollaa jono</button></div>
       <p class="muted">Jonottavat, testit, epäonnistuneet ja lähetetyt ilmoitukset. Nollaus poistaa lähettämättömät ilmoitukset ja testitiedostot; lähetetyt ja havaintohistoria säilyvät.</p>
       <button id="notification-queue-refresh" class="content-refresh-button" type="button">Päivitä ilmoitukset</button>
