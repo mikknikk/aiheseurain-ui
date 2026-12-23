@@ -33,7 +33,7 @@ function editor(rule={}){
   const webhookOptions=webhookIdentifiers.map(id=>[id,id]);
   const currentChannel=(rule.channel||"").replace(/^discord:/,"");
   if(currentChannel&&!webhookOptions.some(option=>option[0]===currentChannel))webhookOptions.push([currentChannel,currentChannel+" (ei enää asetuksissa)"]);
-  const defaultChannel=webhookOptions.some(option=>option[0]===currentChannel)?currentChannel:(webhookOptions[0]?.[0]||"");
+  const defaultChannel=rule.id?(webhookOptions.some(option=>option[0]===currentChannel)?currentChannel:(webhookOptions[0]?.[0]||"")):(webhookOptions.some(option=>option[0]==="testi")?"testi":(webhookOptions[0]?.[0]||""));
   const channel=select(webhookOptions,defaultChannel);
   channel.required=true;
   const enabled=document.createElement("input");enabled.type="checkbox";enabled.checked=rule.enabled===undefined||Boolean(Number(rule.enabled));
