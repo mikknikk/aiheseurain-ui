@@ -35,7 +35,7 @@ if ($route === '/v1/notifications/webhooks' && $method === 'GET') {
 if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'DELETE'], true)) {
     $user = requireUser($pdo, 'system.manage');
     if ($method === 'GET') {
-        $rows = $pdo->query('SELECT id, enabled, event_type, topic_id, channel FROM notification_rules ORDER BY id')->fetchAll();
+        $rows = $pdo->query('SELECT id, enabled, event_type, topic_id, channel, publication_after, screening_after FROM notification_rules ORDER BY id')->fetchAll();
         Response::json(['rules' => $rows]);
     }
     requireWriteCsrf($user);
@@ -65,13 +65,18 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'D
     }
     $id = $body['id'] ?? null;
     if ($id !== null && (!is_int($id) || $id < 1)) Response::json(['error' => 'invalid_id'], 422);
-    $values = [(int) $body['enabled'], $kind, $topic, 'discord:' . $channelName];
+    $publicationAfter = $body['publication_after'] ?? null;
+    $screeningAfter = $body['screening_after'] ?? null;
+    foreach ([$publicationAfter, $screeningAfter] as $cutoff) {
+        if ($cutoff !== null && (!is_string($cutoff) || !preg_match('/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/D', $cutoff))) Response::json(['error' => 'invalid_notification_cutoff'], 422);
+    }
+    $values = [(int) $body['enabled'], $kind, $topic, 'discord:' . $channelName, $publicationAfter, $screeningAfter];
     if ($id === null) {
-        $pdo->prepare('INSERT INTO notification_rules(enabled,event_type,topic_id,channel) VALUES (?,?,?,?)')->execute($values);
+        $pdo->prepare('INSERT INTO notification_rules(enabled,event_type,topic_id,channel,publication_after,screening_after) VALUES (?,?,?,?,?,?)')->execute($values);
         $id = (int) $pdo->lastInsertId();
     } else {
         $values[] = $id;
-        $stmt = $pdo->prepare('UPDATE notification_rules SET enabled=?,event_type=?,topic_id=?,channel=? WHERE id=?');
+        $stmt = $pdo->prepare('UPDATE notification_rules SET enabled=?,event_type=?,topic_id=?,channel=?,publication_after=?,screening_after=? WHERE id=?');
         $stmt->execute($values);
         if (!$stmt->rowCount()) Response::json(['error' => 'rule_not_found'], 404);
     }
