@@ -150,10 +150,12 @@ if ($route === '/v1/notifications/queue/reset' && $method === 'POST') {
     foreach (['test-notifications', 'test_notifications'] as $directory) {
         $path = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . $directory;
         if (!is_dir($path)) continue;
-        foreach (glob($path . DIRECTORY_SEPARATOR . 'notification-*.json') ?: [] as $file) {
-            if (is_file($file) && !is_link($file)) {
-                if (@unlink($file)) $testFilesDeleted++;
-                else $testFilesFailed++;
+        foreach (['notification-*.md', 'notification-*.txt', 'notification-*.json'] as $pattern) {
+            foreach (glob($path . DIRECTORY_SEPARATOR . $pattern) ?: [] as $file) {
+                if (is_file($file) && !is_link($file)) {
+                    if (@unlink($file)) $testFilesDeleted++;
+                    else $testFilesFailed++;
+                }
             }
         }
     }
