@@ -105,5 +105,18 @@ if ($route === '/v1/notifications/queue/reset' && $method === 'POST') {
         $pdo->exec('ROLLBACK');
         throw $e;
     }
-    Response::json(['deleted' => $count]);
+    // Test deliveries are written by the sender to the installation's test directory.
+    $testFilesDeleted = 0;
+    $testFilesFailed = 0;
+    foreach (['test-notifications', 'test_notifications'] as $directory) {
+        $path = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . $directory;
+        if (!is_dir($path)) continue;
+        foreach (glob($path . DIRECTORY_SEPARATOR . 'notification-*.json') ?: [] as $file) {
+            if (is_file($file) && !is_link($file)) {
+                if (@unlink($file)) $testFilesDeleted++;
+                else $testFilesFailed++;
+            }
+        }
+    }
+    Response::json(['deleted' => $count, 'test_files_deleted' => $testFilesDeleted, 'test_files_failed' => $testFilesFailed]);
 }
