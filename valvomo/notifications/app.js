@@ -94,3 +94,35 @@ async function initialize(){
 addButton.addEventListener("click",()=>editor());
 window.addEventListener("aiheseurain:account-change",()=>{if(window.AiheseurainAccount?.hasPermission("system.manage"))loadRules().catch(error=>status.textContent=error.message)});
 initialize();
+
+const queueList=document.querySelector("#notification-queue");
+const resetQueue=document.querySelector("#notification-reset");
+const refreshQueue=document.querySelector("#notification-queue-refresh");
+const queueStatuses={pending:"Jonossa",test:"Testi",failed:"Epäonnistunut",sent:"Lähetetty"};
+async function loadQueue(){
+  const data=await window.AiheseurainAccount.request("/v1/notifications/queue");
+  queueList.replaceChildren();
+  const rows=data.notifications||[];
+  if(!rows.length){queueList.textContent="Ei ilmoituksia.";return}
+  for(const item of rows){
+    const details=document.createElement("details");
+    const summary=document.createElement("summary");
+    const p=item.payload||{};
+    const title=p.title||p.film?.title||p.film_id||item.event_key;
+    summary.textContent=[queueStatuses[item.status]||item.status,item.created_at,item.channel,title].filter(Boolean).join(" · ");
+    const body=document.createElement("pre");
+    body.textContent=JSON.stringify({id:item.id,event_key:item.event_key,status:item.status,attempts:item.attempts,payload:p},null,2);
+    details.append(summary,body);queueList.append(details);
+  }
+}
+refreshQueue.addEventListener("click",()=>loadQueue().catch(e=>status.textContent="Lataus epäonnistui: "+e.message));
+resetQueue.addEventListener("click",async()=>{
+  if(!window.confirm("Poistetaanko kaikki jonottavat, testi- ja epäonnistuneet ilmoitukset? Lähetetyt ja havaintohistoria säilyvät."))return;
+  resetQueue.disabled=true;
+  try{
+    const result=await window.AiheseurainAccount.request("/v1/notifications/queue/reset",{method:"POST",csrf:true,body:{}});
+    await loadQueue();status.textContent="Jono nollattu. Poistettuja ilmoituksia: "+result.deleted+".";
+  }catch(e){status.textContent="Jonon nollaus epäonnistui: "+e.message}
+  finally{resetQueue.disabled=false}
+});
+loadQueue().catch(e=>status.textContent="Ilmoitusten lataus epäonnistui: "+e.message);
