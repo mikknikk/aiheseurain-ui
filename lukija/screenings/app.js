@@ -34,6 +34,8 @@
     const films=registry?.films||{},venues=registry?.venues||{},halls=registry?.halls||{},screenings=registry?.screenings||{};
     const grouped=new Map();
     for(const item of Object.values(screenings)){
+      // Retain unconfirmed records in the registry, but do not display them.
+      if(item.status==="unconfirmed")continue;
       const film=films[item.film_id]||{title:"Tuntematon elokuva"};
       const venue=venues[item.venue_id]||{name:"Tuntematon teatteri",municipality:""};
       const searchText=[film.title,film.original_title,venue.name,venue.municipality,halls[item.hall_id]?.name].join(" ").toLocaleLowerCase("fi");
