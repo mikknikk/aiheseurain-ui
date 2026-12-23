@@ -67,6 +67,7 @@ final class Database
             2 => '002_reader_bookmarks.sql',
             3 => '003_remove_session_last_used_at.sql',
             4 => '004_notifications.sql',
+            5 => '006_notification_templates.sql',
         ];
         foreach ($migrations as $migrationVersion => $filename) {
             $currentVersion = (int) $pdo->query('SELECT COALESCE(MAX(version), 0) FROM schema_migrations')->fetchColumn();
