@@ -51,8 +51,7 @@
     unreadFilterCount: document.querySelector("#unread-filter-count"),
     bookmarkFilterCount: document.querySelector("#bookmark-filter-count"),
     dateList: document.querySelector("#date-list"),
-    dateDisclosure: document.querySelector("#date-disclosure"),
-    backToTop: document.querySelector("#back-to-top")
+    dateDisclosure: document.querySelector("#date-disclosure")
   };
 
   const parserRegistry = {
@@ -1134,7 +1133,6 @@
     window.requestAnimationFrame(() => {
       activeDateUpdatePending = false;
       updateActiveDate();
-      el.backToTop.hidden = window.scrollY < 400;
     });
   }
   window.addEventListener("scroll", scheduleActiveDateUpdate, { passive: true });
@@ -1396,10 +1394,6 @@
   window.addEventListener("online", () => { void syncAccountOnForeground(true); });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) void syncAccountOnForeground();
-  });
-  el.backToTop.addEventListener("click", () => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
   });
   window.addEventListener("popstate", () => {
     applyLocationToState();
