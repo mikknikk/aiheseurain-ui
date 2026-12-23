@@ -63,3 +63,7 @@
 .notification-delete-button:hover{background:#fff3ef}
 .notification-delete-button:disabled{opacity:.55;cursor:wait}
 @media(max-width:600px){.notification-actions{flex-direction:column-reverse;align-items:stretch}.notification-actions button{width:100%}}
+
+/* Separate the notification history from the rule editor. */
+#notification-settings .section-heading:has(#notification-reset){margin-top:48px;padding-top:24px;border-top:1px solid var(--line)}
+@media(max-width:600px){#notification-settings .section-heading:has(#notification-reset){margin-top:36px;padding-top:18px}}
