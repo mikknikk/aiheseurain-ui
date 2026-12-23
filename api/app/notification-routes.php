@@ -68,7 +68,7 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'D
     $publicationAfter = $body['publication_after'] ?? null;
     $screeningAfter = $body['screening_after'] ?? null;
     foreach ([$publicationAfter, $screeningAfter] as $cutoff) {
-        if ($cutoff !== null && (!is_string($cutoff) || !preg_match('/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/D', $cutoff))) Response::json(['error' => 'invalid_notification_cutoff'], 422);
+        if ($cutoff !== null && (!is_string($cutoff) || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D', $cutoff))) Response::json(['error' => 'invalid_notification_cutoff'], 422);
     }
     $values = [(int) $body['enabled'], $kind, $topic, 'discord:' . $channelName, $publicationAfter, $screeningAfter];
     if ($id === null) {
