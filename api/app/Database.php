@@ -69,6 +69,7 @@ final class Database
             4 => '004_notifications.sql',
             5 => '005_notification_time_cutoffs.sql',
             6 => '006_notification_templates.sql',
+            7 => '007_notification_messages.sql',
         ];
         foreach ($migrations as $migrationVersion => $filename) {
             $currentVersion = (int) $pdo->query('SELECT COALESCE(MAX(version), 0) FROM schema_migrations')->fetchColumn();
