@@ -67,7 +67,8 @@ final class Database
             2 => '002_reader_bookmarks.sql',
             3 => '003_remove_session_last_used_at.sql',
             4 => '004_notifications.sql',
-            5 => '006_notification_templates.sql',
+            5 => '005_notification_time_cutoffs.sql',
+            6 => '006_notification_templates.sql',
         ];
         foreach ($migrations as $migrationVersion => $filename) {
             $currentVersion = (int) $pdo->query('SELECT COALESCE(MAX(version), 0) FROM schema_migrations')->fetchColumn();
@@ -77,9 +78,18 @@ final class Database
             if ($sql === false) {
                 throw new RuntimeException('Database migration could not be read: ' . $filename);
             }
+            if ($migrationVersion === 5) {
+                // The event scanner may already have added these columns before
+                // the API migration runner sees this version.
+                $columns = array_column($pdo->query('PRAGMA table_info(notification_rules)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+                $statements = [];
+                if (!in_array('publication_after', $columns, true)) $statements[] = 'ALTER TABLE notification_rules ADD COLUMN publication_after TEXT';
+                if (!in_array('screening_after', $columns, true)) $statements[] = 'ALTER TABLE notification_rules ADD COLUMN screening_after TEXT';
+                $sql = implode(";\\n", $statements);
+            }
             $pdo->beginTransaction();
             try {
-                $pdo->exec($sql);
+                if (trim($sql) !== '') $pdo->exec($sql);
                 $statement = $pdo->prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (:version, :applied_at)');
                 $statement->execute([
                     ':version' => $migrationVersion,
