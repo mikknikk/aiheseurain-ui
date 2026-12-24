@@ -22,7 +22,7 @@ function notificationWebhookConfig(): array
 function notificationTemplateDefaults(): array
 {
     return [
-        'publication-created' => "**{{title}}**\n{{#description}}{{description}}\n{{/description}}**Aihe:** {{topic_id}} · **Tehtävätyyppi:** {{task_type_id}}\n{{#published_at_fi}}**Julkaistu:** {{published_at_fi}}\n{{/published_at_fi}}{{#author}}**Tekijä:** {{author}}\n{{/author}}{{#creator}}**Laatija:** {{creator}}\n{{/creator}}{{#profiles_text}}**Profiilit:** {{profiles_text}}\n{{/profiles_text}}{{#categories_text}}**Kategoriat:** {{categories_text}}\n{{/categories_text}}{{#link}}[Avaa julkaisu]({{link}})\n{{/link}}[Avaa Lukija](https://aiheseurain.mikko.click/lukija/)\n{{#enclosures}}**Liite:** {{url}}{{#type}} ({{type}}){{/type}}{{#length}} · {{length}} tavua{{/length}}\n{{/enclosures}}{{#metadata_fields}}- **{{name}}:** {{value}}\n{{/metadata_fields}}",
+        'publication-created' => "**{{title}}**\n{{#description}}{{description}}\n{{/description}}**Aihe:** {{topic_id}} · **Tehtävätyyppi:** {{task_type_id}}\n{{#published_at_fi}}**Julkaistu:** {{published_at_fi}}\n{{/published_at_fi}}{{#author}}**Tekijä:** {{author}}\n{{/author}}{{#creator}}**Laatija:** {{creator}}\n{{/creator}}{{#profiles_text}}**Profiilit:** {{profiles_text}}\n{{/profiles_text}}{{#categories_text}}**Kategoriat:** {{categories_text}}\n{{/categories_text}}{{#link}}[Avaa julkaisu]({{link}})\n{{/link}}{{#reader_url}}[Avaa julkaisu Lukijassa]({{reader_url}}){{/reader_url}}\n{{#enclosures}}**Liite:** {{url}}{{#type}} ({{type}}){{/type}}{{#length}} · {{length}} tavua{{/length}}\n{{/enclosures}}{{#metadata_fields}}- **{{name}}:** {{value}}\n{{/metadata_fields}}",
         'screening-created' => "**Uusia elokuvanäytöksiä**\n{{#movies}}**{{title}}**\n{{#cities}}*{{name}}*\n{{#screenings}}- {{date}}{{#time}} klo {{time}}{{/time}} – {{venue_name}}{{#room}}, {{room}}{{/room}}\n{{/screenings}}{{/cities}}{{/movies}}",
         'movie-first-screening' => "**Uusi elokuva: {{film.title}}**\n{{screening.date}}{{#screening.time}} klo {{screening.time}}{{/screening.time}} – {{venue.name}}, {{venue.city}}{{#screening.room}}, {{screening.room}}{{/screening.room}}",
         'screening-cancelled' => "**Näytös peruttu: {{film.title}}**\n{{screening.date}}{{#screening.time}} klo {{screening.time}}{{/screening.time}} – {{venue.name}}, {{venue.city}}{{#screening.room}}, {{screening.room}}{{/screening.room}}\n{{#screening.urls.screening}}{{screening.urls.screening}}{{/screening.urls.screening}}",
@@ -37,9 +37,17 @@ if ($route === '/v1/notifications/templates' && in_array($method, ['GET', 'POST'
         $stored = $pdo->query('SELECT event_type, template FROM notification_templates')->fetchAll();
         $templates = $defaults;
         foreach ($stored as $row) {
-            if ($row['event_type'] === 'publication-created'
-                && $row['template'] === "**{{title}}**\\nAihe: {{topic_id}}\\n{{link}}") continue;
-            if (array_key_exists($row['event_type'], $templates)) $templates[$row['event_type']] = $row['template'];
+            if (array_key_exists($row['event_type'], $templates)) {
+                $template = $row['template'];
+                if ($row['event_type'] === 'publication-created') {
+                    $template = str_replace(
+                        '[Avaa Lukija](https://aiheseurain.mikko.click/lukija/)',
+                        '{{#reader_url}}[Avaa julkaisu Lukijassa]({{reader_url}}){{/reader_url}}',
+                        $template
+                    );
+                }
+                $templates[$row['event_type']] = $template;
+            }
         }
         Response::json(['templates' => $templates, 'defaults' => $defaults]);
     }
