@@ -58,7 +58,7 @@ function renderTemplate(source,context){
   return render(source,[context]).replace(/{{\s*\/[a-zA-Z0-9_.-]+\s*}}/g,"").trim();
 }
 function sampleTemplateContext(kind){
-  const screening={date:"2026-12-24",time:"18:30",room:"Sali 2"};
+  const screening={date:"24.12.2026",time:"18:30",room:"Sali 2"};
   const venue={name:"Elokuvateatteri",city:"Helsinki"};
   const film={title:"Esimerkkielokuva"};
   if(kind==="screening-created")return {movies:[{title:film.title,cities:[{name:"Helsinki",screenings:[{date:screening.date,time:screening.time,room:screening.room,venue_name:venue.name,city:venue.city}]}]}]};
