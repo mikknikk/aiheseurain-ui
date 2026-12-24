@@ -556,16 +556,20 @@ if (in_array($method, ['POST', 'PUT'], true) && preg_match('#^/v1/reader/bookmar
     $isBookmarked = $body['is_bookmarked'] ? 1 : 0;
     $now = nowUtc();
     // Acquire the SQLite write reservation before reading current state.
-    // This avoids deferred read-to-write upgrades failing under concurrent sync.
-    $pdo->exec('BEGIN IMMEDIATE');
+    // Use SQL COMMIT/ROLLBACK with BEGIN IMMEDIATE: PDO::commit() only
+    // reliably tracks transactions started through PDO::beginTransaction().
+    $transactionStarted = false;
     try {
+        $pdo->exec('BEGIN IMMEDIATE');
+        $transactionStarted = true;
         $find = $pdo->prepare(
             'SELECT 1 FROM reader_bookmarks WHERE user_id = :user_id AND article_guid = :guid'
         );
         $find->execute([':user_id' => $user['user_id'], ':guid' => $guid]);
         $exists = $find->fetchColumn() !== false;
         if ($exists === (bool) $isBookmarked) {
-            $pdo->commit();
+            $pdo->exec('COMMIT');
+            $transactionStarted = false;
             Response::json(['status' => 'unchanged']);
         }
         if ($isBookmarked) {
@@ -592,10 +596,13 @@ if (in_array($method, ['POST', 'PUT'], true) && preg_match('#^/v1/reader/bookmar
             ':is_bookmarked' => $isBookmarked, ':changed_at' => $now,
         ]);
         $changeId = (int) $pdo->lastInsertId();
-        $pdo->commit();
+        $pdo->exec('COMMIT');
+        $transactionStarted = false;
         Response::json(['status' => 'ok', 'change_id' => $changeId]);
     } catch (Throwable $error) {
-        if ($pdo->inTransaction()) $pdo->rollBack();
+        if ($transactionStarted) {
+            try { $pdo->exec('ROLLBACK'); } catch (Throwable $rollbackError) {}
+        }
         throw $error;
     }
 }
