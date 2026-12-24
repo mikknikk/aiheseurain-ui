@@ -1387,9 +1387,7 @@
     state.user = nextUser;
     if (nextUser) {
       loadAccountReadIds(nextUser);
-      adoptLegacyPendingSync(nextUser);
       loadAccountBookmarkIds(nextUser);
-      adoptLegacyPendingBookmarkSync(nextUser);
       if (previousId !== nextId) state.syncCursor = null;
     } else {
       state.syncCursor = null;
