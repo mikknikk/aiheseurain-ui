@@ -231,11 +231,11 @@ templateReset.addEventListener("click",()=>{
   updateTemplatePreview();
 });
 resetQueue.addEventListener("click",async()=>{
-  if(!window.confirm("Nollataanko jono ja havaintohistoria sekä palautetaanko myös lähetetyt ilmoitukset jonoon? Viestit voidaan lähettää uudelleen Discordiin. Testitiedostot poistetaan."))return;
+  if(!window.confirm("Nollataanko jono ja havaintohistoria? Lähetetyt viestit säilytetään. Testitiedostot poistetaan."))return;
   resetQueue.disabled=true;
   try{
     const result=await window.AiheseurainAccount.request("/v1/notifications/queue/reset",{method:"POST",csrf:true,body:{}});
-    await loadQueue();status.textContent="Jono ja havaintohistoria nollattu. Uudelleen jonotettuja lähetettyjä tapahtumia: "+(result.sent_requeued??0)+". Poistettuja ilmoituksia: "+result.deleted+", havaintoja: "+(result.seen_deleted??0)+", testitiedostoja: "+result.test_files_deleted+"."+(result.test_files_failed?" Testitiedostojen poisto epäonnistui: "+result.test_files_failed+".":"");
+    await loadQueue();status.textContent="Jono ja havaintohistoria nollattu. Poistettuja ilmoituksia: "+result.deleted+", havaintoja: "+(result.seen_deleted??0)+", testitiedostoja: "+result.test_files_deleted+"."+(result.test_files_failed?" Testitiedostojen poisto epäonnistui: "+result.test_files_failed+".":"");
   }catch(e){status.textContent="Jonon nollaus epäonnistui: "+e.message}
   finally{resetQueue.disabled=false}
 });
