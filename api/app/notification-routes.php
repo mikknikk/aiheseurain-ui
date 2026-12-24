@@ -180,7 +180,7 @@ if ($route === '/v1/notifications/messages/retry' && $method === 'POST') {
 if ($route === '/v1/notifications/queue/reset' && $method === 'POST') {
     $user = requireUser($pdo, 'system.manage');
     requireWriteCsrf($user);
-    // Reset observation history and requeue sent deliveries for another attempt.
+    // Reset pending deliveries and observation history; retain sent messages.
     $pdo->exec('BEGIN IMMEDIATE');
     try {
         $count = $pdo->exec("DELETE FROM notification_queue WHERE status IN ('pending','test','failed')");
@@ -206,5 +206,5 @@ if ($route === '/v1/notifications/queue/reset' && $method === 'POST') {
             }
         }
     }
-    Response::json(['deleted' => $count, 'sent_requeued' => $sentReset, 'sent_messages_deleted' => $messagesReset, 'seen_deleted' => $seenDeleted, 'test_files_deleted' => $testFilesDeleted, 'test_files_failed' => $testFilesFailed]);
+    Response::json(['deleted' => $count, 'seen_deleted' => $seenDeleted, 'test_files_deleted' => $testFilesDeleted, 'test_files_failed' => $testFilesFailed]);
 }
