@@ -25,6 +25,8 @@ function notificationTemplateDefaults(): array
         'publication-created' => "**{{title}}**\nAihe: {{topic_id}}\n{{link}}",
         'screening-created' => "**Uusia elokuvanäytöksiä**\n{{#movies}}**{{title}}**\n{{#cities}}*{{name}}*\n{{#screenings}}- {{date}}{{#time}} klo {{time}}{{/time}} – {{venue_name}}{{#room}}, {{room}}{{/room}}\n{{/screenings}}{{/cities}}{{/movies}}",
         'movie-first-screening' => "**Uusi elokuva: {{film.title}}**\n{{screening.date}}{{#screening.time}} klo {{screening.time}}{{/screening.time}} – {{venue.name}}, {{venue.city}}{{#screening.room}}, {{screening.room}}{{/screening.room}}",
+        'screening-cancelled' => "**Näytös peruttu: {{film.title}}**\n{{screening.date}}{{#screening.time}} klo {{screening.time}}{{/screening.time}} – {{venue.name}}, {{venue.city}}{{#screening.room}}, {{screening.room}}{{/screening.room}}\n{{#screening.urls.screening}}{{screening.urls.screening}}{{/screening.urls.screening}}",
+        'screening-unconfirmed' => "**Näytöksen tila muuttui vahvistamattomaksi: {{film.title}}**\n{{screening.date}}{{#screening.time}} klo {{screening.time}}{{/screening.time}} – {{venue.name}}, {{venue.city}}{{#screening.room}}, {{screening.room}}{{/screening.room}}\nNäytöksen järjestämistä ei ole tällä hetkellä vahvistettu. Tarkista tiedot järjestäjän sivulta.",
     ];
 }
 
@@ -94,7 +96,7 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'D
         ? substr($channel, strlen('discord:'))
         : '';
     $configured = isset($webhooks[$channelName]) && is_string($webhooks[$channelName]) && $webhooks[$channelName] !== '';
-    if (!in_array($kind, ['publication-created','screening-created','movie-first-screening'], true)
+    if (!in_array($kind, ['publication-created','screening-created','movie-first-screening','screening-cancelled','screening-unconfirmed'], true)
         || !$configured
         || !preg_match('/^[a-z0-9_-]{1,64}$/D', $channelName)
         || ($topic !== null && (!is_string($topic) || !preg_match('/^[a-z0-9_-]{1,100}$/', $topic)))
