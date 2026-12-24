@@ -105,7 +105,15 @@ function editor(rule={}){
   const channel=select(webhookOptions,defaultChannel);
   channel.required=true;
   const enabled=document.createElement("input");enabled.type="checkbox";enabled.checked=rule.enabled===undefined||Boolean(Number(rule.enabled));
-  function cutoffField(caption,value){const field=document.createElement("label");field.className="notification-field";const text=document.createElement("span");text.textContent=caption;const input=document.createElement("input");input.type="datetime-local";input.value=value||"";field.append(text,input);return field}
+  function cutoffField(caption,value){
+    const field=document.createElement("div");field.className="notification-field";
+    const label=document.createElement("label");label.textContent=caption;
+    const input=document.createElement("input");input.type="datetime-local";input.value=value||"";
+    label.append(input);
+    const clear=document.createElement("button");clear.type="button";clear.className="notification-delete-button";clear.textContent="Tyhjennä";clear.setAttribute("aria-label","Tyhjennä: "+caption);
+    clear.addEventListener("click",()=>{input.value="";input.focus()});
+    field.append(label,clear);return field;
+  }
   const screeningCutoff=cutoffField("Näytöksen järjestämisaika alkaen",rule.screening_after||"");
   const publicationCutoff=cutoffField("Julkaisuaika alkaen",rule.publication_after||"");
   const topicField=topicChoices(rule.topic_id||"");
