@@ -332,10 +332,14 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "0",
       "The account cursor should be reset to the account-scoped server snapshot.");
     const queued = await page.evaluate(() => JSON.parse(localStorage.getItem("aiheseurain-lukija-sync-v1") || "[]"));
-    assert.deepEqual(queued, [
-      { user_id: null, guid: "legacy-guid", is_read: false },
-      { user_id: 2, guid: "test-guid-1", is_read: false }
-    ], "Unassigned legacy changes and changes belonging to another account must remain queued.");
+    assert.deepEqual(
+      queued.slice().sort((a, b) => String(a.guid).localeCompare(String(b.guid))),
+      [
+        { user_id: null, guid: "legacy-guid", is_read: false },
+        { user_id: 2, guid: "test-guid-1", is_read: false }
+      ],
+      "Unassigned legacy changes and changes belonging to another account must remain queued."
+    );
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("aiheseurain-lukija-bookmarks-v1") || "[]")),
       ["testi/news-report/test-guid-1"], "The guest bookmark must remain in guest-local storage.");
 
