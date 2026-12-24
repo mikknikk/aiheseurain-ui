@@ -62,11 +62,9 @@
   };
 
   const READ_STORAGE_KEY = "aiheseurain-lukija-read-v1";
-  const READ_MIGRATION_KEY = "aiheseurain-lukija-read-migrated-v1";
   const SYNC_STORAGE_KEY = "aiheseurain-lukija-sync-v1";
   const SYNC_CURSOR_STORAGE_KEY = "aiheseurain-lukija-sync-cursor-v1";
   const BOOKMARK_STORAGE_KEY = "aiheseurain-lukija-bookmarks-v1";
-  const BOOKMARK_MIGRATION_KEY = "aiheseurain-lukija-bookmarks-migrated-v1";
   const BOOKMARK_SYNC_STORAGE_KEY = "aiheseurain-lukija-bookmark-sync-v1";
   const BOOKMARK_CURSOR_STORAGE_KEY = "aiheseurain-lukija-bookmark-cursor-v1";
   async function apiRequest(route, options = {}) {
@@ -193,10 +191,7 @@
   function loadAccountBookmarkIds(user) {
     const key = BOOKMARK_STORAGE_KEY + ":user:" + user.id;
     try {
-      if (localStorage.getItem(key) === null && localStorage.getItem(BOOKMARK_MIGRATION_KEY) !== "1") {
-        localStorage.setItem(key, JSON.stringify(Array.from(state.bookmarkIds)));
-        localStorage.setItem(BOOKMARK_MIGRATION_KEY, "1");
-      }
+      // Guest bookmarks remain guest-only; the server is authoritative for accounts.
       const cursor = localStorage.getItem(BOOKMARK_CURSOR_STORAGE_KEY + ":" + user.id);
       state.bookmarkSyncCursor = cursor !== null && cursor !== "" && Number.isSafeInteger(Number(cursor)) && Number(cursor) >= 0 ? Number(cursor) : null;
     } catch { state.bookmarkSyncCursor = null; }
@@ -445,15 +440,8 @@
 
   function loadAccountReadIds(user) {
     const accountKey = READ_STORAGE_KEY + ":user:" + user.id;
-    try {
-      const accountState = localStorage.getItem(accountKey);
-      if (accountState === null && localStorage.getItem(READ_MIGRATION_KEY) !== "1") {
-        localStorage.setItem(accountKey, JSON.stringify(Array.from(state.readIds)));
-        localStorage.setItem(READ_MIGRATION_KEY, "1");
-      }
-    } catch {
-      // The server remains the source of truth if local storage is unavailable.
-    }
+    // Guest state is local to this browser and is never imported into an account.
+    // The account's server state is reconciled by syncReaderState().
     loadReadIds(accountKey);
     try {
       const cursor = localStorage.getItem(SYNC_CURSOR_STORAGE_KEY + ":" + user.id);
