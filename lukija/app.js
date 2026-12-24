@@ -91,17 +91,8 @@
     }
   }
 
-  function adoptLegacyPendingSync(user) {
-    const userId = Number(user.id);
-    let changed = false;
-    for (const item of state.pendingSync) {
-      if (item.user_id === null) {
-        item.user_id = userId;
-        changed = true;
-      }
-    }
-    if (changed) savePendingSync();
-  }
+  // Legacy queue entries without a user_id are deliberately left unassigned.
+  // They must never be attributed to whichever account happens to log in next.
 
   function savePendingSync() {
     try {
@@ -130,14 +121,6 @@
     catch { setStatus("Kirjanmerkkien synkronointijonon tallennus ei onnistunut", true); }
   }
 
-  function adoptLegacyPendingBookmarkSync(user) {
-    let changed = false;
-    for (const item of state.pendingBookmarkSync) {
-      if (item.user_id === null) { item.user_id = Number(user.id); changed = true; }
-    }
-    if (changed) savePendingBookmarkSync();
-  }
-
   function updateAccountUi() {
     // Yhteinen account-ui.js piirtää käyttäjätilan kaikilla sivuilla.
   }
@@ -148,9 +131,7 @@
       state.user = user;
       if (user) {
         loadAccountReadIds(user);
-        adoptLegacyPendingSync(user);
         loadAccountBookmarkIds(user);
-        adoptLegacyPendingBookmarkSync(user);
       }
       updateAccountUi();
     } catch {
@@ -241,9 +222,7 @@
         for (const article of state.articles) {
           if (pending.has(article.guid)) continue;
           if (remote.has(article.guid)) state.bookmarkIds.add(article.id);
-          else if (state.bookmarkIds.has(article.id)) {
-            state.pendingBookmarkSync.push({ user_id: userId, guid: article.guid, is_bookmarked: true });
-          } else state.bookmarkIds.delete(article.id);
+          else state.bookmarkIds.delete(article.id);
         }
         state.bookmarkSyncCursor = Number.isInteger(Number(snapshot.cursor)) ? Number(snapshot.cursor) : 0;
         saveBookmarkCursor();
@@ -290,10 +269,7 @@
         for (const article of state.articles) {
           if (pendingGuids.has(article.guid)) continue;
           if (remote.has(article.guid)) state.bookmarkIds.add(article.id);
-          else if (state.bookmarkIds.has(article.id)) {
-            state.pendingBookmarkSync.push({ user_id: userId, guid: article.guid, is_bookmarked: true });
-            pendingGuids.add(article.guid);
-          } else state.bookmarkIds.delete(article.id);
+          else state.bookmarkIds.delete(article.id);
         }
         const snapshotCursor = Number(snapshot.cursor);
         if (Number.isInteger(snapshotCursor) && snapshotCursor >= 0) {
@@ -421,8 +397,8 @@
           if (saved) {
             if (Number(saved.is_read) === 1) state.readIds.add(article.id);
             else state.readIds.delete(article.id);
-          } else if (state.readIds.has(article.id)) {
-            state.pendingSync.push({ user_id: userId, guid: article.guid, is_read: true });
+          } else {
+            state.readIds.delete(article.id);
           }
         }
         state.syncCursor = Number.isInteger(Number(snapshot.cursor)) ? Number(snapshot.cursor) : 0;
