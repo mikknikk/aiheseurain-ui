@@ -37,6 +37,8 @@ if ($route === '/v1/notifications/templates' && in_array($method, ['GET', 'POST'
         $stored = $pdo->query('SELECT event_type, template FROM notification_templates')->fetchAll();
         $templates = $defaults;
         foreach ($stored as $row) {
+            if ($row['event_type'] === 'publication-created'
+                && $row['template'] === "**{{title}}**\\nAihe: {{topic_id}}\\n{{link}}") continue;
             if (array_key_exists($row['event_type'], $templates)) $templates[$row['event_type']] = $row['template'];
         }
         Response::json(['templates' => $templates, 'defaults' => $defaults]);
