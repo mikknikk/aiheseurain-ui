@@ -305,14 +305,14 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       "Axe violations (account dialog): " + dialogAxe.violations.map(v => v.id + ": " + v.help).join("; "));
     await page.getByLabel("Käyttäjätunnus").fill("admin");
     await page.getByLabel("Salasana").fill("test-password");
-    const bookmarkSyncResponse = page.waitForResponse(response => {
+    const bookmarkSnapshotResponse = page.waitForResponse(response => {
       const endpoint = new URL(response.url()).searchParams.get("r") || "";
-      return response.request().method() === "POST" && endpoint.startsWith("/v1/reader/bookmarks/");
+      return response.request().method() === "GET" && endpoint === "/v1/reader/bookmarks";
     });
     await page.locator("#login-form button[type=submit]").click();
     await page.getByRole("button", { name: "Käyttäjätili", exact: true }).waitFor();
-    await bookmarkSyncResponse;
-    await page.waitForFunction(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1") === "2");
+    await bookmarkSnapshotResponse;
+    await page.waitForFunction(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1") === "0");
     await page.locator(".site-account-label").filter({ hasText: "Testikäyttäjä" }).waitFor();
     await page.getByRole("button", { name: "Käyttäjätili", exact: true }).click();
     const signedInDialog = page.getByRole("dialog", { name: "Aiheseuraimen käyttäjätili" });
@@ -324,29 +324,32 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.getByRole("button", { name: "Peruuta", exact: true }).click();
     await signedInDialog.waitFor({ state: "hidden" });
     // The shared account UI assertions above are the login-state confirmation.
-    assert.deepEqual(syncWrites, [
-      { guid: "legacy-guid", is_read: false },
-      { guid: "test-guid-1", is_read: true }
-    ], "Legacy queued changes and local read state should be uploaded to the first signed-in account.");
-    assert.deepEqual(syncBookmarkWrites, [{ guid: "test-guid-1", is_bookmarked: true }],
-      "A guest bookmark should be migrated to the first signed-in account and synchronized.");
-    assert.ok(syncReads.includes(0), "Initial sync should start from the saved server cursor.");
-    assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "2",
-      "The account sync cursor should be persisted.");
+    assert.deepEqual(syncWrites, [],
+      "Unassigned legacy queue entries and guest read state must not be uploaded to the first signed-in account.");
+    assert.deepEqual(syncBookmarkWrites, [],
+      "Guest bookmarks must not be migrated to the first signed-in account.");
+    assert.ok(syncReads.includes(0), "Initial sync should recover from the stale saved cursor and read the account snapshot.");
+    assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "0",
+      "The account cursor should be reset to the account-scoped server snapshot.");
     const queued = await page.evaluate(() => JSON.parse(localStorage.getItem("aiheseurain-lukija-sync-v1") || "[]"));
-    assert.deepEqual(queued, [{ user_id: 2, guid: "test-guid-1", is_read: false }],
-      "Pending changes belonging to another account must remain queued.");
+    assert.deepEqual(queued, [
+      { user_id: null, guid: "legacy-guid", is_read: false },
+      { user_id: 2, guid: "test-guid-1", is_read: false }
+    ], "Unassigned legacy changes and changes belonging to another account must remain queued.");
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("aiheseurain-lukija-bookmarks-v1") || "[]")),
+      ["testi/news-report/test-guid-1"], "The guest bookmark must remain in guest-local storage.");
 
     // A read-state change made on another device must arrive incrementally.
-    serverChanges.push({ id: nextChangeId++, article_guid: "test-guid-1", is_read: 0, changed_at: "2026-12-19 00:01:00" });
-    serverStates.set("test-guid-1", false);
+    serverChanges.push({ id: nextChangeId++, article_guid: "test-guid-1", is_read: 1, changed_at: "2026-12-19 00:01:00" });
+    serverStates.set("test-guid-1", true);
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await page.waitForFunction(() =>
-      localStorage.getItem("aiheseurain-lukija-read-v1:user:1") === "[]"
+      JSON.parse(localStorage.getItem("aiheseurain-lukija-read-v1:user:1") || "[]")
+        .includes("testi/news-report/test-guid-1")
     );
-    assert.ok(syncReads.includes(2), "Subsequent sync should request only changes after the stored cursor.");
-    assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "3",
-      "The sync cursor should advance after receiving remote changes.");
+    assert.ok(syncReads.includes(0), "Subsequent sync should use the account-scoped cursor.");
+    assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "1",
+      "The account cursor should advance after receiving remote changes.");
 
     await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
