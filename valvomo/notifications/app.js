@@ -193,7 +193,21 @@ async function loadQueue(){
       const body=document.createElement("pre");
       body.className="notification-message-content";
       body.textContent=item.content||"(Tyhjä viesti)";
-      details.append(summary,metadata,body);target.append(details);
+      details.append(summary,metadata,body);
+      if(["sent","failed","test"].includes(item.status)){
+        const retry=document.createElement("button");
+        retry.type="button";retry.className="notification-delete-button";retry.textContent="Poista ja lähetä uudelleen";
+        retry.addEventListener("click",async()=>{
+          if(!window.confirm("Poistetaanko viesti "+item.id+" lähetyshistoriasta ja palautetaanko sen tapahtumat jonoon? Viesti voidaan lähettää uudelleen Discordiin."))return;
+          retry.disabled=true;
+          try{
+            const result=await window.AiheseurainAccount.request("/v1/notifications/messages/retry",{method:"POST",csrf:true,body:{id:Number(item.id)}});
+            await loadQueue();status.textContent="Viesti palautettu jonoon. Tapahtumia: "+result.retried+".";
+          }catch(error){status.textContent="Uudelleenyritys epäonnistui: "+error.message;retry.disabled=false}
+        });
+        details.append(retry);
+      }
+      target.append(details);
     }
   }
   renderMessages(queueList,outgoing,"Ei lähteviä viestejä.");
@@ -217,11 +231,11 @@ templateReset.addEventListener("click",()=>{
   updateTemplatePreview();
 });
 resetQueue.addEventListener("click",async()=>{
-  if(!window.confirm("Poistetaanko jonottavat, testi- ja epäonnistuneet ilmoitukset, niiden havaintohistoria sekä testitiedostot? Lähetetyt ilmoitukset säilyvät."))return;
+  if(!window.confirm("Nollataanko jono ja havaintohistoria sekä palautetaanko myös lähetetyt ilmoitukset jonoon? Viestit voidaan lähettää uudelleen Discordiin. Testitiedostot poistetaan."))return;
   resetQueue.disabled=true;
   try{
     const result=await window.AiheseurainAccount.request("/v1/notifications/queue/reset",{method:"POST",csrf:true,body:{}});
-    await loadQueue();status.textContent="Jono ja havaintohistoria nollattu. Poistettuja ilmoituksia: "+result.deleted+", havaintoja: "+(result.seen_deleted??0)+", testitiedostoja: "+result.test_files_deleted+"."+(result.test_files_failed?" Testitiedostojen poisto epäonnistui: "+result.test_files_failed+".":"");
+    await loadQueue();status.textContent="Jono ja havaintohistoria nollattu. Uudelleen jonotettuja lähetettyjä tapahtumia: "+(result.sent_requeued??0)+". Poistettuja ilmoituksia: "+result.deleted+", havaintoja: "+(result.seen_deleted??0)+", testitiedostoja: "+result.test_files_deleted+"."+(result.test_files_failed?" Testitiedostojen poisto epäonnistui: "+result.test_files_failed+".":"");
   }catch(e){status.textContent="Jonon nollaus epäonnistui: "+e.message}
   finally{resetQueue.disabled=false}
 });
