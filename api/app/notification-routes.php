@@ -144,10 +144,43 @@ if ($route === '/v1/notifications/queue' && $method === 'GET') {
     Response::json(['notifications' => $rows]);
 }
 
+if ($route === '/v1/notifications/messages/retry' && $method === 'POST') {
+    $user = requireUser($pdo, 'system.manage');
+    requireWriteCsrf($user);
+    $body = Response::body();
+    $id = $body['id'] ?? null;
+    if (!is_int($id) || $id < 1) Response::json(['error' => 'invalid_id'], 422);
+    $pdo->exec('BEGIN IMMEDIATE');
+    try {
+        $stmt = $pdo->prepare("SELECT queue_ids FROM notification_messages WHERE id=? AND status IN ('sent','failed','test')");
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            $pdo->exec('ROLLBACK');
+            Response::json(['error' => 'message_not_found'], 404);
+        }
+        $ids = json_decode((string) $row['queue_ids'], true);
+        if (!is_array($ids) || !$ids) throw new RuntimeException('Invalid message queue IDs');
+        $retry = $pdo->prepare("UPDATE notification_queue SET status='pending', attempts=0 WHERE id=?");
+        $count = 0;
+        foreach ($ids as $queueId) {
+            if (!is_int($queueId) || $queueId < 1) throw new RuntimeException('Invalid queue ID');
+            $retry->execute([$queueId]);
+            $count += $retry->rowCount();
+        }
+        $pdo->prepare('DELETE FROM notification_messages WHERE id=?')->execute([$id]);
+        $pdo->exec('COMMIT');
+    } catch (Throwable $e) {
+        $pdo->exec('ROLLBACK');
+        throw $e;
+    }
+    Response::json(['retried' => $count]);
+}
+
 if ($route === '/v1/notifications/queue/reset' && $method === 'POST') {
     $user = requireUser($pdo, 'system.manage');
     requireWriteCsrf($user);
-    // Reset observation history together with unsent queue rows. Sent deliveries remain intact.
+    // Reset observation history and requeue sent deliveries for another attempt.
     $pdo->exec('BEGIN IMMEDIATE');
     try {
         $count = $pdo->exec("DELETE FROM notification_queue WHERE status IN ('pending','test','failed')");
@@ -173,5 +206,5 @@ if ($route === '/v1/notifications/queue/reset' && $method === 'POST') {
             }
         }
     }
-    Response::json(['deleted' => $count, 'seen_deleted' => $seenDeleted, 'test_files_deleted' => $testFilesDeleted, 'test_files_failed' => $testFilesFailed]);
+    Response::json(['deleted' => $count, 'sent_requeued' => $sentReset, 'sent_messages_deleted' => $messagesReset, 'seen_deleted' => $seenDeleted, 'test_files_deleted' => $testFilesDeleted, 'test_files_failed' => $testFilesFailed]);
 }
