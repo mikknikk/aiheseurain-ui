@@ -138,6 +138,7 @@ function editor(rule={}){
     finally{save.disabled=false}
   });
   list.append(form);
+  return form;
 }
 async function loadRules(){
   const data=await window.AiheseurainAccount.request("/v1/notifications/rules");
@@ -161,7 +162,10 @@ async function initialize(){
     await loadQueue();
   }catch(error){accessError.hidden=false;accessError.textContent="Ilmoitusten lataus epäonnistui: "+error.message}
 }
-addButton.addEventListener("click",()=>editor());
+addButton.addEventListener("click",()=>{
+  const form=editor();
+  form.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});
+});
 window.addEventListener("aiheseurain:account-change",()=>{const account=window.AiheseurainAccount;if(account?.hasPermission("system.manage")){loadRules().catch(error=>status.textContent=error.message);loadQueue().catch(error=>status.textContent="Ilmoitusten lataus epäonnistui: "+error.message)}else{list.replaceChildren();queueList.replaceChildren();section.hidden=true;accessError.hidden=false;accessError.textContent="Ilmoitusten hallintaan tarvitaan ylläpitäjän oikeudet."}});
 initialize();
 
