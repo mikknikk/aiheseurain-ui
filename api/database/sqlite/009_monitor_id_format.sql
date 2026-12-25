@@ -1,0 +1,16 @@
+UPDATE notification_rules SET monitor_id = 'striimauskulttuuri_news-report_striimaajat-ja-aiheet' WHERE monitor_id = 'striimauskulttuuri-news-report';
+UPDATE notification_rules SET monitor_id = 'euroviisut_news-report' WHERE monitor_id = 'euroviisut-news-report';
+UPDATE notification_rules SET monitor_id = 'tokusatsu_review' WHERE monitor_id = 'tokusatsu-review';
+UPDATE notification_rules SET monitor_id = 'taylor-swift_news-report' WHERE monitor_id = 'taylor-swift-news-report';
+UPDATE notification_rules SET monitor_id = 'gurmeet-ram-rahim_news-report' WHERE monitor_id = 'gurmeet-ram-rahim-news-report';
+UPDATE notification_rules SET monitor_id = 'avaruus_news-report' WHERE monitor_id = 'avaruus-news-report';
+UPDATE notification_rules SET monitor_id = 'tolkien_news-report' WHERE monitor_id = 'tolkien-news-report';
+UPDATE notification_rules SET monitor_id = 'ohjelmoitava-elektroniikka_practical-guide' WHERE monitor_id = 'ohjelmoitava-elektroniikka-practical-guide';
+UPDATE notification_rules SET monitor_id = 'muumit_news-report' WHERE monitor_id = 'muumit-news-report';
+UPDATE notification_rules SET monitor_id = 'intialaiset-elokuvat_news-report_intialaiset-elokuvantekijat' WHERE monitor_id = 'intialaiset-elokuvat-news-report';
+UPDATE notification_rules SET monitor_id = 'intialaiset-elokuvat_screening-monitor' WHERE monitor_id = 'intialaiset-elokuvat-screening-monitor';
+UPDATE notification_rules SET monitor_id = 'wakaliwood_news-report' WHERE monitor_id = 'wakaliwood-news-report';
+UPDATE notification_rules SET monitor_id = 'muumit_event-monitor' WHERE monitor_id = 'muumit-event-monitor';
+UPDATE notification_rules SET monitor_id = 'shakkidraamat_news-report' WHERE monitor_id = 'shakkidraamat-news-report';
+UPDATE notification_rules SET monitor_id = 'uutiset_news-report' WHERE monitor_id = 'uutiset-news-report';
+UPDATE notification_rules SET monitor_id = 'tokusatsu_news-report' WHERE monitor_id = 'tokusatsu-news-report';
