@@ -28,6 +28,8 @@ declare(strict_types=1);
 return [
     'database_path' => '/home/aiheseurain/aiheseurain/data/database.sqlite3',
     'app_key' => 'REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS',
+    'github_repository' => 'mikknikk/aiheseurain',
+    'github_token' => 'REPLACE_WITH_A_FINE_GRAINED_TOKEN',
 ];
 ```
 
@@ -37,7 +39,7 @@ Generate the app key with PHP's cryptographically secure random generator, for e
 php83 -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
 ```
 
-Keep the config file out of Git and restrict its permissions (for example, mode 600). The data directory must exist and be writable by the PHP-FPM application user (directory mode 700 is a suitable starting point).
+Keep the config file out of Git and restrict its permissions (for example, mode 600). The data directory must exist and be writable by the PHP-FPM application user (directory mode 700 is a suitable starting point). The GitHub token must have Contents read and write access to the configured repository; never expose it to browser code. Monitor-registry GitHub requests use PHP cURL when available, with HTTPS stream access as a fallback. Ensure the cURL extension is enabled for the PHP-FPM runtime, not only CLI.
 
 ## Initial administrator
 
