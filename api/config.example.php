@@ -8,4 +8,7 @@ declare(strict_types=1);
 return [
     'database_path' => '/home/aiheseurain/aiheseurain/data/database.sqlite3',
     'app_key' => 'REPLACE_WITH_AT_LEAST_32_RANDOM_SECRET_CHARACTERS',
+    // Fine-grained GitHub token: Contents read/write on mikknikk/aiheseurain.
+    'github_repository' => 'mikknikk/aiheseurain',
+    'github_token' => 'REPLACE_WITH_GITHUB_CONTENTS_TOKEN',
 ];
