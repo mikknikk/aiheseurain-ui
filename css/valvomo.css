@@ -43,7 +43,7 @@
 .topic-filter-option[aria-pressed=true]{border-color:#b7cdbb;background:#e8f0e9;color:#173f2b;font-weight:750}
 .topic-filter-option:focus-visible,.topic-filter-disclosure>summary:focus-visible{outline:3px solid #155eef;outline-offset:2px}
 @media(min-width:761px){.topic-filter-disclosure[open] .topic-filter-list{position:absolute;z-index:5;right:0;top:calc(100% + 6px);min-width:100%;}}
-@media(max-width:760px){.app-subnav{padding:8px 17px;gap:6px}.app-subnav a{flex:1;justify-content:center;min-height:44px;padding:8px 10px}.topic-filter-disclosure{width:100%}.topic-filter-list{max-height:55vh}}
+@media(max-width:760px){.app-subnav{flex-wrap:wrap;padding:8px 17px;gap:6px}.app-subnav a{box-sizing:border-box;flex:1 1 90px;min-width:0;justify-content:center;min-height:44px;padding:8px 10px;text-align:center;white-space:normal}.topic-filter-disclosure{width:100%}.topic-filter-list{max-height:55vh}}
 
 /* Notification settings page */
 .notification-rules{display:grid;gap:14px;margin-top:18px}
