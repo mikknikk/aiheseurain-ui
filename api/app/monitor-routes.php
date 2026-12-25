@@ -399,6 +399,21 @@ function monitorQueuePositions(array $queue): array
     return $positions;
 }
 
+function monitorCurrentTaskId(): ?string
+{
+    [, $repository] = monitorRepositorySettings();
+    $file = monitorGithubRequest('GET', '/repos/' . $repository . '/contents/tasks/current-task.json?ref=main');
+    if (!isset($file['content']) || !is_string($file['content'])) {
+        Response::json(['error' => 'monitor_current_task_unavailable'], 502);
+    }
+    $raw = base64_decode(str_replace("\\n", '', $file['content']), true);
+    $task = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($task) || !is_string($task['monitor_id'] ?? null)) {
+        return null;
+    }
+    return $task['monitor_id'];
+}
+
 function monitorQueuePrepend(array $monitor): array
 {
     [$queue, $queueSha, $repository] = monitorQueueRead();
@@ -465,8 +480,10 @@ if ($route === '/v1/monitors' && $method === 'GET') {
         }
     }
     $queuePositions = $canEdit ? monitorQueuePositions(monitorQueueRead()[0]) : [];
+    $currentTaskMonitorId = $canEdit ? monitorCurrentTaskId() : null;
     Response::json(['monitors' => $registry['monitors'], 'can_edit' => $canEdit,
-        'queue_positions' => $queuePositions, 'queue_available' => $canEdit]);
+        'queue_positions' => $queuePositions, 'current_task_monitor_id' => $currentTaskMonitorId,
+        'queue_available' => $canEdit]);
 }
 
 if ($route === '/v1/monitors' && $method === 'POST') {
