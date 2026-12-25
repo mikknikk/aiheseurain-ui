@@ -373,6 +373,45 @@ function monitorPublicationEnsureFeed(array $monitor): void
     }
 }
 
+function monitorQueuePrepend(array $monitor): array
+{
+    [, $repository] = monitorRepositorySettings();
+    $currentFile = monitorGithubRequest('GET', '/repos/' . $repository . '/contents/tasks/current-task.json?ref=main');
+    $queueFile = monitorGithubRequest('GET', '/repos/' . $repository . '/contents/tasks/task-queue.json?ref=main');
+    foreach ([$currentFile, $queueFile] as $file) {
+        if (!isset($file['content'], $file['sha']) || !is_string($file['content']) || !is_string($file['sha'])) {
+            Response::json(['error' => 'monitor_task_queue_unavailable'], 502);
+        }
+    }
+    $currentRaw = base64_decode(str_replace("\\n", '', $currentFile['content']), true);
+    $queueRaw = base64_decode(str_replace("\\n", '', $queueFile['content']), true);
+    $current = is_string($currentRaw) ? json_decode($currentRaw, true) : null;
+    $queue = is_string($queueRaw) ? json_decode($queueRaw, true) : null;
+    if (!is_array($current) || !is_array($queue) || !array_is_list($queue)) {
+        Response::json(['error' => 'monitor_task_queue_invalid'], 502);
+    }
+    if (($current['monitor_id'] ?? null) === $monitor['monitor_id']) {
+        Response::json(['error' => 'monitor_task_already_current'], 409);
+    }
+    $queue = array_values(array_filter($queue, static function ($task) use ($monitor) {
+        return !is_array($task) || ($task['monitor_id'] ?? null) !== $monitor['monitor_id'];
+    }));
+    array_unshift($queue, [
+        'monitor_id' => $monitor['monitor_id'],
+        'topic_id' => $monitor['topic_id'],
+        'task_type_id' => $monitor['task_type_id'],
+        'profiles' => $monitor['profiles'],
+        'period_start' => $monitor['initial_period_start'] ?? null,
+    ]);
+    $result = monitorGithubRequest('PUT', '/repos/' . $repository . '/contents/tasks/task-queue.json', [
+        'message' => 'Queue monitor task ' . $monitor['monitor_id'],
+        'content' => base64_encode(json_encode($queue, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\\n"),
+        'sha' => $queueFile['sha'],
+        'branch' => 'main',
+    ]);
+    return ['queued' => true, 'commit' => $result['commit']['sha'] ?? null];
+}
+
 function monitorInputProfiles($value): ?array
 {
     if (!is_array($value) || count($value) > 30) return null;
@@ -422,11 +461,12 @@ if ($route === '/v1/monitors' && $method === 'POST') {
     $displayName = trim((string) ($body['display_name'] ?? ''));
     $profiles = monitorInputProfiles($body['profiles'] ?? []);
     $active = $body['active'] ?? true;
+    $enqueueTask = $body['enqueue_task'] ?? false;
     $slug = '/^[a-z0-9]+(?:-[a-z0-9]+)*(?:_[a-z0-9]+(?:-[a-z0-9]+)*)*$/D';
     if (!is_string($monitorId) || !preg_match($slug, $monitorId) || strlen($monitorId) > 80
         || !is_string($topicId) || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $topicId)
         || !is_string($taskTypeId) || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $taskTypeId)
-        || $displayName === '' || strlen($displayName) > 160 || $profiles === null || !is_bool($active)) {
+        || $displayName === '' || strlen($displayName) > 160 || $profiles === null || !is_bool($active) || !is_bool($enqueueTask)) {
         Response::json(['error' => 'invalid_monitor_definition'], 422);
     }
     [$registry, $sha, $repository] = monitorRegistryRead();
@@ -458,8 +498,9 @@ if ($route === '/v1/monitors' && $method === 'POST') {
     monitorPublicationEnsureFeed($monitor);
     $registry['monitors'][] = $monitor;
     $commit = monitorRegistryWrite($registry, (string) $sha, $repository, 'Add monitor ' . $monitorId);
-    audit($pdo, (int) $actor['user_id'], 'monitor.create', 'monitor', $monitorId, ['commit' => $commit]);
-    Response::json(['monitor' => $monitor, 'commit' => $commit], 201);
+    $queueResult = $enqueueTask ? monitorQueuePrepend($monitor) : ['queued' => false];
+    audit($pdo, (int) $actor['user_id'], 'monitor.create', 'monitor', $monitorId, ['commit' => $commit, 'queued' => $queueResult['queued']]);
+    Response::json(['monitor' => $monitor, 'commit' => $commit, 'queue' => $queueResult], 201);
 }
 
 if (preg_match('#^/v1/monitors/([a-z0-9_-]{1,80})$#D', $route, $matches)
