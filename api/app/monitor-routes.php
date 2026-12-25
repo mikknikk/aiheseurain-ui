@@ -443,6 +443,44 @@ function monitorQueuePrepend(array $monitor): array
     return ['queued' => true, 'queue_position' => 1, 'commit' => $result['commit']['sha'] ?? null];
 }
 
+function monitorAllowedIds(string $directory): array
+{
+    [, $repository] = monitorRepositorySettings();
+    $entries = monitorGithubRequest(
+        'GET',
+        '/repos/' . $repository . '/contents/docs/' . $directory . '?ref=main'
+    );
+    if (!is_array($entries) || !array_is_list($entries)) {
+        Response::json(['error' => 'monitor_options_unavailable'], 502);
+    }
+    $ids = [];
+    foreach ($entries as $entry) {
+        if (!is_array($entry) || ($entry['type'] ?? null) !== 'file'
+            || !is_string($entry['name'] ?? null)
+            || !preg_match('/^([a-z0-9]+(?:-[a-z0-9]+)*)\\.md$/D', $entry['name'], $match)) {
+            continue;
+        }
+        $ids[] = $match[1];
+    }
+    sort($ids, SORT_STRING);
+    if (!$ids) Response::json(['error' => 'monitor_options_empty'], 502);
+    return $ids;
+}
+
+function monitorAllowedOptions(): array
+{
+    return [
+        'topics' => monitorAllowedIds('topics'),
+        'task_types' => monitorAllowedIds('task-types'),
+        'profiles' => monitorAllowedIds('profiles'),
+    ];
+}
+
+if ($route === '/v1/monitor-options' && $method === 'GET') {
+    requireUser($pdo, 'tasks.edit');
+    Response::json(monitorAllowedOptions());
+}
+
 function monitorInputProfiles($value): ?array
 {
     if (!is_array($value) || count($value) > 30) return null;
