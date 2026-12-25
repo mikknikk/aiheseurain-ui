@@ -66,7 +66,7 @@ const topics = {
   try {
     await page.goto("http://127.0.0.1:4173/valvomo/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Valvomo" }).waitFor();
-    await page.getByRole("link", { name: "Seurantojen hallinta" }).waitFor();
+    await page.getByRole("link", { name: "Seurantakohteet" }).waitFor();
     assert.equal(await page.locator("#monitor-management").count(), 0, "Monitor management must not be embedded in the overview page.");
     await page.getByText("Tiedot päivitetty").waitFor();
 
