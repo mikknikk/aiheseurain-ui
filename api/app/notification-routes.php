@@ -85,7 +85,7 @@ if ($route === '/v1/notifications/webhooks' && $method === 'GET') {
 if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'DELETE'], true)) {
     $user = requireUser($pdo, 'system.manage');
     if ($method === 'GET') {
-        $rows = $pdo->query('SELECT id, enabled, event_type, topic_id, channel, publication_after, screening_after FROM notification_rules ORDER BY id')->fetchAll();
+        $rows = $pdo->query('SELECT id, enabled, event_type, topic_id, channel, publication_after, screening_after, monitor_id FROM notification_rules ORDER BY id')->fetchAll();
         Response::json(['rules' => $rows]);
     }
     requireWriteCsrf($user);
@@ -101,6 +101,7 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'D
     $kind = $body['event_type'] ?? '';
     $channel = $body['channel'] ?? '';
     $topic = $body['topic_id'] ?? null;
+    $monitor = $body['monitor_id'] ?? null;
     $webhooks = notificationWebhookConfig();
     $channelName = is_string($channel) && str_starts_with($channel, 'discord:')
         ? substr($channel, strlen('discord:'))
@@ -110,6 +111,7 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'D
         || !$configured
         || !preg_match('/^[a-z0-9_-]{1,64}$/D', $channelName)
         || ($topic !== null && (!is_string($topic) || !preg_match('/^[a-z0-9_-]{1,100}$/', $topic)))
+        || ($monitor !== null && (!is_string($monitor) || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $monitor) || strlen($monitor) > 80))
         || !is_bool($body['enabled'] ?? null)) {
         Response::json(['error' => 'invalid_notification_rule'], 422);
     }
@@ -120,13 +122,13 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'D
     foreach ([$publicationAfter, $screeningAfter] as $cutoff) {
         if ($cutoff !== null && (!is_string($cutoff) || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D', $cutoff))) Response::json(['error' => 'invalid_notification_cutoff'], 422);
     }
-    $values = [(int) $body['enabled'], $kind, $topic, 'discord:' . $channelName, $publicationAfter, $screeningAfter];
+    $values = [(int) $body['enabled'], $kind, $topic, 'discord:' . $channelName, $publicationAfter, $screeningAfter, $monitor];
     if ($id === null) {
-        $pdo->prepare('INSERT INTO notification_rules(enabled,event_type,topic_id,channel,publication_after,screening_after) VALUES (?,?,?,?,?,?)')->execute($values);
+        $pdo->prepare('INSERT INTO notification_rules(enabled,event_type,topic_id,channel,publication_after,screening_after,monitor_id) VALUES (?,?,?,?,?,?,?)')->execute($values);
         $id = (int) $pdo->lastInsertId();
     } else {
         $values[] = $id;
-        $stmt = $pdo->prepare('UPDATE notification_rules SET enabled=?,event_type=?,topic_id=?,channel=?,publication_after=?,screening_after=? WHERE id=?');
+        $stmt = $pdo->prepare('UPDATE notification_rules SET enabled=?,event_type=?,topic_id=?,channel=?,publication_after=?,screening_after=?,monitor_id=? WHERE id=?');
         $stmt->execute($values);
         if (!$stmt->rowCount()) Response::json(['error' => 'rule_not_found'], 404);
     }
