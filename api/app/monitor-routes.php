@@ -133,24 +133,29 @@ function monitorInputProfiles($value): ?array
 }
 
 if ($route === '/v1/monitors' && $method === 'GET') {
-    $databasePath = AppConfig::values()['database_path'];
-    $registryPath = dirname(dirname($databasePath)) . '/tasks/monitors.json';
-    $raw = is_file($registryPath) ? file_get_contents($registryPath) : false;
-    $registry = is_string($raw) ? json_decode($raw, true) : null;
-    if (!is_array($registry) || ($registry['schema_version'] ?? null) !== 1
-        || !is_array($registry['monitors'] ?? null)) {
-        Response::json(['error' => 'monitor_registry_unavailable'], 503);
-    }
-    $seen = [];
-    foreach ($registry['monitors'] as $monitor) {
-        if (!is_array($monitor) || !monitorDefinitionValid($monitor)
-            || isset($seen[$monitor['monitor_id']])) {
-            Response::json(['error' => 'monitor_registry_invalid'], 500);
-        }
-        $seen[$monitor['monitor_id']] = true;
-    }
     $config = AppConfig::values();
     $canEdit = is_string($config['github_token'] ?? null) && trim($config['github_token']) !== '';
+    if ($canEdit) {
+        // Read the canonical GitHub version after a write, even before deployment finishes.
+        [$registry] = monitorRegistryRead();
+    } else {
+        $databasePath = $config['database_path'];
+        $registryPath = dirname(dirname($databasePath)) . '/tasks/monitors.json';
+        $raw = is_file($registryPath) ? file_get_contents($registryPath) : false;
+        $registry = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($registry) || ($registry['schema_version'] ?? null) !== 1
+            || !is_array($registry['monitors'] ?? null)) {
+            Response::json(['error' => 'monitor_registry_unavailable'], 503);
+        }
+        $seen = [];
+        foreach ($registry['monitors'] as $monitor) {
+            if (!is_array($monitor) || !monitorDefinitionValid($monitor)
+                || isset($seen[$monitor['monitor_id']])) {
+                Response::json(['error' => 'monitor_registry_invalid'], 500);
+            }
+            $seen[$monitor['monitor_id']] = true;
+        }
+    }
     Response::json(['monitors' => $registry['monitors'], 'can_edit' => $canEdit]);
 }
 
@@ -184,7 +189,9 @@ if ($route === '/v1/monitors' && $method === 'POST') {
         'active' => $active,
     ];
     if (isset($body['initial_period_start'])) {
-        if (!is_string($body['initial_period_start']) || strtotime($body['initial_period_start']) === false) {
+        if (!is_string($body['initial_period_start'])
+            || !preg_match('/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2})?(?:Z|[+-]\\d{2}:\\d{2})$/D', $body['initial_period_start'])
+            || strtotime($body['initial_period_start']) === false) {
             Response::json(['error' => 'invalid_initial_period_start'], 422);
         }
         $monitor['initial_period_start'] = $body['initial_period_start'];
