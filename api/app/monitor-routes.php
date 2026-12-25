@@ -541,6 +541,12 @@ if ($route === '/v1/monitors' && $method === 'POST') {
         || $displayName === '' || strlen($displayName) > 160 || $profiles === null || !is_bool($active)) {
         Response::json(['error' => 'invalid_monitor_definition'], 422);
     }
+    $allowedOptions = monitorAllowedOptions();
+    if (!in_array($topicId, $allowedOptions['topics'], true)
+        || !in_array($taskTypeId, $allowedOptions['task_types'], true)
+        || array_diff($profiles, $allowedOptions['profiles'])) {
+        Response::json(['error' => 'monitor_option_not_allowed'], 422);
+    }
     [$registry, $sha, $repository] = monitorRegistryRead();
     foreach ($registry['monitors'] as $existing) {
         if ($existing['monitor_id'] === $monitorId) Response::json(['error' => 'monitor_id_already_used'], 409);
