@@ -38,6 +38,7 @@
           <label class="notification-field notification-topic-field">Feedin kuvaus (valinnainen, enintään 500 merkkiä)<textarea name="feed_description" maxlength="500" rows="3" placeholder="Kuvaus, joka näytetään RSS-syötteen kuvauksena."></textarea></label>
           <label class="notification-field notification-topic-field">Ensimmäisen jakson alku (valinnainen, ISO 8601 aikavyöhykkeellä)<input name="initial_period_start" placeholder="2026-12-25T18:00:00+02:00"></label>
           <label class="notification-enabled"><input name="active" type="checkbox" checked> Aktiivinen</label>
+          <label class="notification-enabled"><input name="enqueue_task" type="checkbox"> Lisää tehtävä task-queuen kärkeen</label>
         </fieldset>
         <div class="notification-actions"><button id="monitor-form-cancel" class="notification-delete-button" type="button" hidden>Peruuta muokkaus</button><button class="content-refresh-button" type="submit">Tallenna seuranta</button></div>
       </form>
