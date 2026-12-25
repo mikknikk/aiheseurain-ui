@@ -519,6 +519,40 @@ if ($route === '/v1/monitors' && $method === 'POST') {
     Response::json(['monitor' => $monitor, 'commit' => $commit], 201);
 }
 
+if (preg_match('#^/v1/monitors/([a-z0-9_-]{1,80})/queue-remove$#D', $route, $matches)
+    && $method === 'POST') {
+    $actor = requireUser($pdo, 'tasks.edit');
+    requireWriteCsrf($actor);
+    $monitorId = $matches[1];
+    [$registry] = monitorRegistryRead();
+    $exists = false;
+    foreach ($registry['monitors'] as $entry) {
+        if ($entry['monitor_id'] === $monitorId) { $exists = true; break; }
+    }
+    if (!$exists) Response::json(['error' => 'monitor_not_found'], 404);
+    [$queue, $queueSha, $repository] = monitorQueueRead();
+    $remaining = array_values(array_filter($queue, static function ($task) use ($monitorId) {
+        return !is_array($task) || ($task['monitor_id'] ?? null) !== $monitorId;
+    }));
+    $removed = count($queue) - count($remaining);
+    if ($removed === 0) {
+        Response::json(['monitor_id' => $monitorId, 'removed' => 0, 'queue_positions' => monitorQueuePositions($queue)]);
+    }
+    if (!is_string($queueSha) || $queueSha === '') {
+        Response::json(['error' => 'monitor_task_queue_unavailable'], 502);
+    }
+    $result = monitorGithubRequest('PUT', '/repos/' . $repository . '/contents/tasks/task-queue.json', [
+        'message' => 'Remove monitor task from queue: ' . $monitorId,
+        'content' => base64_encode(json_encode($remaining, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n"),
+        'sha' => $queueSha,
+        'branch' => 'main',
+    ]);
+    $queueResult = ['removed' => $removed, 'queue_positions' => monitorQueuePositions($remaining),
+        'commit' => $result['commit']['sha'] ?? null];
+    audit($pdo, (int) $actor['user_id'], 'monitor.queue_remove', 'monitor', $monitorId, $queueResult);
+    Response::json(['monitor_id' => $monitorId] + $queueResult);
+}
+
 if (preg_match('#^/v1/monitors/([a-z0-9_-]{1,80})/queue-first$#D', $route, $matches)
     && $method === 'POST') {
     $actor = requireUser($pdo, 'tasks.edit');
