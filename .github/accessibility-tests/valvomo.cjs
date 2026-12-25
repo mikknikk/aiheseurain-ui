@@ -82,6 +82,8 @@ const topics = {
       "The overview should render all seven metric cards.");
     assert.equal(await page.locator("#tasks-body tr").count(), 2,
       "Both fixture tasks should be rendered.");
+    assert.equal(await page.locator("#tasks-body tr:first-child td:nth-child(2)").textContent(), "uutiset-eurooppa",
+      "The task table should display its monitor identity.");
 
     const initialAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
