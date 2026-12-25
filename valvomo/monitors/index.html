@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17251f">
+  <title>Aiheseurain – Valvomo – Seurantojen hallinta</title>
+  <link rel="stylesheet" href="../../css/lukija.css?v=__ASSET_VERSION__">
+  <link rel="stylesheet" href="../../css/common.css?v=__ASSET_VERSION__">
+  <link rel="stylesheet" href="../../css/valvomo.css?v=__ASSET_VERSION__">
+  <script src="../../js/account-core.js?v=__ASSET_VERSION__" defer></script>
+  <script src="../../js/account-ui.js?v=__ASSET_VERSION__" defer></script>
+  <script src="../../js/back-to-top.js?v=__ASSET_VERSION__" defer></script>
+  <script type="module" src="app.js?v=__ASSET_VERSION__"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Siirry sisältöön</a>
+  <header class="site-topbar">
+    <a class="site-brand" href="../../"><span class="site-brand-mark" aria-hidden="true">A</span><span><strong>Aiheseurain</strong><small>Valvomo</small></span></a>
+    <nav class="site-nav" aria-label="Päänavigaatio"><a href="../../">Etusivu</a><a href="../../lukija/">Lukija</a><a href="../" aria-current="page">Valvomo</a></nav>
+    <div class="site-account-placeholder" data-account-ui aria-label="Käyttäjätili"></div>
+  </header>
+  <nav class="app-subnav" aria-label="Valvomon sivut"><a href="../">Etusivu</a><a href="./" aria-current="page">Seurantojen hallinta</a><a href="../notifications/">Ilmoitukset</a></nav>
+  <main id="main" class="valvomo-main">
+    <header class="page-heading valvomo-heading"><div><p class="eyebrow">SEURANTOJEN MÄÄRITTELY</p><h1>Seurantojen hallinta</h1><p class="page-description">Luo, muokkaa ja aktivoi seurantoja. Seurannan tunniste on pysyvä; käytöstä poistettu seuranta säilyttää historiansa.</p></div></header>
+    <section id="monitor-management" aria-labelledby="monitor-management-heading" hidden>
+      <div class="section-heading"><h2 id="monitor-management-heading">Seurantojen hallinta</h2><p id="monitor-management-status" class="muted" aria-live="polite"></p></div>
+      <p class="muted">Seurannan tunniste on pysyvä. Seurannan poistamisen sijaan se deaktivoidaan, jolloin historia säilyy.</p>
+      <div class="table-wrap"><table><caption class="visually-hidden">Seurantojen määrittelyt</caption><thead><tr><th scope="col">Nimi</th><th scope="col">Tunniste</th><th scope="col">Aihe / tehtävätyyppi</th><th scope="col">Profiilit</th><th scope="col">Tila</th><th scope="col">Toiminnot</th></tr></thead><tbody id="monitor-management-body"><tr><td colspan="6">Ladataan seurantoja…</td></tr></tbody></table></div>
+      <form id="monitor-form" class="notification-rule-form" style="margin-top:16px">
+        <fieldset>
+          <legend id="monitor-form-heading">Luo uusi seuranta</legend>
+          <label class="notification-field">Monitor ID<input name="monitor_id" required maxlength="80" pattern="[a-z0-9]+([_-][a-z0-9]+)*" autocomplete="off"></label>
+          <label class="notification-field">Näyttönimi<input name="display_name" required maxlength="160"></label>
+          <label class="notification-field">Aiheen tunniste<input name="topic_id" required pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+          <label class="notification-field">Tehtävätyypin tunniste<input name="task_type_id" required pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+          <label class="notification-field notification-topic-field">Profiilit (pilkuilla erotettuina)<input name="profiles" placeholder="esim. alueprofiili, toinen-profiili"></label>
+          <label class="notification-field notification-topic-field">Ensimmäisen jakson alku (valinnainen, ISO 8601 aikavyöhykkeellä)<input name="initial_period_start" placeholder="2026-12-25T18:00:00+02:00"></label>
+          <label class="notification-enabled"><input name="active" type="checkbox" checked> Aktiivinen</label>
+        </fieldset>
+        <div class="notification-actions"><button id="monitor-form-cancel" class="notification-delete-button" type="button" hidden>Peruuta muokkaus</button><button class="content-refresh-button" type="submit">Tallenna seuranta</button></div>
+      </form>
+    </section>
+    <div id="monitor-page-access-error" class="error" role="alert" hidden></div>
+  </main>
+  <footer class="valvomo-footer">Aiheseurain · Valvomo</footer>
+</body>
+</html>
