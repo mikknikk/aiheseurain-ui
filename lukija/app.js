@@ -7,6 +7,7 @@
     articles: [],
     activeTopic: "all",
     activeType: "all",
+    activeMonitor: "",
     search: "",
     sort: "newest",
     readFilter: "all",
@@ -514,6 +515,7 @@
         guid,
         topicId: feed.topic_id,
         taskTypeId: feed.task_type_id || "rss",
+        monitorId: Array.from(item.children).find(node => node.localName === "category" && node.getAttribute("domain") === "monitor")?.textContent.trim() || "",
         topicLabel: topicLabel(feed.topic_id),
         title,
         date: parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null,
@@ -738,6 +740,7 @@
     const requestedTopic = params.get("topic");
     const requestedType = params.get("type");
     const requestedGuid = params.get("guid");
+    state.activeMonitor = params.get("monitor") || "";
     const availableTopics = new Set(state.feeds.map(feed => feed.topic_id));
 
     // GUID identifies a publication; it must not infer the page's filters.
@@ -770,6 +773,7 @@
     const url = new URL(window.location.href);
     url.searchParams.delete("topic");
     url.searchParams.delete("type");
+    url.searchParams.delete("monitor");
     url.searchParams.delete("q");
     url.searchParams.delete("guid");
     url.searchParams.delete("read");
@@ -784,6 +788,7 @@
       url.searchParams.set("topic", state.activeTopic);
       if (state.activeType !== "all") url.searchParams.set("type", state.activeType);
     }
+    if (state.activeMonitor) url.searchParams.set("monitor", state.activeMonitor);
     if (state.search.trim()) {
       url.searchParams.set("q", state.search.trim());
     }
@@ -958,7 +963,7 @@
         !state.readIds.has(article.id) || state.expandedId === article.id;
       const bookmarkMatches = options.ignoreBookmarkFilter || !state.bookmarkFilter || state.bookmarkIds.has(article.id);
       const retained = !options.ignoreReadFilter && !options.ignoreBookmarkFilter && state.retainedIds.has(article.id);
-      return topicMatches && ((readMatches && bookmarkMatches) || retained) && (!query || searchable.includes(query));
+      return topicMatches && (!state.activeMonitor || article.monitorId === state.activeMonitor) && ((readMatches && bookmarkMatches) || retained) && (!query || searchable.includes(query));
     });
     articles.sort((a, b) => {
       const diff = (a.date?.getTime() || 0) - (b.date?.getTime() || 0);
@@ -983,6 +988,7 @@
     el.description.textContent = selectedTopic
       ? (state.activeType === "all" ? "Aiheen uusimmat julkaisut ja raportit." : "Tehtävätyyppi: " + taskTypeLabel(state.activeType))
       : "Aiheseuraimen seuranta-aiheiden uusimmat raportit yhdessä paikassa.";
+    if (state.activeMonitor) el.description.textContent += " · Seuranta: " + state.activeMonitor;
     const readCount = articles.filter(article => state.readIds.has(article.id)).length;
     el.summary.textContent = articles.length + " julkaisua · " + readCount + " luettu · " + (articles.length - readCount) + " lukematonta";
     el.markAllRead.disabled = !articles.some(article => !state.readIds.has(article.id));
