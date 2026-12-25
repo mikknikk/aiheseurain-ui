@@ -36,7 +36,7 @@
           <label class="notification-field">Tehtävätyypin tunniste<select name="task_type_id" required></select></label>
           <label class="notification-field">Profiilit <select name="profiles" multiple size="4" aria-describedby="monitor-profiles-help"></select><span id="monitor-profiles-help" class="muted">Voit valita useita profiileja. Valitse useita Ctrl- tai Command-näppäimen avulla.</span></label>
           <label class="notification-field notification-topic-field">Feedin kuvaus (valinnainen, enintään 500 merkkiä)<textarea name="feed_description" maxlength="500" rows="3" placeholder="Kuvaus, joka näytetään RSS-syötteen kuvauksena."></textarea></label>
-          <label class="notification-field notification-topic-field">Ensimmäisen jakson alku (valinnainen)<input name="initial_period_start" type="datetime-local"></label>
+          <div class="notification-field notification-topic-field"><label for="monitor-initial-period-start">Ensimmäisen jakson alku (valinnainen)<input id="monitor-initial-period-start" name="initial_period_start" type="datetime-local"></label><button id="monitor-initial-period-clear" class="notification-delete-button" type="button">Tyhjennä</button></div>
           <label class="notification-enabled"><input name="active" type="checkbox" checked> Aktiivinen</label>
         </fieldset>
         <div class="notification-actions"><button id="monitor-form-cancel" class="notification-delete-button" type="button" hidden>Peruuta muokkaus</button><button class="content-refresh-button" type="submit">Tallenna seuranta</button></div>
