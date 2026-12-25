@@ -45,4 +45,16 @@ check(monitorInputProfiles(['first-profile', 'second-profile']) === ['first-prof
 check(monitorInputProfiles(['first-profile', 'first-profile']) === null, 'Duplicate input profiles were accepted.');
 check(monitorInputProfiles(['Invalid Profile']) === null, 'An invalid profile ID was accepted.');
 
+check(monitorGithubFailureCode(0, [], false) === 'monitor_github_connection_failed', 'A transport failure was not classified.');
+check(monitorGithubFailureCode(401, [], true) === 'monitor_github_auth_failed', 'An invalid GitHub token was not classified.');
+check(monitorGithubFailureCode(403, [], true) === 'monitor_github_permission_denied', 'A permission failure was not classified.');
+check(monitorGithubFailureCode(403, ['x-ratelimit-remaining' => '0'], true) === 'monitor_github_rate_limited', 'A primary rate limit was not classified.');
+check(monitorGithubFailureCode(404, [], true) === 'monitor_github_resource_not_found', 'A missing GitHub resource was not classified.');
+check(monitorGithubFailureCode(409, [], true) === 'monitor_registry_conflict', 'A registry conflict was not classified.');
+check(monitorGithubFailureCode(422, [], true) === 'monitor_github_validation_failed', 'A GitHub validation error was not classified.');
+check(monitorGithubFailureCode(429, [], true) === 'monitor_github_rate_limited', 'An HTTP 429 was not classified.');
+check(monitorGithubFailureCode(503, [], true) === 'monitor_github_service_unavailable', 'A GitHub service failure was not classified.');
+check(monitorGithubFailureCode(200, [], false) === 'monitor_github_invalid_response', 'An invalid successful response was not classified.');
+check(monitorGithubFailureCode(200, [], true) === '', 'A successful GitHub response was classified as a failure.');
+
 echo "Monitor registry validation tests passed." . PHP_EOL;
