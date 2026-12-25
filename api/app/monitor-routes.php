@@ -47,34 +47,92 @@ function monitorGithubRequest(string $method, string $path, ?array $payload = nu
         'User-Agent: Aiheseurain-Monitor-Manager',
         'Content-Type: application/json',
     ];
-    $options = [
-        'http' => [
-            'method' => $method,
-            'header' => implode("\r\n", $headers),
-            'ignore_errors' => true,
-            'timeout' => 15,
-        ],
-    ];
-    if ($payload !== null) {
-        $encodedPayload = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if (!is_string($encodedPayload)) {
-            error_log('Monitor GitHub API request could not encode its JSON payload.');
-            Response::json(['error' => 'monitor_github_request_invalid'], 500);
-        }
-        $options['http']['content'] = $encodedPayload;
-    }
-
-    $context = stream_context_create($options);
-    $raw = @file_get_contents('https://api.github.com' . $path, false, $context);
-    $transportError = error_get_last();
+    $url = 'https://api.github.com' . $path;
+    $raw = false;
     $responseHeaders = [];
     $status = 0;
-    foreach ($http_response_header ?? [] as $header) {
-        if (preg_match('#^HTTP/\S+\s+(\d{3})#', $header, $match)) {
-            $status = (int) $match[1];
-        } elseif (str_contains($header, ':')) {
-            [$name, $value] = explode(':', $header, 2);
-            $responseHeaders[strtolower(trim($name))] = trim($value);
+    $transportError = '';
+
+    // Prefer cURL because PHP-FPM can have a different stream-wrapper setup
+    // from CLI, even when both use the same PHP version.
+    if (function_exists('curl_init')) {
+        $encodedPayload = null;
+        if ($payload !== null) {
+            $encodedPayload = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if (!is_string($encodedPayload)) {
+                error_log('Monitor GitHub API request could not encode its JSON payload.');
+                Response::json(['error' => 'monitor_github_request_invalid'], 500);
+            }
+        }
+
+        $curl = curl_init($url);
+        if ($curl === false) {
+            $transportError = 'curl_init_failed';
+        } else {
+            curl_setopt_array($curl, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CUSTOMREQUEST => $method,
+                CURLOPT_HTTPHEADER => $headers,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_TIMEOUT => 15,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$responseHeaders, &$status): int {
+                    $length = strlen($line);
+                    if (preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $match)) {
+                        $status = (int) $match[1];
+                        $responseHeaders = [];
+                    } elseif (strpos($line, ':') !== false) {
+                        [$name, $value] = explode(':', $line, 2);
+                        $responseHeaders[strtolower(trim($name))] = trim($value);
+                    }
+                    return $length;
+                },
+            ]);
+            if ($encodedPayload !== null) {
+                curl_setopt($curl, CURLOPT_POSTFIELDS, $encodedPayload);
+            }
+            $result = curl_exec($curl);
+            if ($result === false) {
+                $transportError = curl_error($curl);
+            } else {
+                $raw = $result;
+                $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            }
+            curl_close($curl);
+        }
+    } else {
+        // Compatibility fallback if cURL is not loaded in this PHP runtime.
+        $options = [
+            'http' => [
+                'method' => $method,
+                'header' => implode("\r\n", $headers),
+                'ignore_errors' => true,
+                'timeout' => 15,
+            ],
+        ];
+        if ($payload !== null) {
+            $encodedPayload = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if (!is_string($encodedPayload)) {
+                error_log('Monitor GitHub API request could not encode its JSON payload.');
+                Response::json(['error' => 'monitor_github_request_invalid'], 500);
+            }
+            $options['http']['content'] = $encodedPayload;
+        }
+        if (function_exists('error_clear_last')) error_clear_last();
+        $context = stream_context_create($options);
+        $raw = @file_get_contents($url, false, $context);
+        $lastError = error_get_last();
+        if (is_array($lastError) && isset($lastError['message'])) {
+            $transportError = (string) $lastError['message'];
+        }
+        foreach ($http_response_header ?? [] as $header) {
+            if (preg_match('#^HTTP/\S+\s+(\d{3})#', $header, $match)) {
+                $status = (int) $match[1];
+            } elseif (strpos($header, ':') !== false) {
+                [$name, $value] = explode(':', $header, 2);
+                $responseHeaders[strtolower(trim($name))] = trim($value);
+            }
         }
     }
 
@@ -91,9 +149,12 @@ function monitorGithubRequest(string $method, string $path, ?array $payload = nu
             . ' status=' . $status . ' error=' . $failure;
         if ($requestId !== null) $log .= ' request_id=' . $requestId;
         if ($githubMessage !== null && $githubMessage !== '') $log .= ' message=' . $githubMessage;
-        if ($status === 0 && is_array($transportError) && isset($transportError['message'])) {
-            $transportMessage = preg_replace('/[\x00-\x1F\x7F]/', ' ', (string) $transportError['message']);
-            $log .= ' transport=' . substr((string) $transportMessage, 0, 300);
+        if ($status === 0) {
+            $transportMessage = preg_replace('/[\x00-\x1F\x7F]/', ' ', $transportError);
+            $log .= ' transport=' . substr((string) $transportMessage, 0, 300)
+                . ' php=' . PHP_VERSION
+                . ' curl=' . (function_exists('curl_init') ? 'yes' : 'no')
+                . ' https_wrapper=' . (in_array('https', stream_get_wrappers(), true) ? 'yes' : 'no');
         }
         // Never log request headers, tokens, or request payloads.
         error_log($log);
