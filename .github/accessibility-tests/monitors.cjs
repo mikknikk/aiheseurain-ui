@@ -82,7 +82,7 @@ const assert = require("node:assert/strict");
     await page.getByText("Seuranta tallennettu.").waitFor();
     assert.equal(savedPayload.display_name, "Uutiset – Eurooppa ja lähialueet");
     assert.deepEqual(savedPayload.profiles, ["eurooppa", "lähialueet"]);
-    await page.getByRole("button", { name: "Tauota" }).click();
+    await rows.nth(0).getByRole("button", { name: "Tauota" }).click();
     await page.getByText("Seurannan tila päivitetty.").waitFor();
     assert.deepEqual(savedPayload, { active: false });
     assert.equal(await rows.nth(0).locator("td").nth(5).textContent(), "#2", "An already queued monitor must show its current position.");
