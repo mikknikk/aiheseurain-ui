@@ -4,6 +4,7 @@
   const INDEX_URL = new URL("../feeds/index.json", window.location.href);
   const state = {
     feeds: [],
+    monitorFeeds: [],
     articles: [],
     activeTopic: "all",
     activeType: "all",
@@ -665,6 +666,8 @@
         typeof feed.topic_id === "string" && !feed.monitor_id && feed.path.endsWith(".xml")
       );
 
+      state.monitorFeeds = index.feeds.filter(feed => feed && typeof feed.monitor_id === "string" && typeof feed.topic_id === "string" && typeof feed.path === "string");
+
       const results = await Promise.all(state.feeds.map(async feed => {
         try {
           const url = new URL(feed.path, INDEX_URL);
@@ -763,6 +766,10 @@
       ? requestedTopic
       : "all";
     state.activeType = state.activeTopic !== "all" && requestedType && state.feeds.some(feed => feed.topic_id === state.activeTopic && (feed.task_type_id || "rss") === requestedType) ? requestedType : "all";
+    if (state.activeMonitor && !state.monitorFeeds.some(feed =>
+      feed.monitor_id === state.activeMonitor && feed.topic_id === state.activeTopic &&
+      (feed.task_type_id || "rss") === state.activeType
+    )) state.activeMonitor = "";
     state.search = params.get("q") || "";
     const requestedSort = params.get("sort");
     state.sort = requestedSort === "oldest" ? "oldest" : "newest";
@@ -891,13 +898,24 @@
         for (const type of types) {
           const articles = state.articles.filter(article => article.topicId === topic && article.taskTypeId === type);
           sublist.append(makeTopicButton(topic, taskTypeLabel(type), articles.filter(article => !state.readIds.has(article.id)).length, articles.length, type));
+          const monitors = state.monitorFeeds.filter(feed => feed.topic_id === topic && (feed.task_type_id || "rss") === type);
+          if (state.activeType === type && monitors.length > 1) {
+            const monitorList = document.createElement("div");
+            monitorList.className = "topic-type-list";
+            monitorList.setAttribute("aria-label", "Monitorit: " + taskTypeLabel(type));
+            for (const feed of monitors.slice().sort((a, b) => a.monitor_id.localeCompare(b.monitor_id, "fi"))) {
+              const items = articles.filter(article => article.monitorId === feed.monitor_id);
+              monitorList.append(makeTopicButton(topic, feed.monitor_name || feed.monitor_id, items.filter(article => !state.readIds.has(article.id)).length, items.length, type, feed.monitor_id));
+            }
+            sublist.append(monitorList);
+          }
         }
         el.topics.append(sublist);
       }
     }
   }
 
-  function makeTopicButton(id, label, unreadCount, totalCount, type = "all") {
+  function makeTopicButton(id, label, unreadCount, totalCount, type = "all", monitor = "") {
     const button = document.createElement("a");
     const url = new URL(window.location.href);
     for (const key of ["topic", "type", "q", "guid", "read", "bookmarks", "sort"]) url.searchParams.delete(key);
@@ -905,13 +923,15 @@
       url.searchParams.set("topic", id);
       if (type !== "all") url.searchParams.set("type", type);
     }
+    if (monitor) url.searchParams.set("monitor", monitor);
     if (unreadCount > 0) url.searchParams.set("read", "unread");
     url.searchParams.set("sort", unreadCount > 0 ? "oldest" : "newest");
     button.href = url.href;
-    const selected = state.activeTopic === id && state.activeType === type;
+    const selected = state.activeTopic === id && state.activeType === type && state.activeMonitor === monitor;
     button.className = "topic-button" + (selected ? " active" : "") + (type !== "all" ? " topic-type-button" : "");
     if (type !== "all") button.dataset.type = type;
     button.dataset.topic = id;
+    if (monitor) button.dataset.monitor = monitor;
     if (selected) button.setAttribute("aria-current", "page");
     const topicLabelNode = document.createElement("span");
     topicLabelNode.className = "topic-label";
@@ -947,6 +967,7 @@
       state.retainedIds.clear();
       state.activeTopic = id;
       state.activeType = type;
+      state.activeMonitor = monitor;
       state.readFilter = unreadCount > 0 ? "unread" : "all";
       state.sort = unreadCount > 0 ? "oldest" : "newest";
       el.sort.value = state.sort;
@@ -959,7 +980,7 @@
         el.topicDisclosure.open = false;
         el.topicDisclosure.querySelector("summary").focus({ preventScroll: true });
       } else {
-        const selected = Array.from(el.topics.querySelectorAll(".topic-button")).find(item => item.dataset.topic === id && (item.dataset.type || "all") === type);
+        const selected = Array.from(el.topics.querySelectorAll(".topic-button")).find(item => item.dataset.topic === id && (item.dataset.type || "all") === type && (item.dataset.monitor || "") === monitor);
         if (selected) selected.focus({ preventScroll: true });
       }
     });
@@ -987,9 +1008,10 @@
   }
 
   function renderMonitorOptions() {
-    const monitorIds = Array.from(new Set(
-      state.articles.map(article => article.monitorId).filter(Boolean)
-    )).sort((a, b) => a.localeCompare(b, "fi"));
+    const monitorIds = Array.from(new Set(state.monitorFeeds.filter(feed =>
+      (state.activeTopic === "all" || feed.topic_id === state.activeTopic) &&
+      (state.activeType === "all" || (feed.task_type_id || "rss") === state.activeType)
+    ).map(feed => feed.monitor_id))).sort((a, b) => a.localeCompare(b, "fi"));
 
     el.monitor.replaceChildren();
     const allOption = document.createElement("option");
@@ -1011,6 +1033,7 @@
       el.monitor.append(missingOption);
     }
     el.monitor.value = state.activeMonitor;
+    el.monitor.parentElement.hidden = true;
   }
 
   function syncReadFilterControls() {
