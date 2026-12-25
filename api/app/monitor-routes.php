@@ -20,6 +20,23 @@ function monitorRepositorySettings(): array
     return [$token, $repository];
 }
 
+function monitorGithubFailureCode(int $status, array $headers, bool $validJson): string
+{
+    if ($status === 0) return 'monitor_github_connection_failed';
+    if ($status === 401) return 'monitor_github_auth_failed';
+    if ($status === 403) {
+        $remaining = $headers['x-ratelimit-remaining'] ?? null;
+        return $remaining === '0' ? 'monitor_github_rate_limited' : 'monitor_github_permission_denied';
+    }
+    if ($status === 404) return 'monitor_github_resource_not_found';
+    if ($status === 409) return 'monitor_registry_conflict';
+    if ($status === 422) return 'monitor_github_validation_failed';
+    if ($status === 429) return 'monitor_github_rate_limited';
+    if ($status >= 500) return 'monitor_github_service_unavailable';
+    if ($status < 200 || $status >= 300) return 'monitor_github_request_rejected';
+    return $validJson ? '' : 'monitor_github_invalid_response';
+}
+
 function monitorGithubRequest(string $method, string $path, ?array $payload = null): array
 {
     [$token] = monitorRepositorySettings();
@@ -39,20 +56,57 @@ function monitorGithubRequest(string $method, string $path, ?array $payload = nu
         ],
     ];
     if ($payload !== null) {
-        $options['http']['content'] = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $encodedPayload = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (!is_string($encodedPayload)) {
+            error_log('Monitor GitHub API request could not encode its JSON payload.');
+            Response::json(['error' => 'monitor_github_request_invalid'], 500);
+        }
+        $options['http']['content'] = $encodedPayload;
     }
+
     $context = stream_context_create($options);
     $raw = @file_get_contents('https://api.github.com' . $path, false, $context);
+    $transportError = error_get_last();
+    $responseHeaders = [];
     $status = 0;
     foreach ($http_response_header ?? [] as $header) {
         if (preg_match('#^HTTP/\S+\s+(\d{3})#', $header, $match)) {
             $status = (int) $match[1];
+        } elseif (str_contains($header, ':')) {
+            [$name, $value] = explode(':', $header, 2);
+            $responseHeaders[strtolower(trim($name))] = trim($value);
         }
     }
+
     $decoded = is_string($raw) ? json_decode($raw, true) : null;
-    if ($status < 200 || $status >= 300 || !is_array($decoded)) {
-        error_log('Monitor GitHub API request failed with HTTP ' . $status);
-        Response::json(['error' => $status === 409 ? 'monitor_registry_conflict' : 'monitor_repository_request_failed'], $status === 409 ? 409 : 502);
+    $validJson = is_array($decoded);
+    $failure = monitorGithubFailureCode($status, $responseHeaders, $validJson);
+    if ($failure !== '') {
+        $githubMessage = $validJson && is_string($decoded['message'] ?? null)
+            ? preg_replace('/[\x00-\x1F\x7F]/', ' ', $decoded['message'])
+            : null;
+        $githubMessage = is_string($githubMessage) ? substr($githubMessage, 0, 300) : null;
+        $requestId = $responseHeaders['x-github-request-id'] ?? null;
+        $log = 'Monitor GitHub API failure: method=' . $method
+            . ' status=' . $status . ' error=' . $failure;
+        if ($requestId !== null) $log .= ' request_id=' . $requestId;
+        if ($githubMessage !== null && $githubMessage !== '') $log .= ' message=' . $githubMessage;
+        if ($status === 0 && is_array($transportError) && isset($transportError['message'])) {
+            $transportMessage = preg_replace('/[\x00-\x1F\x7F]/', ' ', (string) $transportError['message']);
+            $log .= ' transport=' . substr((string) $transportMessage, 0, 300);
+        }
+        // Never log request headers, tokens, or request payloads.
+        error_log($log);
+
+        $response = ['error' => $failure];
+        if ($status > 0) $response['github_status'] = $status;
+        if ($requestId !== null && preg_match('/^[A-Za-z0-9-]{1,100}$/', $requestId)) {
+            $response['github_request_id'] = $requestId;
+        }
+        if (isset($responseHeaders['retry-after']) && ctype_digit($responseHeaders['retry-after'])) {
+            $response['retry_after'] = (int) $responseHeaders['retry-after'];
+        }
+        Response::json($response, $status === 409 ? 409 : 502);
     }
     return $decoded;
 }
