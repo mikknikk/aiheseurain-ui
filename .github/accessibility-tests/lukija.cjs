@@ -152,7 +152,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     status: 200, contentType: "application/rss+xml", body: `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Arvostelusyöte</title><item>
 <title>Yhden monitorin arvostelu</title><guid>review-guid-1</guid>
-<pubDate>Mon, 14 Dec 2026 11:00:00 +0200</pubDate>
+<pubDate>Sun, 13 Dec 2026 09:00:00 +0200</pubDate>
 <category domain="monitor">testi-review</category>
 <description><![CDATA[<p>Arvostelun kuvaus.</p>]]></description>
 <content:encoded><![CDATA[<p>Arvostelun sisältö.</p>]]></content:encoded>
