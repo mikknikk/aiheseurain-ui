@@ -14,6 +14,7 @@ async function request(route, options = {}) {
 
 export const api = {
   getMonitors: () => request("/v1/monitors"),
+  getMonitorOptions: () => request("/v1/monitor-options"),
   createMonitor: body => request("/v1/monitors", { method: "POST", body, csrf: true }),
   updateMonitor: (id, body) => request("/v1/monitors/" + encodeURIComponent(id), { method: "PUT", body, csrf: true }),
   setMonitorActive: (id, active) => request("/v1/monitors/" + encodeURIComponent(id), { method: "PATCH", body: { active }, csrf: true }),
