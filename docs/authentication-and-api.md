@@ -193,3 +193,19 @@ Ensimmäiseen versioon ei toteuteta:
 - raporttien tai arkiston siirtämistä SQLite-tietokantaan
 
 Nämä voidaan lisätä myöhemmin todellisen tarpeen perusteella.
+
+
+## Monitor-rekisterin hallinta
+
+Monitorien ensisijainen tietolähde on `aiheseurain/tasks/monitors.json` GitHub-repositoriossa. Valvomon selain ei kirjoita GitHubiin eikä palvelimen tiedostoihin suoraan, vaan käyttää API:a.
+
+API-reitit:
+- `GET /v1/monitors`: palauttaa rekisterin seurannat.
+- `POST /v1/monitors`: luo uuden seurannan. `monitor_id` on pysyvä eikä sitä voi käyttää uudelleen.
+- `PUT /v1/monitors/{monitor_id}`: muuttaa näyttönimeä ja profiililistaa; tunniste, aihe ja tehtävätyyppi pysyvät muuttumattomina.
+- `PATCH /v1/monitors/{monitor_id}`: muuttaa `active`-tilaa. Deaktivointi ei keskeytä jo käynnissä olevaa tehtävää.
+- Fyysistä DELETE-toimintoa ei ole: seurannan historia ja tunniste säilytetään.
+
+Kirjoitusreitit edellyttävät kirjautunutta käyttäjää, `tasks.edit`-oikeutta ja CSRF-tokenia. Jokainen muutos kirjataan audit-lokiin. API lukee rekisterin GitHub Contents API:sta ja tallentaa muutoksen uutena commitina `main`-haaraan. Näin GitHub Actions ja palvelin käyttävät samaa lähdettä, eikä seuraava käyttöönotto ylikirjoita käyttöliittymästä tehtyjä muutoksia.
+
+Palvelimen Gitin ulkopuoliseen `api/config.local.php`-tiedostoon lisätään `github_repository` ja `github_token`. Tokenille annetaan vain kyseisen repositorion Contents-luku- ja kirjoitusoikeus (fine-grained token). Tokenia ei toimiteta selaimelle eikä kirjata lokeihin. Ilman tokenia monitorien hallinta palauttaa `monitor_repository_unavailable` eikä tee paikallista, GitHubista poikkeavaa muutosta.
