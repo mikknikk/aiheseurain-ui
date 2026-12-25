@@ -97,10 +97,13 @@ const assert = require("node:assert/strict");
     await currentMonitorRow.locator("td").nth(5).getByText("#0 (käynnissä)").waitFor();
     assert.equal(await rows.filter({ hasText: "Uutiset – Eurooppa ja lähialueet" }).locator("td").nth(5).textContent(), "#2");
     assert.equal(await currentMonitorRow.locator("td").nth(5).textContent(), "#0 (käynnissä)", "The current task remains at position zero even if a pending copy is queued.");
-    assert.equal(await currentMonitorRow.getByRole("button", { name: "Poista jonosta" }).isDisabled(), false, "A pending queue copy can still be removed while the monitor task is running.");
-    await currentMonitorRow.getByRole("button", { name: "Poista jonosta" }).click();
+    assert.equal(await currentMonitorRow.getByRole("button", { name: "Poista jonosta" }).isDisabled(), true, "The running current task cannot be removed from the pending queue.");
+    const queuedMonitorRow = rows.filter({ hasText: "Uutiset – Eurooppa ja lähialueet" });
+    assert.equal(await queuedMonitorRow.getByRole("button", { name: "Poista jonosta" }).isDisabled(), false, "A pending task can be removed from the queue.");
+    await queuedMonitorRow.getByRole("button", { name: "Poista jonosta" }).click();
     await page.getByText("Monitorin tehtävä poistettiin jonosta.").waitFor();
-    assert.equal(await currentMonitorRow.locator("td").nth(5).textContent(), "#0 (käynnissä)", "Removing a pending copy must not hide the running current task.");
+    assert.equal(await queuedMonitorRow.locator("td").nth(5).textContent(), "Ei jonossa", "Removing a pending task must clear its queue position.");
+    assert.equal(await currentMonitorRow.locator("td").nth(5).textContent(), "#0 (käynnissä)", "Removing a pending task must not hide the running current task.");
 
     await page.setViewportSize({ width: 320, height: 800 });
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false,"Monitor page must not overflow horizontally at 320px.");
