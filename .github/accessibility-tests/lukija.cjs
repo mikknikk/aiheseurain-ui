@@ -3,8 +3,10 @@ const AxeBuilder = require("@axe-core/playwright").default;
 const assert = require("node:assert/strict");
 
 const index = {
-  version: 1,
-  feeds: [{ topic_id: "testi", task_type_id: "news-report", path: "testi/news-report.xml" }]
+  version: 2,
+  feeds: [{ topic_id: "testi", task_type_id: "news-report", path: "testi/news-report.xml" },
+    { topic_id: "testi", task_type_id: "news-report", monitor_id: "testi-seuranta", path: "monitors/testi/feed.xml" },
+    { topic_id: "testi", task_type_id: "news-report", monitor_id: "toinen-seuranta", path: "monitors/toinen/feed.xml" }]
 };
 const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
@@ -156,22 +158,19 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(await loginForm.locator('[name="password"]').getAttribute("autocomplete"), "current-password");
     assert.ok(await loginForm.getAttribute("action"), "The login form should expose a concrete action URL for password managers.");
     await page.locator(".article-summary").first().waitFor();
-    assert.equal(await page.locator("#monitor-filter option").count(), 3,
-      "The monitor selector should contain all distinct monitor IDs and the all-monitors option.");
     assert.equal(await page.locator(".article-card").count(), 2,
       "The unfiltered view should include publications from both monitors.");
-    assert.equal(await page.locator("#unread-filter-count").textContent(), "(2)",
-      "The unfiltered unread count should include both publications.");
-    await page.locator("#monitor-filter").selectOption("toinen-seuranta");
+    assert.equal(await page.locator("#unread-filter-count").textContent(), "(2)");
+    await page.locator("#topic-list a[data-topic='testi']").click();
+    await page.locator("#topic-list a[data-type='news-report']").click();
+    await page.locator("#topic-list a[data-monitor='toinen-seuranta']").click();
     await page.waitForFunction(() => new URL(location.href).searchParams.get("monitor") === "toinen-seuranta");
-    assert.equal(await page.locator(".article-card").count(), 1,
-      "Selecting a monitor must hide publications belonging to other monitors.");
+    assert.equal(await page.locator(".article-card").count(), 1);
     assert.equal(await page.locator(".article-title").first().textContent(), "Toisen seurannan testijulkaisu");
-    await page.locator("#monitor-filter").selectOption("testi-seuranta");
+    await page.locator("#topic-list a[data-monitor='testi-seuranta']").click();
     await page.waitForFunction(() => new URL(location.href).searchParams.get("monitor") === "testi-seuranta");
     assert.equal(await page.locator(".article-card").count(), 1);
-    assert.equal(await page.locator("#unread-filter-count").textContent(), "(1)",
-      "The unread filter count should respect the selected monitor.");
+    assert.equal(await page.locator("#unread-filter-count").textContent(), "(1)");
     assert.equal(await page.locator("#bookmark-filter-count").textContent(), "(0)",
       "The saved filter count should reflect the current visible article set.");
     await page.locator("#topic-list .topic-button").filter({ hasText: "Testiaihe oikein" }).waitFor();
