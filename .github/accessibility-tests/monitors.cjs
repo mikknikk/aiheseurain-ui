@@ -1,0 +1,74 @@
+const { chromium } = require("playwright");
+const AxeBuilder = require("@axe-core/playwright").default;
+const assert = require("node:assert/strict");
+
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const errors = [];
+  let monitors = [{
+    monitor_id: "uutiset-eurooppa",
+    display_name: "Uutiset – Eurooppa",
+    topic_id: "uutiset",
+    task_type_id: "news-report",
+    profiles: ["eurooppa"],
+    active: true
+  }];
+  let savedPayload = null;
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/api/**", async route => {
+    const url = new URL(route.request().url());
+    const endpoint = url.searchParams.get("r");
+    const method = route.request().method();
+    if (endpoint === "/v1/auth/me" && method === "GET") return route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({
+        user: { id: 1, username: "admin", display_name: "Ylläpitäjä", roles: ["admin"], permissions: ["tasks.edit"] },
+        csrf_token: "test-token"
+      })
+    });
+    if (endpoint === "/v1/monitors" && method === "GET") return route.fulfill({
+      status: 200, contentType: "application/json", body: JSON.stringify({ monitors, can_edit: true })
+    });
+    if (endpoint === "/v1/monitors" && method === "POST") {
+      savedPayload = route.request().postDataJSON();
+      monitors = [...monitors, { ...savedPayload, profiles: savedPayload.profiles || [] }];
+      return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ monitor: monitors.at(-1) }) });
+    }
+    if (endpoint === "/v1/monitors/uutiset-eurooppa" && method === "PUT") {
+      savedPayload = route.request().postDataJSON();
+      monitors[0] = { ...monitors[0], ...savedPayload };
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monitor: monitors[0] }) });
+    }
+    if (endpoint === "/v1/monitors/uutiset-eurooppa" && method === "PATCH") {
+      savedPayload = route.request().postDataJSON();
+      monitors[0].active = savedPayload.active;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monitor: monitors[0] }) });
+    }
+    return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "not_found" }) });
+  });
+  try {
+    await page.goto("http://127.0.0.1:4173/valvomo/monitors/", { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "Seurantojen hallinta" }).waitFor();
+    await page.getByText("Uutiset – Eurooppa").waitFor();
+    assert.equal(await page.locator("#monitor-management-body tr").count(), 1);
+    const axe = await new AxeBuilder({ page }).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]).analyze();
+    assert.equal(axe.violations.length, 0, "Axe violations: "+axe.violations.map(v=>v.id+": "+v.help).join("; "));
+    await page.getByRole("button", { name: "Muokkaa" }).click();
+    await page.locator('input[name="display_name"]').fill("Uutiset – Eurooppa ja lähialueet");
+    await page.locator('input[name="profiles"]').fill("eurooppa, lähialueet");
+    await page.getByRole("button", { name: "Tallenna seuranta" }).click();
+    await page.getByText("Seuranta tallennettu.").waitFor();
+    assert.equal(savedPayload.display_name, "Uutiset – Eurooppa ja lähialueet");
+    assert.deepEqual(savedPayload.profiles, ["eurooppa", "lähialueet"]);
+    await page.getByRole("button", { name: "Tauota" }).click();
+    await page.getByText("Seurannan tila päivitetty.").waitFor();
+    assert.deepEqual(savedPayload, { active: false });
+    await page.setViewportSize({ width: 320, height: 800 });
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false,"Monitor page must not overflow horizontally at 320px.");
+    const mobileAxe = await new AxeBuilder({ page }).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]).analyze();
+    assert.equal(mobileAxe.violations.length, 0, "Mobile Axe violations: "+mobileAxe.violations.map(v=>v.id+": "+v.help).join("; "));
+    assert.deepEqual(errors, [], "Browser runtime errors: "+errors.join("; "));
+  } finally { await context.close(); await browser.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;});
