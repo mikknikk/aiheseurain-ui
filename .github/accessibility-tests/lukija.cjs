@@ -364,7 +364,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       "Unassigned legacy changes and changes belonging to another account must remain queued."
     );
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("aiheseurain-lukija-bookmarks-v1") || "[]")),
-      ["testi/news-report/test-guid-1"], "The guest bookmark must remain in guest-local storage.");
+      ["test-guid-1"], "The guest bookmark must remain in guest-local storage.");
 
     // A read-state change made on another device must arrive incrementally.
     serverChanges.push({ id: nextChangeId++, article_guid: "test-guid-1", is_read: 1, changed_at: "2026-12-19 00:01:00" });
@@ -372,7 +372,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await page.waitForFunction(() =>
       JSON.parse(localStorage.getItem("aiheseurain-lukija-read-v1:user:1") || "[]")
-        .includes("testi/news-report/test-guid-1")
+        .includes("test-guid-1")
     );
     assert.ok(syncReads.includes(0), "Subsequent sync should use the account-scoped cursor.");
     assert.equal(await page.evaluate(() => localStorage.getItem("aiheseurain-lukija-sync-cursor-v1:1")), "1",
