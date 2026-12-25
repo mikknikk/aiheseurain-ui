@@ -86,7 +86,7 @@ const assert = require("node:assert/strict");
     await page.getByText("Monitorin tehtävä on nyt jonon ensimmäisenä.").waitFor();
     assert.equal(await page.locator("#monitor-management-body tr").nth(0).locator("td").nth(5).textContent(), "#1", "An existing queued task must move to the front.");
     await page.locator("#monitor-management-body tr").nth(1).getByRole("button", { name: "Aseta jonon kärkeen" }).click();
-    await page.getByText("Monitorin tehtävä on nyt jonon ensimmäisenä.").waitFor();
+    await page.locator("#monitor-management-body tr").nth(1).locator("td").nth(5).getByText("#1").waitFor();
     assert.equal(await page.locator("#monitor-management-body tr").nth(0).locator("td").nth(5).textContent(), "#2");
     assert.equal(await page.locator("#monitor-management-body tr").nth(1).locator("td").nth(5).textContent(), "#1", "A monitor not yet queued must be inserted at the front.");
     await page.setViewportSize({ width: 320, height: 800 });
