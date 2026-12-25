@@ -512,7 +512,7 @@
       const guid = firstChildText(item, "guid") || link || title + "-" + index;
 
       return {
-        id: feed.topic_id + "/" + (feed.task_type_id || "rss") + "/" + guid,
+        id: guid,
         guid,
         topicId: feed.topic_id,
         taskTypeId: feed.task_type_id || "rss",
@@ -662,7 +662,7 @@
       state.generatedAt = index.generated_at || null;
       state.feeds = index.feeds.filter(feed =>
         feed && typeof feed.path === "string" &&
-        typeof feed.topic_id === "string" && feed.path.endsWith(".xml")
+        typeof feed.topic_id === "string" && !feed.monitor_id && feed.path.endsWith(".xml")
       );
 
       const results = await Promise.all(state.feeds.map(async feed => {
@@ -681,7 +681,20 @@
         }
       }));
 
-      state.articles = results.flat();
+      // Derived monitor feeds must not duplicate articles or notification counts.
+      const byGuid = new Map();
+      for (const article of results.flat()) {
+        if (!byGuid.has(article.guid)) byGuid.set(article.guid, article);
+      }
+      state.articles = Array.from(byGuid.values());
+      // Preserve existing local read and bookmark state.
+      for (const article of state.articles) {
+        const oldId = article.topicId + "/" + article.taskTypeId + "/" + article.guid;
+        if (state.readIds.delete(oldId)) state.readIds.add(article.guid);
+        if (state.bookmarkIds.delete(oldId)) state.bookmarkIds.add(article.guid);
+      }
+      saveReadIds();
+      saveBookmarks();
       state.articles.sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
 
       let accountSyncSucceeded = true;
