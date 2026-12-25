@@ -25,6 +25,24 @@
   <main id="main" class="valvomo-main">
     <header class="page-heading valvomo-heading"><div><p class="eyebrow">TEHTÄVIEN JA ARKISTON SEURANTA</p><h1>Valvomo</h1><p class="page-description">Arkiston tilanne ja käsitellyt tehtävät.</p></div></header>
     <section aria-labelledby="overview-heading"><div class="section-heading"><h2 id="overview-heading">Yleiskuva</h2><div class="section-tools"><p id="updated-at" class="muted" aria-live="polite">Ladataan tietoja…</p><button id="refresh-button" class="content-refresh-button" type="button"><span class="refresh-icon" aria-hidden="true">↻</span><span>Päivitä</span></button></div></div><div id="metrics" class="metrics" aria-live="polite"><p class="loading">Ladataan yhteenvetoa…</p></div></section>
+    <section id="monitor-management" aria-labelledby="monitor-management-heading" hidden>
+      <div class="section-heading"><h2 id="monitor-management-heading">Seurantojen hallinta</h2><p id="monitor-management-status" class="muted" aria-live="polite"></p></div>
+      <p class="muted">Seurannan tunniste on pysyvä. Seurannan poistamisen sijaan se deaktivoidaan, jolloin historia säilyy.</p>
+      <div class="table-wrap"><table><caption class="visually-hidden">Seurantojen määrittelyt</caption><thead><tr><th scope="col">Nimi</th><th scope="col">Tunniste</th><th scope="col">Aihe / tehtävätyyppi</th><th scope="col">Profiilit</th><th scope="col">Tila</th><th scope="col">Toiminnot</th></tr></thead><tbody id="monitor-management-body"><tr><td colspan="6">Ladataan seurantoja…</td></tr></tbody></table></div>
+      <form id="monitor-form" class="notification-rule-form" style="margin-top:16px">
+        <fieldset>
+          <legend id="monitor-form-heading">Luo uusi seuranta</legend>
+          <label class="notification-field">Monitor ID<input name="monitor_id" required maxlength="80" pattern="[a-z0-9]+([_-][a-z0-9]+)*" autocomplete="off"></label>
+          <label class="notification-field">Näyttönimi<input name="display_name" required maxlength="160"></label>
+          <label class="notification-field">Aiheen tunniste<input name="topic_id" required pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+          <label class="notification-field">Tehtävätyypin tunniste<input name="task_type_id" required pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+          <label class="notification-field notification-topic-field">Profiilit (pilkuilla erotettuina)<input name="profiles" placeholder="esim. alueprofiili, toinen-profiili"></label>
+          <label class="notification-field notification-topic-field">Ensimmäisen jakson alku (valinnainen, ISO 8601 aikavyöhykkeellä)<input name="initial_period_start" placeholder="2026-12-25T18:00:00+02:00"></label>
+          <label class="notification-enabled"><input name="active" type="checkbox" checked> Aktiivinen</label>
+        </fieldset>
+        <div class="notification-actions"><button id="monitor-form-cancel" class="notification-delete-button" type="button" hidden>Peruuta muokkaus</button><button class="content-refresh-button" type="submit">Tallenna seuranta</button></div>
+      </form>
+    </section>
     <section aria-labelledby="tasks-heading"><div class="section-heading"><h2 id="tasks-heading">Arkiston tehtävät</h2><details id="topic-filter-disclosure" class="topic-filter-disclosure"><summary id="topic-filter-summary">Aihe: Kaikki aiheet</summary><nav id="topic-filter-list" class="topic-filter-list" aria-label="Valitse tehtävien aihe"></nav></details><details id="type-filter-disclosure" class="topic-filter-disclosure"><summary id="type-filter-summary">Tehtävätyyppi: Kaikki tehtävätyypit</summary><nav id="task-type-filter" class="topic-filter-list" aria-label="Valitse tehtävätyyppi"></nav></details><details id="monitor-filter-disclosure" class="topic-filter-disclosure"><summary id="monitor-filter-summary">Seuranta: Kaikki seurannat</summary><nav id="monitor-filter" class="topic-filter-list" aria-label="Valitse seuranta"></nav></details></div>
       <div class="table-wrap"><table><caption class="visually-hidden">Arkistoidut tehtävät uusimmasta vanhimpaan</caption><thead><tr><th scope="col">Aihe</th><th scope="col">Seuranta</th><th scope="col">Tehtävätyyppi</th><th scope="col">Valmistunut / julkaistu</th><th scope="col">Tulos</th><th scope="col">Tila</th></tr></thead><tbody id="tasks-body"><tr><td colspan="5">Ladataan tehtäviä…</td></tr></tbody></table></div><p id="task-count" class="muted"></p>
     </section>
