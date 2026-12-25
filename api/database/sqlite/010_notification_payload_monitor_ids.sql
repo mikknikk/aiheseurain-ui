@@ -1,0 +1,1 @@
+-- Payload JSON is migrated by the PHP migration runner.

@@ -72,6 +72,7 @@ final class Database
             7 => '007_notification_messages.sql',
             8 => '008_notification_monitor_id.sql',
             9 => '009_monitor_id_format.sql',
+            10 => '010_notification_payload_monitor_ids.sql',
         ];
         foreach ($migrations as $migrationVersion => $filename) {
             $currentVersion = (int) $pdo->query('SELECT COALESCE(MAX(version), 0) FROM schema_migrations')->fetchColumn();
@@ -101,6 +102,19 @@ final class Database
             $pdo->beginTransaction();
             try {
                 if (trim($sql) !== '') $pdo->exec($sql);
+                if ($migrationVersion === 10) {
+                    $ids = json_decode('{"striimauskulttuuri-news-report":"striimauskulttuuri_news-report_striimaajat-ja-aiheet","euroviisut-news-report":"euroviisut_news-report","tokusatsu-review":"tokusatsu_review","taylor-swift-news-report":"taylor-swift_news-report","gurmeet-ram-rahim-news-report":"gurmeet-ram-rahim_news-report","avaruus-news-report":"avaruus_news-report","tolkien-news-report":"tolkien_news-report","ohjelmoitava-elektroniikka-practical-guide":"ohjelmoitava-elektroniikka_practical-guide","muumit-news-report":"muumit_news-report","intialaiset-elokuvat-news-report":"intialaiset-elokuvat_news-report_intialaiset-elokuvantekijat","intialaiset-elokuvat-screening-monitor":"intialaiset-elokuvat_screening-monitor","wakaliwood-news-report":"wakaliwood_news-report","muumit-event-monitor":"muumit_event-monitor","shakkidraamat-news-report":"shakkidraamat_news-report","uutiset-news-report":"uutiset_news-report","tokusatsu-news-report":"tokusatsu_news-report"}', true);
+                    $rows = $pdo->query('SELECT id, payload FROM notification_queue')->fetchAll(PDO::FETCH_ASSOC);
+                    $update = $pdo->prepare('UPDATE notification_queue SET payload = ? WHERE id = ?');
+                    foreach ($rows as $row) {
+                        $payload = json_decode($row['payload'], true);
+                        if (!is_array($payload) || !isset($payload['monitor_id'])) continue;
+                        $old = $payload['monitor_id'];
+                        if (!is_string($old) || !isset($ids[$old])) continue;
+                        $payload['monitor_id'] = $ids[$old];
+                        $update->execute([json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $row['id']]);
+                    }
+                }
                 $statement = $pdo->prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (:version, :applied_at)');
                 $statement->execute([
                     ':version' => $migrationVersion,
