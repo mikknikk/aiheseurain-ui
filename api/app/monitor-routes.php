@@ -329,7 +329,7 @@ function monitorPublicationEnsureFeed(array $monitor): void
     if (!isset($indexFile['content'], $indexFile['sha']) || !is_string($indexFile['content']) || !is_string($indexFile['sha'])) {
         Response::json(['error' => 'monitor_feed_index_invalid'], 502);
     }
-    $indexRaw = base64_decode(str_replace("\\n", '', $indexFile['content']), true);
+    $indexRaw = base64_decode(str_replace("\n", '', $indexFile['content']), true);
     $feedIndex = is_string($indexRaw) ? json_decode($indexRaw, true) : null;
     if (!is_array($feedIndex) || !is_array($feedIndex['feeds'] ?? null)) {
         Response::json(['error' => 'monitor_feed_index_invalid'], 502);
@@ -366,7 +366,7 @@ function monitorPublicationEnsureFeed(array $monitor): void
         $feedIndex['generated_at'] = date(DATE_ATOM);
         monitorGithubRequest('PUT', '/repos/' . $publicationRepository . '/contents/feeds/index.json', [
             'message' => 'Register shared and monitor feeds for ' . $monitor['monitor_id'],
-            'content' => base64_encode(json_encode($feedIndex, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\\n"),
+            'content' => base64_encode(json_encode($feedIndex, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n"),
             'sha' => $indexFile['sha'],
             'branch' => 'main',
         ]);
@@ -383,8 +383,8 @@ function monitorQueuePrepend(array $monitor): array
             Response::json(['error' => 'monitor_task_queue_unavailable'], 502);
         }
     }
-    $currentRaw = base64_decode(str_replace("\\n", '', $currentFile['content']), true);
-    $queueRaw = base64_decode(str_replace("\\n", '', $queueFile['content']), true);
+    $currentRaw = base64_decode(str_replace("\n", '', $currentFile['content']), true);
+    $queueRaw = base64_decode(str_replace("\n", '', $queueFile['content']), true);
     $current = is_string($currentRaw) ? json_decode($currentRaw, true) : null;
     $queue = is_string($queueRaw) ? json_decode($queueRaw, true) : null;
     if (!is_array($current) || !is_array($queue) || !array_is_list($queue)) {
@@ -405,7 +405,7 @@ function monitorQueuePrepend(array $monitor): array
     ]);
     $result = monitorGithubRequest('PUT', '/repos/' . $repository . '/contents/tasks/task-queue.json', [
         'message' => 'Queue monitor task ' . $monitor['monitor_id'],
-        'content' => base64_encode(json_encode($queue, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\\n"),
+        'content' => base64_encode(json_encode($queue, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n"),
         'sha' => $queueFile['sha'],
         'branch' => 'main',
     ]);
