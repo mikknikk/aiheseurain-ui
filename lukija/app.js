@@ -899,7 +899,7 @@
           const articles = state.articles.filter(article => article.topicId === topic && article.taskTypeId === type);
           sublist.append(makeTopicButton(topic, taskTypeLabel(type), articles.filter(article => !state.readIds.has(article.id)).length, articles.length, type));
           const monitors = state.monitorFeeds.filter(feed => feed.topic_id === topic && (feed.task_type_id || "rss") === type);
-          if (state.activeType === type && monitors.length > 1) {
+          if (state.activeType === type && monitors.length > 0) {
             const monitorList = document.createElement("div");
             monitorList.className = "topic-type-list";
             monitorList.setAttribute("aria-label", "Monitorit: " + taskTypeLabel(type));
