@@ -1,5 +1,6 @@
 /* Valvomo components styled with the shared Lukija design tokens. */
-.valvomo-main{box-sizing:border-box;width:min(1320px,100%);margin:0 auto;padding:44px clamp(20px,4vw,60px) 30px}
+.valvomo-main{box-sizing:border-box;width:min(1320px,100%);max-width:100%;min-width:0;margin:0 auto;padding:44px clamp(20px,4vw,60px) 30px;overflow-x:clip}
+.valvomo-main>section{box-sizing:border-box;display:block;width:100%;max-width:100%;min-width:0}
 .valvomo-heading{margin-bottom:34px}.valvomo-main section{margin:0 0 38px}
 .valvomo-main h2{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:25px;font-weight:600;color:var(--ink)}
 .section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
