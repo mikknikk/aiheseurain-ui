@@ -6,7 +6,9 @@ const index = {
   version: 2,
   feeds: [{ topic_id: "testi", task_type_id: "news-report", path: "testi/news-report.xml" },
     { topic_id: "testi", task_type_id: "news-report", monitor_id: "testi-seuranta", path: "monitors/testi/feed.xml" },
-    { topic_id: "testi", task_type_id: "news-report", monitor_id: "toinen-seuranta", path: "monitors/toinen/feed.xml" }]
+    { topic_id: "testi", task_type_id: "news-report", monitor_id: "toinen-seuranta", path: "monitors/toinen/feed.xml" },
+    { topic_id: "testi", task_type_id: "review", path: "testi/review.xml" },
+    { topic_id: "testi", task_type_id: "review", monitor_id: "testi-review", path: "monitors/review/feed.xml" }]
 };
 const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
@@ -146,6 +148,9 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
   await page.route("**/feeds/testi/news-report.xml", route => route.fulfill({
     status: 200, contentType: "application/rss+xml", body: rss
   }));
+  await page.route("**/feeds/testi/review.xml", route => route.fulfill({
+    status: 200, contentType: "application/rss+xml", body: rss.replaceAll("testi-seuranta", "testi-review").replaceAll("toinen-seuranta", "testi-review").replace("Toisen seurannan testijulkaisu", "Yhden monitorin arvostelu").replace("test-guid-2", "review-guid-1")
+  }));
 
   try {
     await page.goto("http://127.0.0.1:4173/lukija/", { waitUntil: "networkidle" });
@@ -158,10 +163,17 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(await loginForm.locator('[name="password"]').getAttribute("autocomplete"), "current-password");
     assert.ok(await loginForm.getAttribute("action"), "The login form should expose a concrete action URL for password managers.");
     await page.locator(".article-summary").first().waitFor();
-    assert.equal(await page.locator(".article-card").count(), 2,
-      "The unfiltered view should include publications from both monitors.");
-    assert.equal(await page.locator("#unread-filter-count").textContent(), "(2)");
+    assert.equal(await page.locator(".article-card").count(), 3,
+      "The unfiltered view should include publications from both monitors and the single-monitor review feed.");
+    assert.equal(await page.locator("#unread-filter-count").textContent(), "(3)");
     await page.locator("#topic-list a[data-topic='testi']").click();
+    await page.locator("#topic-list a[data-type='review']").click();
+    assert.equal(await page.locator("#topic-list a[data-monitor='testi-review']").count(), 1,
+      "A task type with exactly one monitor must still expose the third navigation level.");
+    await page.locator("#topic-list a[data-monitor='testi-review']").click();
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("monitor") === "testi-review");
+    assert.equal(await page.locator(".article-card").count(), 1);
+    assert.equal(await page.locator(".article-title").first().textContent(), "Yhden monitorin arvostelu");
     await page.locator("#topic-list a[data-type='news-report']").click();
     await page.locator("#topic-list a[data-monitor='toinen-seuranta']").click();
     await page.waitForFunction(() => new URL(location.href).searchParams.get("monitor") === "toinen-seuranta");
