@@ -7,8 +7,8 @@
 .metric{min-width:0;padding:17px 18px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(26,47,34,.025)}
 .metric-label{margin:0;color:var(--muted);font-size:13px}.metric-value{margin:5px 0 0;color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:32px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
 .filter-label{display:grid;gap:5px;color:#3f4e45;font-size:13px;font-weight:650}.filter-label select{min-width:210px;min-height:42px;padding:7px 30px 7px 10px;border:1px solid #a4afa7;border-radius:8px;background:#fff;color:var(--ink);font:inherit}
-.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(26,47,34,.025)}
-.valvomo-main table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+.table-wrap{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(26,47,34,.025)}
+.valvomo-main table{width:100%;min-width:620px;border-collapse:collapse;text-align:left;font-size:14px}
 .valvomo-main th,.valvomo-main td{padding:12px 14px;border-bottom:1px solid #e4eae5;vertical-align:top}
 .valvomo-main th{background:#f1f5f1;color:#405047;font-size:12px;font-weight:700;letter-spacing:.025em}
 .valvomo-main tbody tr:last-child td{border-bottom:0}.valvomo-main tbody tr:hover{background:#f8fbf8}
