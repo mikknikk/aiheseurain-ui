@@ -392,7 +392,7 @@ function monitorQueuePositions(array $queue): array
 {
     $positions = [];
     foreach ($queue as $index => $task) {
-        if (is_array($task) && is_string($task['monitor_id'] ?? null)) {
+        if (is_array($task) && is_string($task['monitor_id'] ?? null) && !isset($positions[$task['monitor_id']])) {
             $positions[$task['monitor_id']] = $index + 1;
         }
     }
@@ -404,6 +404,10 @@ function monitorQueuePrepend(array $monitor): array
     [$queue, $queueSha, $repository] = monitorQueueRead();
     if (!is_string($queueSha) || $queueSha === '') {
         Response::json(['error' => 'monitor_task_queue_unavailable'], 502);
+    }
+    if (isset($queue[0]) && is_array($queue[0])
+        && ($queue[0]['monitor_id'] ?? null) === $monitor['monitor_id']) {
+        return ['queued' => true, 'queue_position' => 1, 'unchanged' => true];
     }
     $queue = array_values(array_filter($queue, static function ($task) use ($monitor) {
         return !is_array($task) || ($task['monitor_id'] ?? null) !== $monitor['monitor_id'];
