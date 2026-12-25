@@ -50,6 +50,8 @@ jobs:
         run: node .github/accessibility-tests/valvomo.cjs
       - name: Test notification management page
         run: node .github/accessibility-tests/notifications.cjs
+      - name: Test monitor management page
+        run: node .github/accessibility-tests/monitors.cjs
       - name: Test screening data reader
         run: node .github/accessibility-tests/screenings.cjs
 
