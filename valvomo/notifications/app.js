@@ -117,7 +117,11 @@ function editor(rule={}){
   const screeningCutoff=cutoffField("Näytöksen järjestämisaika alkaen",rule.screening_after||"");
   const publicationCutoff=cutoffField("Julkaisuaika alkaen",rule.publication_after||"");
   const topicField=topicChoices(rule.topic_id||"");
-  fieldset.append(topicField,screeningCutoff,publicationCutoff);
+  const monitorField=document.createElement("label");monitorField.className="notification-field";
+  const monitorCaption=document.createElement("span");monitorCaption.textContent="Seurantatunniste (tyhjä = kaikki seurannat)";
+  const monitorInput=document.createElement("input");monitorInput.type="text";monitorInput.value=rule.monitor_id||"";monitorInput.maxLength=80;monitorInput.pattern="[a-z0-9]+(-[a-z0-9]+)*";monitorInput.placeholder="uutiset-eurooppa";monitorInput.setAttribute("aria-label","Seurantatunniste");
+  monitorField.append(monitorCaption,monitorInput);
+  fieldset.append(topicField,monitorField,screeningCutoff,publicationCutoff);
   for(const [name,control] of [["Tapahtuma",kind],["Discord-webhookin tunnus",channel]]){
     const label=document.createElement("label");label.className="notification-field";label.append(document.createTextNode(name),control);fieldset.append(label);
   }
@@ -140,7 +144,7 @@ function editor(rule={}){
     event.preventDefault();save.disabled=true;
     try{
       const selected=topicField.querySelector("select");
-      await window.AiheseurainAccount.request("/v1/notifications/rules",{method:"POST",csrf:true,body:{id:rule.id?Number(rule.id):null,event_type:kind.value,channel:"discord:"+channel.value,topic_id:selected?.value||null,enabled:enabled.checked,publication_after:publicationCutoff.querySelector('input').value||null,screening_after:screeningCutoff.querySelector('input').value||null}});
+      await window.AiheseurainAccount.request("/v1/notifications/rules",{method:"POST",csrf:true,body:{id:rule.id?Number(rule.id):null,event_type:kind.value,channel:"discord:"+channel.value,topic_id:selected?.value||null,monitor_id:monitorInput.value.trim()||null,enabled:enabled.checked,publication_after:publicationCutoff.querySelector('input').value||null,screening_after:screeningCutoff.querySelector('input').value||null}});
       await loadRules();status.textContent="Sääntö tallennettu.";
     }catch(error){status.textContent="Tallennus epäonnistui: "+error.message}
     finally{save.disabled=false}
