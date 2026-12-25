@@ -211,6 +211,8 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(await page.locator("#show-all").count(), 0, "The 'Näytä kaikki' control must be removed.");
 
     // Topic and search filters must be reflected in the URL and restored on navigation.
+    await page.locator("#topic-list a[data-topic='all']").click();
+    await page.waitForFunction(() => !new URL(location.href).searchParams.has("topic"));
     await page.getByLabel("Hae julkaisuista").fill("testihakua");
     await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "testihakua");
     assert.equal(new URL(page.url()).searchParams.get("topic"), null,
