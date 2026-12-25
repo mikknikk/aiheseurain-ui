@@ -726,6 +726,8 @@ if ($method === 'GET' && $route === '/v1/screenings') {
     Response::json($registry);
 }
 
+require __DIR__ . '/../../api/app/monitor-routes.php';
+
 require __DIR__ . '/../../api/app/notification-routes.php';
 
 Response::json(['error' => 'not_found'], 404);
