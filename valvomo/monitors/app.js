@@ -109,6 +109,7 @@ function resetMonitorForm(){
   monitorForm.elements.topic_id.disabled=false;
   monitorForm.elements.task_type_id.disabled=false;
   monitorForm.elements.initial_period_start.disabled=false;
+  monitorForm.querySelector("#monitor-initial-period-clear").disabled=false;
   monitorForm.elements.active.checked=true;
   monitorFormHeading.textContent="Luo uusi seuranta";
   monitorCancel.hidden=true;
@@ -129,6 +130,7 @@ function editMonitor(monitor){
   monitorForm.elements.topic_id.disabled=true;
   monitorForm.elements.task_type_id.disabled=true;
   monitorForm.elements.initial_period_start.disabled=true;
+  monitorForm.querySelector("#monitor-initial-period-clear").disabled=true;
   monitorFormHeading.textContent="Muokkaa seurantaa";
   monitorCancel.hidden=false;
   monitorForm.scrollIntoView({behavior:"smooth",block:"center"});
@@ -250,6 +252,10 @@ monitorForm.addEventListener("submit",async event=>{
 });
 
 monitorCancel.addEventListener("click",resetMonitorForm);
+monitorForm.querySelector("#monitor-initial-period-clear").addEventListener("click",()=>{
+  monitorForm.elements.initial_period_start.value="";
+  monitorForm.elements.initial_period_start.focus();
+});
 window.addEventListener("aiheseurain:account-change",()=>{
   const account=window.AiheseurainAccount.getCurrentUser();
   if(account&&window.AiheseurainAccount.hasPermission("tasks.edit")){
