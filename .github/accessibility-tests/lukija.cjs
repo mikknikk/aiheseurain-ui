@@ -155,7 +155,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(await loginForm.locator('[name="username"]').getAttribute("autocomplete"), "username");
     assert.equal(await loginForm.locator('[name="password"]').getAttribute("autocomplete"), "current-password");
     assert.ok(await loginForm.getAttribute("action"), "The login form should expose a concrete action URL for password managers.");
-    await page.locator(".article-summary").waitFor();
+    await page.locator(".article-summary").first().waitFor();
     assert.equal(await page.locator("#monitor-filter option").count(), 3,
       "The monitor selector should contain all distinct monitor IDs and the all-monitors option.");
     await page.locator("#monitor-filter").selectOption("toinen-seuranta");
@@ -218,7 +218,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(new URL(page.url()).searchParams.get("q"), "testihakua",
       "Changing topic should preserve the current search term.");
 
-    await page.locator(".article-summary").click();
+    await page.locator(".article-summary").first().click();
     await page.waitForFunction(() => {
       const params = new URL(location.href).searchParams;
       return params.get("guid") === "test-guid-1" &&
@@ -232,7 +232,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.goForward();
     await page.waitForFunction(() => new URL(location.href).searchParams.get("guid") === "test-guid-1");
 
-    await page.locator(".article-summary").click();
+    await page.locator(".article-summary").first().click();
     await page.waitForFunction(() => !new URL(location.href).searchParams.has("guid"));
     assert.equal(new URL(page.url()).searchParams.get("topic"), "testi");
     assert.equal(new URL(page.url()).searchParams.get("q"), "testihakua");
@@ -249,7 +249,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     // make Enter close it instead of opening it.
     await page.goto("http://127.0.0.1:4173/lukija/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Kaikki julkaisut" }).waitFor();
-    await page.locator(".article-summary").waitFor();
+    await page.locator(".article-summary").first().waitFor();
 
     const initialAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
