@@ -158,6 +158,10 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.locator(".article-summary").first().waitFor();
     assert.equal(await page.locator("#monitor-filter option").count(), 3,
       "The monitor selector should contain all distinct monitor IDs and the all-monitors option.");
+    assert.equal(await page.locator(".article-card").count(), 2,
+      "The unfiltered view should include publications from both monitors.");
+    assert.equal(await page.locator("#unread-filter-count").textContent(), "(2)",
+      "The unfiltered unread count should include both publications.");
     await page.locator("#monitor-filter").selectOption("toinen-seuranta");
     await page.waitForFunction(() => new URL(location.href).searchParams.get("monitor") === "toinen-seuranta");
     assert.equal(await page.locator(".article-card").count(), 1,
@@ -166,8 +170,8 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     await page.locator("#monitor-filter").selectOption("testi-seuranta");
     await page.waitForFunction(() => new URL(location.href).searchParams.get("monitor") === "testi-seuranta");
     assert.equal(await page.locator(".article-card").count(), 1);
-    assert.equal(await page.locator("#unread-filter-count").textContent(), "(2)",
-      "The unread filter count should reflect the current visible article set.");
+    assert.equal(await page.locator("#unread-filter-count").textContent(), "(1)",
+      "The unread filter count should respect the selected monitor.");
     assert.equal(await page.locator("#bookmark-filter-count").textContent(), "(0)",
       "The saved filter count should reflect the current visible article set.");
     await page.locator("#topic-list .topic-button").filter({ hasText: "Testiaihe oikein" }).waitFor();
