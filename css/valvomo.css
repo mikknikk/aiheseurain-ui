@@ -1,5 +1,5 @@
 /* Valvomo components styled with the shared Lukija design tokens. */
-.valvomo-main{width:min(1320px,100%);margin:0 auto;padding:44px clamp(20px,4vw,60px) 30px}
+.valvomo-main{box-sizing:border-box;width:min(1320px,100%);margin:0 auto;padding:44px clamp(20px,4vw,60px) 30px}
 .valvomo-heading{margin-bottom:34px}.valvomo-main section{margin:0 0 38px}
 .valvomo-main h2{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:25px;font-weight:600;color:var(--ink)}
 .section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
@@ -20,14 +20,14 @@
 .detail-grid a{color:#175c36;text-decoration:underline;text-underline-offset:3px}
 .error{padding:16px;border:1px solid #a85b43;border-radius:10px;background:#fff7f3;color:#71351f}
 .loading{color:var(--muted)}[hidden]{display:none!important}
-.valvomo-footer{width:min(1320px,100%);margin:0 auto;padding:15px clamp(20px,4vw,60px) 28px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.valvomo-footer{box-sizing:border-box;width:min(1320px,100%);margin:0 auto;padding:15px clamp(20px,4vw,60px) 28px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
 @media(max-width:760px){.valvomo-main{padding:30px 17px 22px}.valvomo-main section{margin-bottom:30px}.valvomo-main th,.valvomo-main td{padding:10px 11px}.filter-label{width:100%}.filter-label select{width:100%}.valvomo-footer{padding-inline:17px}}
 
 .section-tools{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
 @media(max-width:760px){.section-tools{width:100%;justify-content:space-between}}
 
 /* Application section navigation */
-.app-subnav{display:flex;gap:6px;width:min(1320px,100%);margin:0 auto;padding:12px clamp(20px,4vw,60px);border-bottom:1px solid var(--line);background:#f8faf8}
+.app-subnav{box-sizing:border-box;display:flex;gap:6px;width:min(1320px,100%);margin:0 auto;padding:12px clamp(20px,4vw,60px);border-bottom:1px solid var(--line);background:#f8faf8}
 .app-subnav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid transparent;border-radius:8px;color:#405047;text-decoration:none;font-size:14px;font-weight:650}
 .app-subnav a:hover{background:#edf3ee}
 .app-subnav a[aria-current=page]{border-color:#b7cdbb;background:#e8f0e9;color:#173f2b}
