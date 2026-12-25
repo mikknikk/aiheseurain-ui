@@ -29,6 +29,7 @@ return [
     'database_path' => '/home/aiheseurain/aiheseurain/data/database.sqlite3',
     'app_key' => 'REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS',
     'github_repository' => 'mikknikk/aiheseurain',
+    'github_publications_repository' => 'mikknikk/aiheseurain-publications',
     'github_token' => 'REPLACE_WITH_A_FINE_GRAINED_TOKEN',
 ];
 ```
@@ -39,7 +40,7 @@ Generate the app key with PHP's cryptographically secure random generator, for e
 php83 -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
 ```
 
-Keep the config file out of Git and restrict its permissions (for example, mode 600). The data directory must exist and be writable by the PHP-FPM application user (directory mode 700 is a suitable starting point). The GitHub token must have Contents read and write access to the configured repository; never expose it to browser code. Monitor-registry GitHub requests use PHP cURL when available, with HTTPS stream access as a fallback. Ensure the cURL extension is enabled for the PHP-FPM runtime, not only CLI.
+Keep the config file out of Git and restrict its permissions (for example, mode 600). The data directory must exist and be writable by the PHP-FPM application user (directory mode 700 is a suitable starting point). The GitHub token must have Contents read and write access to both the configured `github_repository` and `github_publications_repository`; never expose it to browser code. Creating a monitor provisions `feeds/monitors/{monitor_id}/feed.xml` and updates `feeds/index.json` in the publications repository before committing the monitor registry. The optional `feed_description` field is stored in the monitor registry and used as the new RSS channel description. Monitor-registry GitHub requests use PHP cURL when available, with HTTPS stream access as a fallback. Ensure the cURL extension is enabled for the PHP-FPM runtime, not only CLI.
 
 ## Initial administrator
 
@@ -76,6 +77,9 @@ Do not put the database or private configuration under `public/`.
 ## Current endpoints
 
 - `GET /api/` and `GET /api/?r=%2Fv1%2Fhealth`: health information.
+- `GET /api/?r=%2Fv1%2Fmonitors` (authenticated edit-capability information and monitor registry)
+- `POST /api/?r=%2Fv1%2Fmonitors` (requires `tasks.edit`; creates the monitor and provisions its RSS feed)
+- `PUT /api/?r=%2Fv1%2Fmonitors%2F{monitor_id}` and `PATCH /api/?r=%2Fv1%2Fmonitors%2F{monitor_id}` (requires `tasks.edit`)
 - `GET /api/?r=%2Fv1%2Fscreenings%2Ftopics`: list topics with screening registries.
 - `GET /api/?r=%2Fv1%2Fscreenings&topic={topic_id}`: read one public screening registry. Topic IDs are validated; files remain outside the web root and are served read-only.
 - `POST /api/?r=%2Fv1%2Fauth%2Flogin`
