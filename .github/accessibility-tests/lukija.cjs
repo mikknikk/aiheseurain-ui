@@ -14,6 +14,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       <title>Saavutettavuuden testijulkaisu</title>
       <guid>test-guid-1</guid>
       <pubDate>Mon, 14 Dec 2026 10:00:00 +0200</pubDate>
+      <category domain="monitor">testi-seuranta</category>
       <description><![CDATA[<p>Lyhyt kuvaus testihakua varten.</p>]]></description>
       <content:encoded><![CDATA[
         <h2>Julkaisun sisältö</h2>
@@ -21,6 +22,14 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
         <ul><li>Ensimmäinen kohta</li><li>Toinen kohta</li></ul>
         <img src="https://example.com/image.png" alt="Esimerkkikuva">
       ]]></content:encoded>
+    </item>
+    <item>
+      <title>Toisen seurannan testijulkaisu</title>
+      <guid>test-guid-2</guid>
+      <pubDate>Sun, 13 Dec 2026 10:00:00 +0200</pubDate>
+      <category domain="monitor">toinen-seuranta</category>
+      <description><![CDATA[<p>Toisen seurannan sisältö.</p>]]></description>
+      <content:encoded><![CDATA[<p>Erillinen testisisältö.</p>]]></content:encoded>
     </item>
   </channel>
 </rss>`;
@@ -147,7 +156,17 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(await loginForm.locator('[name="password"]').getAttribute("autocomplete"), "current-password");
     assert.ok(await loginForm.getAttribute("action"), "The login form should expose a concrete action URL for password managers.");
     await page.locator(".article-summary").waitFor();
-    assert.equal(await page.locator("#unread-filter-count").textContent(), "(1)",
+    assert.equal(await page.locator("#monitor-filter option").count(), 3,
+      "The monitor selector should contain all distinct monitor IDs and the all-monitors option.");
+    await page.locator("#monitor-filter").selectOption("toinen-seuranta");
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("monitor") === "toinen-seuranta");
+    assert.equal(await page.locator(".article-card").count(), 1,
+      "Selecting a monitor must hide publications belonging to other monitors.");
+    assert.equal(await page.locator(".article-title").first().textContent(), "Toisen seurannan testijulkaisu");
+    await page.locator("#monitor-filter").selectOption("testi-seuranta");
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("monitor") === "testi-seuranta");
+    assert.equal(await page.locator(".article-card").count(), 1);
+    assert.equal(await page.locator("#unread-filter-count").textContent(), "(2)",
       "The unread filter count should reflect the current visible article set.");
     assert.equal(await page.locator("#bookmark-filter-count").textContent(), "(0)",
       "The saved filter count should reflect the current visible article set.");
