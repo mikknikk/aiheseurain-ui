@@ -279,10 +279,35 @@ function monitorPublicationEnsureFeed(array $monitor): void
         Response::json(['error' => 'monitor_publications_repository_unavailable'], 503);
     }
 
-    $feedPath = monitorFeedPath($monitor['monitor_id']);
-    $feedApiPath = '/repos/' . $publicationRepository . '/contents/feeds/' . $feedPath . '?ref=main';
-    $existingFeed = monitorGithubRequest('GET', $feedApiPath, null, true);
-    if (!$existingFeed) {
+    $topicFeedPath = $monitor['topic_id'] . '/' . $monitor['task_type_id'] . '.xml';
+    $monitorFeedPath = 'monitors/' . $monitor['monitor_id'] . '/feed.xml';
+    $topicFeedApiPath = '/repos/' . $publicationRepository . '/contents/feeds/' . $topicFeedPath . '?ref=main';
+    $monitorFeedApiPath = '/repos/' . $publicationRepository . '/contents/feeds/' . $monitorFeedPath . '?ref=main';
+
+    // Ensure the shared topic/task-type feed exists without replacing existing publications.
+    $existingTopicFeed = monitorGithubRequest('GET', $topicFeedApiPath, null, true);
+    if (!$existingTopicFeed) {
+        $topicFeed = monitorEmptyFeed(
+            'Aiheseurain: ' . $monitor['topic_id'] . ' — ' . $monitor['task_type_id'],
+            'Aiheseuraimen ' . $monitor['topic_id'] . '-aiheen ' . $monitor['task_type_id'] . '-julkaisut.',
+            $monitor['task_type_id']
+        );
+        // The shared feed is categorized by task type, not by an individual monitor.
+        $topicFeed = str_replace(
+            '<category domain="monitor">' . htmlspecialchars($monitor['task_type_id'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</category>',
+            '<category domain="task_type">' . htmlspecialchars($monitor['task_type_id'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</category>',
+            $topicFeed
+        );
+        monitorGithubRequest('PUT', '/repos/' . $publicationRepository . '/contents/feeds/' . $topicFeedPath, [
+            'message' => 'Create shared feed for ' . $monitor['topic_id'] . '/' . $monitor['task_type_id'],
+            'content' => base64_encode($topicFeed),
+            'branch' => 'main',
+        ]);
+    }
+
+    // Ensure the monitor-specific feed exists as a separate filtered view.
+    $existingMonitorFeed = monitorGithubRequest('GET', $monitorFeedApiPath, null, true);
+    if (!$existingMonitorFeed) {
         $description = trim((string) ($monitor['feed_description'] ?? ''));
         if ($description === '') {
             $description = 'Aiheseuraimen ' . $monitor['display_name'] . ' -seurannan RSS-syöte';
@@ -292,7 +317,7 @@ function monitorPublicationEnsureFeed(array $monitor): void
             $description,
             $monitor['monitor_id']
         );
-        monitorGithubRequest('PUT', '/repos/' . $publicationRepository . '/contents/feeds/' . $feedPath, [
+        monitorGithubRequest('PUT', '/repos/' . $publicationRepository . '/contents/feeds/' . $monitorFeedPath, [
             'message' => 'Create empty feed for monitor ' . $monitor['monitor_id'],
             'content' => base64_encode($feed),
             'branch' => 'main',
@@ -304,29 +329,44 @@ function monitorPublicationEnsureFeed(array $monitor): void
     if (!isset($indexFile['content'], $indexFile['sha']) || !is_string($indexFile['content']) || !is_string($indexFile['sha'])) {
         Response::json(['error' => 'monitor_feed_index_invalid'], 502);
     }
-    $indexRaw = base64_decode(str_replace("\n", '', $indexFile['content']), true);
+    $indexRaw = base64_decode(str_replace("\\n", '', $indexFile['content']), true);
     $feedIndex = is_string($indexRaw) ? json_decode($indexRaw, true) : null;
     if (!is_array($feedIndex) || !is_array($feedIndex['feeds'] ?? null)) {
         Response::json(['error' => 'monitor_feed_index_invalid'], 502);
     }
 
-    $entry = monitorFeedIndexEntry($monitor);
-    $found = false;
-    foreach ($feedIndex['feeds'] as $existingEntry) {
-        if (is_array($existingEntry) && ($existingEntry['monitor_id'] ?? null) === $monitor['monitor_id']) {
-            if (($existingEntry['path'] ?? null) !== $entry['path']) {
-                Response::json(['error' => 'monitor_feed_index_conflict'], 409);
+    $entries = [
+        ['topic_id' => $monitor['topic_id'], 'task_type_id' => $monitor['task_type_id'], 'path' => $topicFeedPath],
+        monitorFeedIndexEntry($monitor),
+    ];
+    $changed = false;
+    foreach ($entries as $entry) {
+        $found = false;
+        foreach ($feedIndex['feeds'] as $existingEntry) {
+            if (!is_array($existingEntry)) continue;
+            $sameFeed = isset($entry['monitor_id'])
+                ? (($existingEntry['monitor_id'] ?? null) === $entry['monitor_id'])
+                : (!isset($existingEntry['monitor_id'])
+                    && ($existingEntry['topic_id'] ?? null) === $entry['topic_id']
+                    && ($existingEntry['task_type_id'] ?? null) === $entry['task_type_id']);
+            if ($sameFeed) {
+                if (($existingEntry['path'] ?? null) !== $entry['path']) {
+                    Response::json(['error' => 'monitor_feed_index_conflict'], 409);
+                }
+                $found = true;
+                break;
             }
-            $found = true;
-            break;
+        }
+        if (!$found) {
+            $feedIndex['feeds'][] = $entry;
+            $changed = true;
         }
     }
-    if (!$found) {
-        $feedIndex['feeds'][] = $entry;
+    if ($changed) {
         $feedIndex['generated_at'] = date(DATE_ATOM);
         monitorGithubRequest('PUT', '/repos/' . $publicationRepository . '/contents/feeds/index.json', [
-            'message' => 'Register feed for monitor ' . $monitor['monitor_id'],
-            'content' => base64_encode(json_encode($feedIndex, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n"),
+            'message' => 'Register shared and monitor feeds for ' . $monitor['monitor_id'],
+            'content' => base64_encode(json_encode($feedIndex, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\\n"),
             'sha' => $indexFile['sha'],
             'branch' => 'main',
         ]);
