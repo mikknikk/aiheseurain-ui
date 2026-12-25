@@ -66,6 +66,8 @@ jobs:
           sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" index.html
           sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/index.html
           sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/index.html
+          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/monitors/index.html
+          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/monitors/app.js
           sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/js/app.js
           sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/notifications/index.html
           sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/screenings/index.html
