@@ -406,7 +406,7 @@ function monitorCurrentTaskId(): ?string
     if (!isset($file['content']) || !is_string($file['content'])) {
         Response::json(['error' => 'monitor_current_task_unavailable'], 502);
     }
-    $raw = base64_decode(str_replace("\\n", '', $file['content']), true);
+    $raw = base64_decode(str_replace("\n", '', $file['content']), true);
     $task = is_string($raw) ? json_decode($raw, true) : null;
     if (!is_array($task) || !is_string($task['monitor_id'] ?? null)) {
         return null;
