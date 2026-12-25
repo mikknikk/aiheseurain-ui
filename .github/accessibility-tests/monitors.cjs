@@ -44,6 +44,11 @@ const assert = require("node:assert/strict");
       monitors = [...monitors, { ...savedPayload, profiles: savedPayload.profiles || [] }];
       return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ monitor: monitors.at(-1) }) });
     }
+    if (endpoint && endpoint.startsWith("/v1/monitors/") && endpoint.endsWith("/queue-remove") && method === "POST") {
+      const monitorId = endpoint.split("/")[3];
+      delete queuePositions[monitorId];
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monitor_id: monitorId, removed: 1, queue_positions: queuePositions }) });
+    }
     if (endpoint && endpoint.startsWith("/v1/monitors/") && endpoint.endsWith("/queue-first") && method === "POST") {
       const monitorId = endpoint.split("/")[3];
       queuePositions = Object.fromEntries(Object.keys(queuePositions).filter(id => id !== monitorId).map(id => [id, 2]));
@@ -89,6 +94,10 @@ const assert = require("node:assert/strict");
     await page.locator("#monitor-management-body tr").nth(1).locator("td").nth(5).getByText("#1").waitFor();
     assert.equal(await page.locator("#monitor-management-body tr").nth(0).locator("td").nth(5).textContent(), "#2");
     assert.equal(await page.locator("#monitor-management-body tr").nth(1).locator("td").nth(5).textContent(), "#1", "A monitor not yet queued must be inserted at the front.");
+    await page.locator("#monitor-management-body tr").nth(1).getByRole("button", { name: "Poista jonosta" }).click();
+    await page.getByText("Monitorin tehtävä poistettiin jonosta.").waitFor();
+    assert.equal(await page.locator("#monitor-management-body tr").nth(1).locator("td").nth(5).textContent(), "Ei jonossa", "Removing a queued task must clear its queue position.");
+
     await page.setViewportSize({ width: 320, height: 800 });
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false,"Monitor page must not overflow horizontally at 320px.");
     const mobileAxe = await new AxeBuilder({ page }).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]).analyze();
