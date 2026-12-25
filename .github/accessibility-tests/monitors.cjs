@@ -37,7 +37,7 @@ const assert = require("node:assert/strict");
       })
     });
     if (endpoint === "/v1/monitors" && method === "GET") return route.fulfill({
-      status: 200, contentType: "application/json", body: JSON.stringify({ monitors, can_edit: true, queue_positions: queuePositions, queue_available: true })
+      status: 200, contentType: "application/json", body: JSON.stringify({ monitors, can_edit: true, queue_positions: queuePositions, current_task_monitor_id: "tokusatsu_review", queue_available: true })
     });
     if (endpoint === "/v1/monitors" && method === "POST") {
       savedPayload = route.request().postDataJSON();
@@ -86,17 +86,19 @@ const assert = require("node:assert/strict");
     await page.getByText("Seurannan tila päivitetty.").waitFor();
     assert.deepEqual(savedPayload, { active: false });
     assert.equal(await rows.nth(0).locator("td").nth(5).textContent(), "#2", "An already queued monitor must show its current position.");
-    assert.equal(await rows.nth(1).locator("td").nth(5).textContent(), "Ei jonossa", "A monitor outside the queue must be identified.");
+    assert.equal(await rows.nth(1).locator("td").nth(5).textContent(), "#0 (käynnissä)", "The current task must be shown at queue position zero.");
+    assert.equal(await rows.nth(1).getByRole("button", { name: "Poista jonosta" }).isDisabled(), true, "The running task itself cannot be removed from the pending queue.");
     await rows.nth(0).getByRole("button", { name: "Aseta jonon kärkeen" }).click();
     await page.getByText("Monitorin tehtävä on nyt jonon ensimmäisenä.").waitFor();
     assert.equal(await page.locator("#monitor-management-body tr").nth(0).locator("td").nth(5).textContent(), "#1", "An existing queued task must move to the front.");
     await page.locator("#monitor-management-body tr").nth(1).getByRole("button", { name: "Aseta jonon kärkeen" }).click();
-    await page.locator("#monitor-management-body tr").nth(1).locator("td").nth(5).getByText("#1").waitFor();
+    await page.locator("#monitor-management-body tr").nth(1).locator("td").nth(5).getByText("#0 (käynnissä)").waitFor();
     assert.equal(await page.locator("#monitor-management-body tr").nth(0).locator("td").nth(5).textContent(), "#2");
-    assert.equal(await page.locator("#monitor-management-body tr").nth(1).locator("td").nth(5).textContent(), "#1", "A monitor not yet queued must be inserted at the front.");
+    assert.equal(await page.locator("#monitor-management-body tr").nth(1).locator("td").nth(5).textContent(), "#0 (käynnissä)", "The current task remains at position zero even if a pending copy is queued.");
+    assert.equal(await page.locator("#monitor-management-body tr").nth(1).getByRole("button", { name: "Poista jonosta" }).isDisabled(), false, "A pending queue copy can still be removed while the monitor task is running.");
     await page.locator("#monitor-management-body tr").nth(1).getByRole("button", { name: "Poista jonosta" }).click();
     await page.getByText("Monitorin tehtävä poistettiin jonosta.").waitFor();
-    assert.equal(await page.locator("#monitor-management-body tr").nth(1).locator("td").nth(5).textContent(), "Ei jonossa", "Removing a queued task must clear its queue position.");
+    assert.equal(await page.locator("#monitor-management-body tr").nth(1).locator("td").nth(5).textContent(), "#0 (käynnissä)", "Removing a pending copy must not hide the running current task.");
 
     await page.setViewportSize({ width: 320, height: 800 });
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false,"Monitor page must not overflow horizontally at 320px.");
