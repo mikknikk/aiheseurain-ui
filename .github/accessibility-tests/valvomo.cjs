@@ -108,7 +108,7 @@ const topics = {
     assert.notEqual(skipLink.outlineWidth, "0px", "Keyboard focus outline must not be suppressed.");
 
     await page.locator("#monitor-filter-disclosure summary").click();
-    await page.locator("#monitor-filter button[data-monitor="uutiset-eurooppa"]").click();
+    await page.locator('#monitor-filter button[data-monitor="uutiset-eurooppa"]').click();
     assert.equal(await page.locator("#tasks-body tr").count(), 1,
       "The monitor filter should isolate tasks belonging to one monitor.");
     assert.equal(await page.locator("#tasks-body .task-link").first().textContent(), "testiaihe",
@@ -116,7 +116,7 @@ const topics = {
     assert.equal(new URL(page.url()).searchParams.get("monitor"), "uutiset-eurooppa",
       "The selected monitor should be represented in the URL.");
     await page.locator("#monitor-filter-disclosure summary").click();
-    await page.locator("#monitor-filter button[data-monitor=""]").click();
+    await page.locator('#monitor-filter button[data-monitor=""]').click();
 
     await page.locator("#topic-filter-disclosure summary").click();
     await page.locator("#topic-filter-list button[data-topic=\"toinen-aihe\"]").click();
