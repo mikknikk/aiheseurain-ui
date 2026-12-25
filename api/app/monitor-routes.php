@@ -409,7 +409,9 @@ if ($route === '/v1/monitors' && $method === 'POST') {
         }
         $monitor['initial_period_start'] = $body['initial_period_start'];
     }
-    $feedDescription = trim((string) ($body['feed_description'] ?? ''));
+    $feedDescriptionInput = $body['feed_description'] ?? '';
+    if (!is_string($feedDescriptionInput)) Response::json(['error' => 'invalid_feed_description'], 422);
+    $feedDescription = trim($feedDescriptionInput);
     if (strlen($feedDescription) > 500) Response::json(['error' => 'invalid_feed_description'], 422);
     if ($feedDescription !== '') $monitor['feed_description'] = $feedDescription;
     // Provision the feed and register it in the publication index before exposing the monitor.
