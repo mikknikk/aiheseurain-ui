@@ -95,7 +95,7 @@ const assert = require("node:assert/strict");
     const currentMonitorRow = rows.filter({ hasText: "Tokusatsu-arvostelut" });
     await currentMonitorRow.getByRole("button", { name: "Aseta jonon kärkeen" }).click();
     await currentMonitorRow.locator("td").nth(5).getByText("#0 (käynnissä)").waitFor();
-    assert.match(await rows.filter({ hasText: "Uutiset – Eurooppa ja lähialueet" }).locator("td").nth(5).textContent(), /^#\\d+$/, "The other monitor must retain a pending queue position after the current monitor is queued.");
+    assert.match(await rows.filter({ hasText: "Uutiset – Eurooppa ja lähialueet" }).locator("td").nth(5).textContent(), /^#\d+$/, "The other monitor must retain a pending queue position after the current monitor is queued.");
     assert.equal(await currentMonitorRow.locator("td").nth(5).textContent(), "#0 (käynnissä)", "The current task remains at position zero even if a pending copy is queued.");
     assert.equal(await currentMonitorRow.getByRole("button", { name: "Poista jonosta" }).isDisabled(), false, "The separately queued copy can be removed while the current task continues.");
     await currentMonitorRow.getByRole("button", { name: "Poista jonosta" }).click();
