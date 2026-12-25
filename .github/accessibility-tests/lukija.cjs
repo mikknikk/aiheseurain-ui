@@ -149,7 +149,14 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     status: 200, contentType: "application/rss+xml", body: rss
   }));
   await page.route("**/feeds/testi/review.xml", route => route.fulfill({
-    status: 200, contentType: "application/rss+xml", body: rss.replaceAll("testi-seuranta", "testi-review").replaceAll("toinen-seuranta", "testi-review").replace("Toisen seurannan testijulkaisu", "Yhden monitorin arvostelu").replace("test-guid-2", "review-guid-1")
+    status: 200, contentType: "application/rss+xml", body: `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Arvostelusyöte</title><item>
+<title>Yhden monitorin arvostelu</title><guid>review-guid-1</guid>
+<pubDate>Mon, 14 Dec 2026 11:00:00 +0200</pubDate>
+<category domain="monitor">testi-review</category>
+<description><![CDATA[<p>Arvostelun kuvaus.</p>]]></description>
+<content:encoded><![CDATA[<p>Arvostelun sisältö.</p>]]></content:encoded>
+</item></channel></rss>`
   }));
 
   try {
