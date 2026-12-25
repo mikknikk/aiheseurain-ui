@@ -104,7 +104,7 @@ const assert = require("node:assert/strict");
     const queuedMonitorRow = rows.filter({ hasText: "Uutiset – Eurooppa ja lähialueet" });
     assert.equal(await queuedMonitorRow.getByRole("button", { name: "Poista jonosta" }).isDisabled(), false, "A pending task can be removed from the queue.");
     await queuedMonitorRow.getByRole("button", { name: "Poista jonosta" }).click();
-    await page.getByText("Monitorin tehtävä poistettiin jonosta.").waitFor();
+    await queuedMonitorRow.getByRole("button", { name: "Ei jonossa" }).waitFor();
     assert.equal(await queuedMonitorRow.locator("td").nth(5).textContent(), "Ei jonossa", "Removing a pending task must clear its queue position.");
     assert.equal(await currentMonitorRow.locator("td").nth(5).textContent(), "#0 (käynnissä)", "Removing a pending task must not hide the running current task.");
 
