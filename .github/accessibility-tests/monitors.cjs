@@ -69,9 +69,9 @@ const assert = require("node:assert/strict");
   });
   try {
     await page.goto("http://127.0.0.1:4173/valvomo/monitors/", { waitUntil: "networkidle" });
-    await page.locator("h1").filter({ hasText: "Seurantojen hallinta" }).waitFor();
+    await page.locator("h1").filter({ hasText: "Seurantakohteet" }).waitFor();
     await page.getByText("Uutiset – Eurooppa").waitFor();
-    assert.equal(await page.locator("#monitor-management-body tr").count(), 1);
+    assert.equal(await page.locator("#monitor-management-body tr").count(), 2);
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]).analyze();
     assert.equal(axe.violations.length, 0, "Axe violations: "+axe.violations.map(v=>v.id+": "+v.help).join("; "));
     await page.getByRole("button", { name: "Muokkaa" }).click();
