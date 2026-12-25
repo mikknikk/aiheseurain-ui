@@ -133,8 +133,25 @@ function monitorInputProfiles($value): ?array
 }
 
 if ($route === '/v1/monitors' && $method === 'GET') {
-    [$registry] = monitorRegistryRead();
-    Response::json(['monitors' => $registry['monitors']]);
+    $databasePath = AppConfig::values()['database_path'];
+    $registryPath = dirname(dirname($databasePath)) . '/tasks/monitors.json';
+    $raw = is_file($registryPath) ? file_get_contents($registryPath) : false;
+    $registry = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($registry) || ($registry['schema_version'] ?? null) !== 1
+        || !is_array($registry['monitors'] ?? null)) {
+        Response::json(['error' => 'monitor_registry_unavailable'], 503);
+    }
+    $seen = [];
+    foreach ($registry['monitors'] as $monitor) {
+        if (!is_array($monitor) || !monitorDefinitionValid($monitor)
+            || isset($seen[$monitor['monitor_id']])) {
+            Response::json(['error' => 'monitor_registry_invalid'], 500);
+        }
+        $seen[$monitor['monitor_id']] = true;
+    }
+    $config = AppConfig::values();
+    $canEdit = is_string($config['github_token'] ?? null) && trim($config['github_token']) !== '';
+    Response::json(['monitors' => $registry['monitors'], 'can_edit' => $canEdit]);
 }
 
 if ($route === '/v1/monitors' && $method === 'POST') {
