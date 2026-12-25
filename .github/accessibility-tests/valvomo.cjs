@@ -142,6 +142,14 @@ const topics = {
     const mobileOverflow = await page.evaluate(() =>
       document.documentElement.scrollWidth > document.documentElement.clientWidth
     );
+    if (mobileOverflow) {
+      const offenders = await page.evaluate(() => [...document.querySelectorAll("body *")].map(element => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return { tag: element.tagName, id: element.id, className: typeof element.className === "string" ? element.className : "", text: (element.innerText || "").slice(0, 80), left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth, overflowX: style.overflowX };
+      }).filter(item => item.right > innerWidth + 1 || item.left < -1).sort((a,b) => b.right-a.right).slice(0, 25));
+      console.error("Mobile horizontal overflow offenders:", JSON.stringify(offenders));
+    }
     assert.equal(mobileOverflow, false, "The page must not overflow horizontally at 320 CSS pixels.");
 
     const mobileAxe = await new AxeBuilder({ page })
