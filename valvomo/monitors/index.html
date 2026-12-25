@@ -26,7 +26,7 @@
     <section id="monitor-management" aria-labelledby="monitor-management-heading" hidden>
       <div class="section-heading"><h2 id="monitor-management-heading">Seurantojen hallinta</h2><p id="monitor-management-status" class="muted" aria-live="polite"></p></div>
       <p class="muted">Seurannan tunniste on pysyvä. Seurannan poistamisen sijaan se deaktivoidaan, jolloin historia säilyy.</p>
-      <div class="table-wrap"><table><caption class="visually-hidden">Seurantojen määrittelyt</caption><thead><tr><th scope="col">Nimi</th><th scope="col">Tunniste</th><th scope="col">Aihe / tehtävätyyppi</th><th scope="col">Profiilit</th><th scope="col">Tila</th><th scope="col">Toiminnot</th></tr></thead><tbody id="monitor-management-body"><tr><td colspan="6">Ladataan seurantoja…</td></tr></tbody></table></div>
+      <div class="table-wrap"><table><caption class="visually-hidden">Seurantojen määrittelyt</caption><thead><tr><th scope="col">Nimi</th><th scope="col">Tunniste</th><th scope="col">Aihe / tehtävätyyppi</th><th scope="col">Profiilit</th><th scope="col">Tila</th><th scope="col">Jonosija</th><th scope="col">Toiminnot</th></tr></thead><tbody id="monitor-management-body"><tr><td colspan="7">Ladataan seurantoja…</td></tr></tbody></table></div>
       <form id="monitor-form" class="notification-rule-form" style="margin-top:16px">
         <fieldset>
           <legend id="monitor-form-heading">Luo uusi seuranta</legend>
@@ -38,7 +38,6 @@
           <label class="notification-field notification-topic-field">Feedin kuvaus (valinnainen, enintään 500 merkkiä)<textarea name="feed_description" maxlength="500" rows="3" placeholder="Kuvaus, joka näytetään RSS-syötteen kuvauksena."></textarea></label>
           <label class="notification-field notification-topic-field">Ensimmäisen jakson alku (valinnainen, ISO 8601 aikavyöhykkeellä)<input name="initial_period_start" placeholder="2026-12-25T18:00:00+02:00"></label>
           <label class="notification-enabled"><input name="active" type="checkbox" checked> Aktiivinen</label>
-          <label class="notification-enabled"><input name="enqueue_task" type="checkbox"> Lisää tehtävä task-queuen kärkeen</label>
         </fieldset>
         <div class="notification-actions"><button id="monitor-form-cancel" class="notification-delete-button" type="button" hidden>Peruuta muokkaus</button><button class="content-refresh-button" type="submit">Tallenna seuranta</button></div>
       </form>
