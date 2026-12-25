@@ -89,6 +89,14 @@ final class Database
                 if (!in_array('screening_after', $columns, true)) $statements[] = 'ALTER TABLE notification_rules ADD COLUMN screening_after TEXT';
                 $sql = implode(";\n", $statements);
             }
+            if ($migrationVersion === 8) {
+                // The notification event scanner can add this column before
+                // the API migration runner reaches version 8.
+                $columns = array_column($pdo->query('PRAGMA table_info(notification_rules)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+                $sql = in_array('monitor_id', $columns, true)
+                    ? ''
+                    : 'ALTER TABLE notification_rules ADD COLUMN monitor_id TEXT';
+            }
             $pdo->beginTransaction();
             try {
                 if (trim($sql) !== '') $pdo->exec($sql);
