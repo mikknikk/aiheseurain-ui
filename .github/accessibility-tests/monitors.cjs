@@ -36,6 +36,14 @@ const assert = require("node:assert/strict");
         csrf_token: "test-token"
       })
     });
+    if (endpoint === "/v1/monitor-options" && method === "GET") return route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({
+        topics: ["tokusatsu", "uutiset"],
+        task_types: ["news-report", "review"],
+        profiles: ["intialaiset-elokuvantekijat", "striimaajat-ja-aiheet"]
+      })
+    });
     if (endpoint === "/v1/monitors" && method === "GET") return route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ monitors, can_edit: true, queue_positions: queuePositions, current_task_monitor_id: "tokusatsu_review", queue_available: true })
     });
@@ -75,13 +83,35 @@ const assert = require("node:assert/strict");
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]).analyze();
     assert.equal(axe.violations.length, 0, "Axe violations: "+axe.violations.map(v=>v.id+": "+v.help).join("; "));
     const rows = page.locator("#monitor-management-body tr");
+    const formLabels = await page.locator("#monitor-form fieldset > label").evaluateAll(labels => labels.map(label => label.textContent.trim()));
+    assert.ok(formLabels[0].startsWith("Näyttönimi"), "Display name must precede Monitor ID.");
+    assert.ok(formLabels[1].startsWith("Monitor ID"), "Monitor ID must be the second field.");
+    assert.equal(await page.locator('select[name="topic_id"]').count(), 1);
+    assert.equal(await page.locator('select[name="task_type_id"]').count(), 1);
+    assert.equal(await page.locator('select[name="profiles"][multiple]').count(), 1);
+    assert.deepEqual(await page.locator('select[name="topic_id"] option').evaluateAll(options => options.map(option => option.value)), ["", "tokusatsu", "uutiset"]);
+    assert.deepEqual(await page.locator('select[name="task_type_id"] option').evaluateAll(options => options.map(option => option.value)), ["", "news-report", "review"]);
     await rows.nth(0).getByRole("button", { name: "Muokkaa" }).click();
     await page.locator('input[name="display_name"]').fill("Uutiset – Eurooppa ja lähialueet");
-    await page.locator('input[name="profiles"]').fill("eurooppa, lähialueet");
+    await page.locator('select[name="profiles"]').selectOption(["eurooppa", "lähialueet"]);
     await page.getByRole("button", { name: "Tallenna seuranta" }).click();
     await page.getByText("Seuranta tallennettu.").waitFor();
     assert.equal(savedPayload.display_name, "Uutiset – Eurooppa ja lähialueet");
     assert.deepEqual(savedPayload.profiles, ["eurooppa", "lähialueet"]);
+
+    await page.locator('input[name="display_name"]').fill("Uusi uutisseuranta");
+    await page.locator('input[name="monitor_id"]').fill("test-monitor");
+    await page.locator('select[name="topic_id"]').selectOption("uutiset");
+    await page.locator('select[name="task_type_id"]').selectOption("news-report");
+    await page.locator('select[name="profiles"]').selectOption(["intialaiset-elokuvantekijat", "striimaajat-ja-aiheet"]);
+    await page.locator('input[name="initial_period_start"]').fill("2026-12-01T10:15");
+    await page.getByRole("button", { name: "Tallenna seuranta" }).click();
+    await page.getByText("Seuranta tallennettu.").waitFor();
+    assert.equal(savedPayload.monitor_id, "test-monitor");
+    assert.equal(savedPayload.topic_id, "uutiset");
+    assert.equal(savedPayload.task_type_id, "news-report");
+    assert.deepEqual(savedPayload.profiles, ["intialaiset-elokuvantekijat", "striimaajat-ja-aiheet"]);
+    assert.equal(savedPayload.initial_period_start, "2026-12-01T10:15+02:00", "Datetime-local value must be stored with the Helsinki UTC offset.");
     await rows.nth(0).getByRole("button", { name: "Tauota" }).click();
     await page.getByText("Seurannan tila päivitetty.").waitFor();
     assert.deepEqual(savedPayload, { active: false });
