@@ -49,6 +49,16 @@ check(strpos($emptyFeed, '<description>Kuvaus &amp; lisätieto</description>') !
 check(strpos($emptyFeed, '<item>') === false, 'A newly provisioned feed should be empty.');
 $feedEntry = monitorFeedIndexEntry($valid);
 check(($feedEntry['monitor_id'] ?? '') === $valid['monitor_id'] && ($feedEntry['path'] ?? '') === 'monitors/' . $valid['monitor_id'] . '/feed.xml', 'The monitor feed index entry is incorrect.');
+$queuePositions = monitorQueuePositions([
+    ['monitor_id' => 'uutiset_news-report'],
+    ['monitor_id' => 'tolkien_screening-monitor'],
+    ['topic_id' => 'no-monitor-id'],
+    ['monitor_id' => 'uutiset_news-report'],
+]);
+check(($queuePositions['uutiset_news-report'] ?? null) === 1, 'The first queue position is incorrect.');
+check(($queuePositions['tolkien_screening-monitor'] ?? null) === 2, 'The second queue position is incorrect.');
+check(!isset($queuePositions['missing-monitor']), 'A monitor missing from the queue received a position.');
+
 
 check(monitorInputProfiles([]) === [], 'An empty profile list should be valid.');
 check(monitorInputProfiles(['first-profile', 'second-profile']) === ['first-profile', 'second-profile'], 'A valid profile list was changed.');
