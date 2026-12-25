@@ -39,6 +39,16 @@ check(!monitorDefinitionValid($duplicateProfiles), 'Duplicate profiles were acce
 $missingDisplayName = $valid;
 unset($missingDisplayName['display_name']);
 check(!monitorDefinitionValid($missingDisplayName), 'A monitor without display_name was accepted.');
+$longFeedDescription = $valid;
+$longFeedDescription['feed_description'] = str_repeat('x', 501);
+check(!monitorDefinitionValid($longFeedDescription), 'An overlong feed description was accepted.');
+
+check(monitorFeedPath('uutiset-aasia_news-report_alueprofiili') === 'monitors/uutiset-aasia_news-report_alueprofiili/feed.xml', 'The monitor feed path is incorrect.');
+$emptyFeed = monitorEmptyFeed('Aiheseurain: Testi', 'Kuvaus & lisätieto', 'testi_news-report');
+check(strpos($emptyFeed, '<description>Kuvaus &amp; lisätieto</description>') !== false, 'The feed description was not XML-escaped.');
+check(strpos($emptyFeed, '<item>') === false, 'A newly provisioned feed should be empty.');
+$feedEntry = monitorFeedIndexEntry($valid);
+check(($feedEntry['monitor_id'] ?? '') === $valid['monitor_id'] && ($feedEntry['path'] ?? '') === 'monitors/' . $valid['monitor_id'] . '/feed.xml', 'The monitor feed index entry is incorrect.');
 
 check(monitorInputProfiles([]) === [], 'An empty profile list should be valid.');
 check(monitorInputProfiles(['first-profile', 'second-profile']) === ['first-profile', 'second-profile'], 'A valid profile list was changed.');
