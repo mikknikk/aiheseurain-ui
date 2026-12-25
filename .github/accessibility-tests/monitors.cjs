@@ -16,6 +16,7 @@ const assert = require("node:assert/strict");
     active: true
   }];
   let savedPayload = null;
+  let queuePositions = {};
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/api/**", async route => {
     const url = new URL(route.request().url());
@@ -29,12 +30,16 @@ const assert = require("node:assert/strict");
       })
     });
     if (endpoint === "/v1/monitors" && method === "GET") return route.fulfill({
-      status: 200, contentType: "application/json", body: JSON.stringify({ monitors, can_edit: true })
+      status: 200, contentType: "application/json", body: JSON.stringify({ monitors, can_edit: true, queue_positions: queuePositions, queue_available: true })
     });
     if (endpoint === "/v1/monitors" && method === "POST") {
       savedPayload = route.request().postDataJSON();
       monitors = [...monitors, { ...savedPayload, profiles: savedPayload.profiles || [] }];
       return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ monitor: monitors.at(-1) }) });
+    }
+    if (endpoint === "/v1/monitors/uutiset-eurooppa/queue-first" && method === "POST") {
+      queuePositions = { "uutiset-eurooppa": 1 };
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monitor_id: "uutiset-eurooppa", queued: true, queue_position: 1 }) });
     }
     if (endpoint === "/v1/monitors/uutiset-eurooppa" && method === "PUT") {
       savedPayload = route.request().postDataJSON();
@@ -68,6 +73,7 @@ const assert = require("node:assert/strict");
     assert.equal(await page.locator("#monitor-management-body tr td").nth(5).textContent(), "Ei jonossa");
     await page.getByRole("button", { name: "Aseta jonon kärkeen" }).click();
     await page.getByText("Monitorin tehtävä on nyt jonon ensimmäisenä.").waitFor();
+    assert.equal(await page.locator("#monitor-management-body tr td").nth(5).textContent(), "#1");
     await page.setViewportSize({ width: 320, height: 800 });
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false,"Monitor page must not overflow horizontally at 320px.");
     const mobileAxe = await new AxeBuilder({ page }).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]).analyze();
