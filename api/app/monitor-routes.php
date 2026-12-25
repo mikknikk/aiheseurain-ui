@@ -37,7 +37,7 @@ function monitorGithubFailureCode(int $status, array $headers, bool $validJson):
     return $validJson ? '' : 'monitor_github_invalid_response';
 }
 
-function monitorGithubRequest(string $method, string $path, ?array $payload = null): array
+function monitorGithubRequest(string $method, string $path, ?array $payload = null, bool $allowNotFound = false): array
 {
     [$token] = monitorRepositorySettings();
     $headers = [
@@ -136,6 +136,7 @@ function monitorGithubRequest(string $method, string $path, ?array $payload = nu
         }
     }
 
+    if ($status === 404 && $allowNotFound) return [];
     $decoded = is_string($raw) ? json_decode($raw, true) : null;
     $validJson = is_array($decoded);
     $failure = monitorGithubFailureCode($status, $responseHeaders, $validJson);
@@ -209,7 +210,8 @@ function monitorDefinitionValid(array $monitor): bool
     if (!isset($monitor['display_name']) || !is_string($monitor['display_name'])
         || trim($monitor['display_name']) === '' || strlen($monitor['display_name']) > 160
         || !isset($monitor['profiles']) || !is_array($monitor['profiles'])
-        || !isset($monitor['active']) || !is_bool($monitor['active'])) {
+        || !isset($monitor['active']) || !is_bool($monitor['active'])
+        || (isset($monitor['feed_description']) && (!is_string($monitor['feed_description']) || strlen($monitor['feed_description']) > 500))) {
         return false;
     }
     $profiles = [];
@@ -233,6 +235,102 @@ function monitorRegistryWrite(array $registry, string $sha, string $repository, 
         'branch' => 'main',
     ]);
     return (string) ($result['commit']['sha'] ?? '');
+}
+
+
+function monitorFeedPath(string $monitorId): string
+{
+    return 'monitors/' . $monitorId . '/feed.xml';
+}
+
+function monitorEmptyFeed(string $title, string $description, string $monitorId): string
+{
+    $escape = static function (string $value): string {
+        return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    };
+    return "<?xml version='1.0' encoding='utf-8'?>\n"
+        . "<rss xmlns:content=\"http://purl.org/rss/1.0/modules/content/\" version=\"2.0\">\n"
+        . "  <channel>\n"
+        . "    <title>" . $escape($title) . "</title>\n"
+        . "    <link>https://mikknikk.github.io/aiheseurain/</link>\n"
+        . "    <description>" . $escape($description) . "</description>\n"
+        . "    <language>fi</language>\n"
+        . "    <category domain=\"monitor\">" . $escape($monitorId) . "</category>\n"
+        . "  </channel>\n"
+        . "</rss>\n";
+}
+
+function monitorFeedIndexEntry(array $monitor): array
+{
+    return [
+        'topic_id' => $monitor['topic_id'],
+        'task_type_id' => $monitor['task_type_id'],
+        'monitor_id' => $monitor['monitor_id'],
+        'path' => monitorFeedPath($monitor['monitor_id']),
+    ];
+}
+
+function monitorPublicationEnsureFeed(array $monitor): void
+{
+    $config = AppConfig::values();
+    $publicationRepository = $config['github_publications_repository'] ?? 'mikknikk/aiheseurain-publications';
+    if (!is_string($publicationRepository)
+        || !preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#D', $publicationRepository)) {
+        Response::json(['error' => 'monitor_publications_repository_unavailable'], 503);
+    }
+
+    $feedPath = monitorFeedPath($monitor['monitor_id']);
+    $feedApiPath = '/repos/' . $publicationRepository . '/contents/feeds/' . $feedPath . '?ref=main';
+    $existingFeed = monitorGithubRequest('GET', $feedApiPath, null, true);
+    if (!$existingFeed) {
+        $description = trim((string) ($monitor['feed_description'] ?? ''));
+        if ($description === '') {
+            $description = 'Aiheseuraimen ' . $monitor['display_name'] . ' -seurannan RSS-syöte';
+        }
+        $feed = monitorEmptyFeed(
+            'Aiheseurain: ' . $monitor['display_name'],
+            $description,
+            $monitor['monitor_id']
+        );
+        monitorGithubRequest('PUT', '/repos/' . $publicationRepository . '/contents/feeds/' . $feedPath, [
+            'message' => 'Create empty feed for monitor ' . $monitor['monitor_id'],
+            'content' => base64_encode($feed),
+            'branch' => 'main',
+        ]);
+    }
+
+    $indexPath = '/repos/' . $publicationRepository . '/contents/feeds/index.json?ref=main';
+    $indexFile = monitorGithubRequest('GET', $indexPath);
+    if (!isset($indexFile['content'], $indexFile['sha']) || !is_string($indexFile['content']) || !is_string($indexFile['sha'])) {
+        Response::json(['error' => 'monitor_feed_index_invalid'], 502);
+    }
+    $indexRaw = base64_decode(str_replace("\n", '', $indexFile['content']), true);
+    $feedIndex = is_string($indexRaw) ? json_decode($indexRaw, true) : null;
+    if (!is_array($feedIndex) || !is_array($feedIndex['feeds'] ?? null)) {
+        Response::json(['error' => 'monitor_feed_index_invalid'], 502);
+    }
+
+    $entry = monitorFeedIndexEntry($monitor);
+    $found = false;
+    foreach ($feedIndex['feeds'] as $existingEntry) {
+        if (is_array($existingEntry) && ($existingEntry['monitor_id'] ?? null) === $monitor['monitor_id']) {
+            if (($existingEntry['path'] ?? null) !== $entry['path']) {
+                Response::json(['error' => 'monitor_feed_index_conflict'], 409);
+            }
+            $found = true;
+            break;
+        }
+    }
+    if (!$found) {
+        $feedIndex['feeds'][] = $entry;
+        $feedIndex['generated_at'] = date(DATE_ATOM);
+        monitorGithubRequest('PUT', '/repos/' . $publicationRepository . '/contents/feeds/index.json', [
+            'message' => 'Register feed for monitor ' . $monitor['monitor_id'],
+            'content' => base64_encode(json_encode($feedIndex, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n"),
+            'sha' => $indexFile['sha'],
+            'branch' => 'main',
+        ]);
+    }
 }
 
 function monitorInputProfiles($value): ?array
@@ -311,6 +409,11 @@ if ($route === '/v1/monitors' && $method === 'POST') {
         }
         $monitor['initial_period_start'] = $body['initial_period_start'];
     }
+    $feedDescription = trim((string) ($body['feed_description'] ?? ''));
+    if (strlen($feedDescription) > 500) Response::json(['error' => 'invalid_feed_description'], 422);
+    if ($feedDescription !== '') $monitor['feed_description'] = $feedDescription;
+    // Provision the feed and register it in the publication index before exposing the monitor.
+    monitorPublicationEnsureFeed($monitor);
     $registry['monitors'][] = $monitor;
     $commit = monitorRegistryWrite($registry, (string) $sha, $repository, 'Add monitor ' . $monitorId);
     audit($pdo, (int) $actor['user_id'], 'monitor.create', 'monitor', $monitorId, ['commit' => $commit]);
