@@ -1,8 +1,9 @@
-// Shared site and reader navigation. Edit these lists to change navigation everywhere.
+// Shared navigation for the entire site. Edit these lists to change navigation everywhere.
 (() => {
   const root = new URL("../", document.currentScript.src);
   const pages = [["", "Etusivu"], ["lukija/", "Lukija"], ["valvomo/", "Valvomo"]];
   const readerPages = [["lukija/", "Julkaisut"], ["lukija/screenings/", "Näytösdata"]];
+  const valvomoPages = [["valvomo/", "Etusivu"], ["valvomo/monitors/", "Seurantakohteet"], ["valvomo/topics/", "Aiheet"], ["valvomo/task-types/", "Tehtävätyypit"], ["valvomo/profiles/", "Profiilit"], ["valvomo/notifications/", "Ilmoitukset"]];
   const current = normalize(location.pathname);
   const section = document.body.dataset.section;
   const header = document.querySelector(".site-topbar");
@@ -32,6 +33,8 @@
   }
   const reader = document.querySelector("[data-reader-navigation]");
   if (reader) render(reader, readerPages, null);
+  const valvomo = document.querySelector("[data-valvomo-navigation]");
+  if (valvomo) render(valvomo, valvomoPages, null);
   function normalize(path) {
     if (path.endsWith("index.html")) path = path.slice(0, -10);
     return path.endsWith("/") ? path.slice(0, -1) : path;
