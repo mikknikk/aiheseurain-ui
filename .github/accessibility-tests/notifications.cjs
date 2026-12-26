@@ -23,6 +23,21 @@ const assert = require("node:assert/strict");
       user: { id: 1, username: "admin", display_name: "Ylläpitäjä", roles: ["admin"], permissions: ["system.manage"] },
       csrf_token: "test-token"
     }) });
+    if (endpoint === "/v1/notifications/templates" && route.request().method() === "GET") return route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ templates: {}, defaults: {
+        "publication-created": "**Uusi julkaisu**",
+        "tv-broadcast-created": "**Uusi TV-esitys**",
+        "tv-streaming-created": "**Uutta suoratoistossa**",
+        "screening-created": "**Uusi näytös**",
+        "movie-first-screening": "**Uusi elokuva**",
+        "screening-cancelled": "**Näytös peruttu**",
+        "screening-unconfirmed": "**Näytös vahvistamaton**"
+      } })
+    });
+    if (endpoint === "/v1/notifications/messages" && route.request().method() === "GET") return route.fulfill({
+      status: 200, contentType: "application/json", body: JSON.stringify({ messages: [] })
+    });
     if (endpoint === "/v1/notifications/webhooks" && route.request().method() === "GET") return route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ webhooks: ["julkaisut", "elokuvat", "testi"] })
     });
