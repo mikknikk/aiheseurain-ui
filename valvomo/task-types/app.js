@@ -13,7 +13,7 @@ async function load() {
   const list = $("#topics"); list.replaceChildren();
   const topics = Array.isArray(data.task_types) ? data.task_types : [];
   if (!topics.length) { list.textContent = "Ei kohteita."; return; }
-  for (const topic of topics.sort((a,b) => a.topic_id.localeCompare(b.topic_id, "fi"))) {
+  for (const topic of topics.sort((a,b) => a.task_type_id.localeCompare(b.task_type_id, "fi"))) {
     const row = document.createElement("p"), button = document.createElement("button");
     button.type = "button"; button.textContent = "Muokkaa: " + topic.task_type_id;
     button.addEventListener("click", async () => {
