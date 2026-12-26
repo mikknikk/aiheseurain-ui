@@ -41,6 +41,14 @@ if ($route === '/v1/notifications/templates' && in_array($method, ['GET', 'POST'
         foreach ($stored as $row) {
             if (array_key_exists($row['event_type'], $templates)) {
                 $template = $row['template'];
+                // Hide only the untouched previous built-in TV templates so the new
+                // defaults appear immediately; preserve administrator customizations.
+                $legacyTvBroadcast = "**Uusia TV-esityksiä**\n{{#programs}}**{{title}}**\n{{#broadcasts}}- {{broadcast.date}}{{#broadcast.time}} klo {{broadcast.time}}{{/broadcast/time}}{{#channel.name}} – {{channel.name}}{{/channel.name}}{{#broadcast.episode}} · {{broadcast.episode}}{{/broadcast/episode}}{{#broadcast.urls.broadcast}} · {{broadcast.urls.broadcast}}{{/broadcast/urls.broadcast}}\n{{/broadcasts}}{{/programs}}";
+                $legacyTvStreaming = "**Uutta suoratoistossa**\n{{#programs}}**{{title}}**\n{{#items}}- {{service.name}}{{#streaming.episode}} · {{streaming.episode}}{{/streaming/episode}}{{#streaming.available_from_display}} · Saataville: {{streaming.available_from_display}}{{/streaming/available_from_display}}{{#streaming.available_until_display}} · Poistuu: {{streaming.available_until_display}}{{/streaming/available_until_display}}{{#streaming.urls.program}} · {{streaming.urls.program}}{{/streaming/urls.program}}{{#streaming.urls.streaming}} · {{streaming.urls.streaming}}{{/streaming/urls.streaming}}\n{{/items}}{{/programs}}";
+                if (($row['event_type'] === 'tv-broadcast-created' && $template === $legacyTvBroadcast)
+                    || ($row['event_type'] === 'tv-streaming-created' && $template === $legacyTvStreaming)) {
+                    continue;
+                }
                 if ($row['event_type'] === 'publication-created') {
                     $template = str_replace(
                         '[Avaa Lukija](https://aiheseurain.mikko.click/lukija/)',
