@@ -3,7 +3,7 @@ const list=document.querySelector("#notification-rules");
 const status=document.querySelector("#notification-status");
 const accessError=document.querySelector("#notification-access-error");
 const addButton=document.querySelector("#notification-add");
-const kinds=[["publication-created","Uusi julkaisu"],["tv-broadcast-created","Uusi TV-esitys"],["screening-created","Uusi näytös"],["movie-first-screening","Uuden elokuvan ensimmäinen näytös"],["screening-cancelled","Näytös peruttu"],["screening-unconfirmed","Näytös muuttui vahvistamattomaksi"]];
+let kinds=[];
 let topics=[];
 let topicLabels={};
 let webhookIdentifiers=[];
@@ -74,6 +74,13 @@ async function loadTemplates(){
   const data=await window.AiheseurainAccount.request("/v1/notifications/templates");
   notificationTemplates=data.templates||{};
   notificationTemplateDefaults=data.defaults||{};
+  const previousKind=templateKind.value;
+  const labels={"publication-created":"Uusi julkaisu","tv-broadcast-created":"Uusi TV-esitys","screening-created":"Uusi näytös","movie-first-screening":"Uuden elokuvan ensimmäinen näytös","screening-cancelled":"Näytös peruttu","screening-unconfirmed":"Näytös muuttui vahvistamattomaksi"};
+  const eventTypes=data.event_types||{};
+  const ids=new Set([...Object.keys(notificationTemplateDefaults),...Object.keys(notificationTemplates)]);
+  kinds=Array.from(ids,id=>[id,eventTypes[id]?.label||labels[id]||id]);
+  templateKind.replaceChildren(...kinds.map(([id,label])=>{const option=document.createElement("option");option.value=id;option.textContent=label;return option}));
+  if(kinds.some(([id])=>id===previousKind))templateKind.value=previousKind;
   templateSource.value=notificationTemplates[templateKind.value]||"";
   updateTemplatePreview();
 }
@@ -99,7 +106,7 @@ function editor(rule={}){
   const form=document.createElement("form");form.className="notification-rule-form";
   const fieldset=document.createElement("fieldset");const legend=document.createElement("legend");
   legend.textContent=rule.id?"Ilmoitussääntö "+rule.id:"Uusi ilmoitussääntö";fieldset.append(legend);
-  const kind=select(kinds,rule.event_type||"publication-created");
+  const kind=select(kinds,rule.event_type||kinds[0]?.[0]||"");
   const webhookOptions=webhookIdentifiers.map(id=>[id,id]);
   const currentChannel=(rule.channel||"").replace(/^discord:/,"");
   if(currentChannel&&!webhookOptions.some(option=>option[0]===currentChannel))webhookOptions.push([currentChannel,currentChannel+" (ei enää asetuksissa)"]);
@@ -171,8 +178,8 @@ async function initialize(){
     if(!webhookIdentifiers.length)throw new Error("Asetustiedostossa ei ole määritelty Discord-webhookeja.");
     const topicResponse=await fetch("../data/topics.json",{cache:"no-store"});if(!topicResponse.ok)throw new Error("Aiheiden lataus epäonnistui (HTTP "+topicResponse.status+").");const topicData=await topicResponse.json();topics=Array.isArray(topicData.topics)?topicData.topics:[];try{const labelsResponse=await fetch("../../lukija/topics.json",{cache:"no-store"});if(labelsResponse.ok)topicLabels=await labelsResponse.json()}catch{}
     section.hidden=false;
-    await loadRules();
     await loadTemplates();
+    await loadRules();
     await loadQueue();
   }catch(error){accessError.hidden=false;accessError.textContent="Ilmoitusten lataus epäonnistui: "+error.message}
 }
@@ -180,7 +187,7 @@ addButton.addEventListener("click",()=>{
   const form=editor();
   form.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});
 });
-window.addEventListener("aiheseurain:account-change",()=>{const account=window.AiheseurainAccount;if(account?.hasPermission("system.manage")){loadRules().catch(error=>status.textContent=error.message);loadQueue().catch(error=>status.textContent="Ilmoitusten lataus epäonnistui: "+error.message)}else{list.replaceChildren();queueList.replaceChildren();section.hidden=true;accessError.hidden=false;accessError.textContent="Ilmoitusten hallintaan tarvitaan ylläpitäjän oikeudet."}});
+window.addEventListener("aiheseurain:account-change",()=>{const account=window.AiheseurainAccount;if(account?.hasPermission("system.manage")){loadTemplates().then(loadRules).catch(error=>status.textContent=error.message);loadQueue().catch(error=>status.textContent="Ilmoitusten lataus epäonnistui: "+error.message)}else{list.replaceChildren();queueList.replaceChildren();section.hidden=true;accessError.hidden=false;accessError.textContent="Ilmoitusten hallintaan tarvitaan ylläpitäjän oikeudet."}});
 initialize();
 
 const queueList=document.querySelector("#notification-outgoing");
