@@ -61,6 +61,7 @@ function sampleTemplateContext(kind){
   const screening={date:"24.12.2026",time:"18:30",room:"Sali 2",urls:{screening:"https://example.com/naytos"}};
   const venue={name:"Elokuvateatteri",city:"Helsinki"};
   const film={title:"Esimerkkielokuva"};
+  if(kind==="tv-broadcast-created")return {program:{title:"Esimerkkiohjelma"},channel:{name:"Yle TV1"},broadcast:{starts_at:"2027-01-02T18:00:00+02:00",episode:"Jakso 1",urls:{broadcast:"https://example.com/ohjelma"}}};
   if(kind==="screening-created")return {movies:[{title:film.title,cities:[{name:"Helsinki",screenings:[{date:screening.date,time:screening.time,room:screening.room,venue_name:venue.name,city:venue.city}]}]}]};
   return {title:"Esimerkki-ilmoitus",link:"https://example.com",topic_id:"esimerkkiaihe",task_type_id:"news-report",film,screening,venue};
 }
