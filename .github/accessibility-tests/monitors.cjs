@@ -41,7 +41,7 @@ const assert = require("node:assert/strict");
       body: JSON.stringify({
         topics: ["tokusatsu", "uutiset"],
         task_types: ["news-report", "review"],
-        profiles: ["intialaiset-elokuvantekijat", "striimaajat-ja-aiheet"]
+        profiles: ["eurooppa", "intialaiset-elokuvantekijat", "lähialueet", "striimaajat-ja-aiheet"]
       })
     });
     if (endpoint === "/v1/monitors" && method === "GET") return route.fulfill({
