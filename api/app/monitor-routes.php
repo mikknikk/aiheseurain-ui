@@ -662,3 +662,47 @@ if (preg_match('#^/v1/monitors/([a-z0-9_-]{1,80})$#D', $route, $matches)
     audit($pdo, (int) $actor['user_id'], $action, 'monitor', $monitorId, ['commit' => $commit]);
     Response::json(['monitor' => $registry['monitors'][$index], 'commit' => $commit]);
 }
+
+if ($route === '/v1/topics' && $method === 'GET') {
+    requireUser($pdo, 'tasks.edit');
+    [, $repo] = monitorRepositorySettings();
+    $entries = monitorGithubRequest('GET', '/repos/' . $repo . '/contents/instructions/topics?ref=main');
+    $topics = [];
+    foreach ($entries as $entry) {
+        if (($entry['type'] ?? '') === 'file' && preg_match('/^([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/D', $entry['name'] ?? '', $m)) {
+            $topics[] = ['topic_id' => $m[1]];
+        }
+    }
+    Response::json(['topics' => $topics]);
+}
+if (preg_match('#^/v1/topics/([a-z0-9]+(?:-[a-z0-9]+)*)$#D', $route, $m)
+    && in_array($method, ['GET', 'PUT', 'POST'], true)) {
+    $actor = requireUser($pdo, 'tasks.edit');
+    $id = $m[1];
+    if (strlen($id) > 100) Response::json(['error' => 'invalid_topic_id'], 422);
+    [, $repo] = monitorRepositorySettings();
+    $path = '/repos/' . $repo . '/contents/instructions/topics/' . $id . '.md';
+    if ($method === 'GET') {
+        $file = monitorGithubRequest('GET', $path . '?ref=main');
+        $content = base64_decode(str_replace("\n", '', $file['content'] ?? ''), true);
+        if (!is_string($content)) Response::json(['error' => 'invalid_topic'], 502);
+        Response::json(['topic_id' => $id, 'content' => $content, 'sha' => $file['sha'] ?? null]);
+    }
+    requireWriteCsrf($actor);
+    $body = Response::body();
+    $content = $body['content'] ?? null;
+    if (!is_string($content) || trim($content) === '' || strlen($content) > 200000) {
+        Response::json(['error' => 'invalid_topic_content'], 422);
+    }
+    $payload = ['message' => ($method === 'POST' ? 'Create' : 'Update') . ' topic ' . $id,
+        'content' => base64_encode($content), 'branch' => 'main'];
+    if ($method === 'PUT') {
+        if (!is_string($body['sha'] ?? null) || !preg_match('/^[a-f0-9]{40}$/D', $body['sha'])) {
+            Response::json(['error' => 'invalid_topic_sha'], 422);
+        }
+        $payload['sha'] = $body['sha'];
+    }
+    $result = monitorGithubRequest('PUT', $path, $payload);
+    audit($pdo, (int) $actor['user_id'], 'topic.' . ($method === 'POST' ? 'create' : 'update'), 'topic', $id);
+    Response::json(['topic_id' => $id, 'sha' => $result['content']['sha'] ?? null], $method === 'POST' ? 201 : 200);
+}
