@@ -27,14 +27,7 @@
       <section class="notification-template-section" aria-labelledby="notification-template-heading">
         <div class="section-heading"><h2 id="notification-template-heading">Ilmoituspohjat</h2></div>
         <p class="muted">Ilmoitukset muodostetaan tekstipohjista. JSON säilyy vain jonon sisäisenä tapahtumatietona ja testitiedoston metatietona.</p>
-        <label class="notification-field"><span>Muokattava ilmoitustyyppi</span><select id="notification-template-kind">
-          <option value="screening-created">Uusi näytös</option>
-          <option value="movie-first-screening">Uuden elokuvan ensimmäinen näytös</option>
-          <option value="publication-created">Uusi julkaisu</option>
-          <option value="tv-broadcast-created">Uusi TV-esitys</option>
-          <option value="screening-cancelled">Näytös peruttu</option>
-          <option value="screening-unconfirmed">Näytös muuttui vahvistamattomaksi</option>
-        </select></label>
+        <label class="notification-field"><span>Muokattava ilmoitustyyppi</span><select id="notification-template-kind"></select></label>
         <label class="notification-field"><span>Tekstipohja (Mustache)</span><textarea id="notification-template-source" rows="9" spellcheck="false"></textarea></label>
         <p class="muted">Muuttujat: <code>{{title}}</code>, <code>{{film.title}}</code>, <code>{{screening.date}}</code>, <code>{{screening.time}}</code>, <code>{{venue.name}}</code>, <code>{{venue.city}}</code>, <code>{{screening.room}}</code>, <code>{{link}}</code>, <code>{{topic_id}}</code>, <code>{{task_type_id}}</code>. Koosteissa käytä osioita <code>{{#movies}}…{{/movies}}</code>, <code>{{#cities}}…{{/cities}}</code> ja <code>{{#screenings}}…{{/screenings}}</code>. Puuttuvat arvot jäävät tyhjiksi.</p>
         <div class="notification-template-preview"><h3>Esikatselu</h3><pre id="notification-template-preview"></pre></div>
