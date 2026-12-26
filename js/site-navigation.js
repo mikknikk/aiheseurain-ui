@@ -2,7 +2,7 @@
 (() => {
   const root = new URL("../", document.currentScript.src);
   const pages = [["", "Etusivu"], ["lukija/", "Lukija"], ["valvomo/", "Valvomo"]];
-  const readerPages = [["lukija/", "Julkaisut"], ["lukija/screenings/", "Näytösdata"]];
+  const readerPages = [["lukija/", "Julkaisut"], ["lukija/screenings/", "Näytösdata"], ["lukija/tv/", "TV-data"]];
   const valvomoPages = [["valvomo/", "Etusivu"], ["valvomo/monitors/", "Seurantakohteet"], ["valvomo/topics/", "Aiheet"], ["valvomo/task-types/", "Tehtävätyypit"], ["valvomo/profiles/", "Profiilit"], ["valvomo/notifications/", "Ilmoitukset"]];
   const current = normalize(location.pathname);
   const section = document.body.dataset.section;
