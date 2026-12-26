@@ -663,46 +663,54 @@ if (preg_match('#^/v1/monitors/([a-z0-9_-]{1,80})$#D', $route, $matches)
     Response::json(['monitor' => $registry['monitors'][$index], 'commit' => $commit]);
 }
 
-if ($route === '/v1/topics' && $method === 'GET') {
-    requireUser($pdo, 'tasks.edit');
-    [, $repo] = monitorRepositorySettings();
-    $entries = monitorGithubRequest('GET', '/repos/' . $repo . '/contents/instructions/topics?ref=main');
-    $topics = [];
-    foreach ($entries as $entry) {
-        if (($entry['type'] ?? '') === 'file' && preg_match('/^([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/D', $entry['name'] ?? '', $m)) {
-            $topics[] = ['topic_id' => $m[1]];
-        }
-    }
-    Response::json(['topics' => $topics]);
-}
-if (preg_match('#^/v1/topics/([a-z0-9]+(?:-[a-z0-9]+)*)$#D', $route, $m)
-    && in_array($method, ['GET', 'PUT', 'POST'], true)) {
+// Instruction documents are stored in the core repository, not the UI repository.
+$instructionKinds = [
+    'topics' => ['directory' => 'topics', 'id' => 'topic_id'],
+    'task-types' => ['directory' => 'task-types', 'id' => 'task_type_id'],
+    'profiles' => ['directory' => 'profiles', 'id' => 'profile_id'],
+];
+if (preg_match('#^/v1/(topics|task-types|profiles)(?:/([a-z0-9]+(?:-[a-z0-9]+)*))?$#D', $route, $m)) {
+    $kind = $m[1];
+    $id = $m[2] ?? null;
+    $definition = $instructionKinds[$kind];
     $actor = requireUser($pdo, 'tasks.edit');
-    $id = $m[1];
-    if (strlen($id) > 100) Response::json(['error' => 'invalid_topic_id'], 422);
     [, $repo] = monitorRepositorySettings();
-    $path = '/repos/' . $repo . '/contents/instructions/topics/' . $id . '.md';
-    if ($method === 'GET') {
-        $file = monitorGithubRequest('GET', $path . '?ref=main');
-        $content = base64_decode(str_replace("\n", '', $file['content'] ?? ''), true);
-        if (!is_string($content)) Response::json(['error' => 'invalid_topic'], 502);
-        Response::json(['topic_id' => $id, 'content' => $content, 'sha' => $file['sha'] ?? null]);
-    }
-    requireWriteCsrf($actor);
-    $body = Response::body();
-    $content = $body['content'] ?? null;
-    if (!is_string($content) || trim($content) === '' || strlen($content) > 200000) {
-        Response::json(['error' => 'invalid_topic_content'], 422);
-    }
-    $payload = ['message' => ($method === 'POST' ? 'Create' : 'Update') . ' topic ' . $id,
-        'content' => base64_encode($content), 'branch' => 'main'];
-    if ($method === 'PUT') {
-        if (!is_string($body['sha'] ?? null) || !preg_match('/^[a-f0-9]{40}$/D', $body['sha'])) {
-            Response::json(['error' => 'invalid_topic_sha'], 422);
+    $directory = '/repos/' . $repo . '/contents/instructions/' . $definition['directory'];
+    if ($id === null && $method === 'GET') {
+        $entries = monitorGithubRequest('GET', $directory . '?ref=main');
+        $items = [];
+        foreach ($entries as $entry) {
+            if (($entry['type'] ?? '') === 'file' && preg_match('/^([a-z0-9]+(?:-[a-z0-9]+)*)\\.md$/D', $entry['name'] ?? '', $match)) {
+                $items[] = [$definition['id'] => $match[1]];
+            }
         }
-        $payload['sha'] = $body['sha'];
+        Response::json([str_replace('-', '_', $kind) => $items]);
     }
-    $result = monitorGithubRequest('PUT', $path, $payload);
-    audit($pdo, (int) $actor['user_id'], 'topic.' . ($method === 'POST' ? 'create' : 'update'), 'topic', $id);
-    Response::json(['topic_id' => $id, 'sha' => $result['content']['sha'] ?? null], $method === 'POST' ? 201 : 200);
+    if ($id !== null && in_array($method, ['GET', 'PUT', 'POST'], true)) {
+        if (strlen($id) > 100) Response::json(['error' => 'invalid_instruction_id'], 422);
+        $path = $directory . '/' . $id . '.md';
+        if ($method === 'GET') {
+            $file = monitorGithubRequest('GET', $path . '?ref=main');
+            $content = base64_decode(str_replace("\n", '', $file['content'] ?? ''), true);
+            if (!is_string($content)) Response::json(['error' => 'invalid_instruction'], 502);
+            Response::json([$definition['id'] => $id, 'content' => $content, 'sha' => $file['sha'] ?? null]);
+        }
+        requireWriteCsrf($actor);
+        $body = Response::body();
+        $content = $body['content'] ?? null;
+        if (!is_string($content) || trim($content) === '' || strlen($content) > 200000) {
+            Response::json(['error' => 'invalid_instruction_content'], 422);
+        }
+        $payload = ['message' => ($method === 'POST' ? 'Create' : 'Update') . ' ' . $kind . ' ' . $id,
+            'content' => base64_encode($content), 'branch' => 'main'];
+        if ($method === 'PUT') {
+            if (!is_string($body['sha'] ?? null) || !preg_match('/^[a-f0-9]{40}$/D', $body['sha'])) {
+                Response::json(['error' => 'invalid_instruction_sha'], 422);
+            }
+            $payload['sha'] = $body['sha'];
+        }
+        $result = monitorGithubRequest('PUT', $path, $payload);
+        audit($pdo, (int) $actor['user_id'], 'instruction.' . ($method === 'POST' ? 'create' : 'update'), $kind, $id);
+        Response::json([$definition['id'] => $id, 'sha' => $result['content']['sha'] ?? null], $method === 'POST' ? 201 : 200);
+    }
 }
