@@ -43,7 +43,8 @@ if ($route === '/v1/notifications/templates' && in_array($method, ['GET', 'POST'
                 // Replace only the untouched previous built-in TV broadcast template;
                 // preserve administrator customizations.
                 $legacyTvBroadcast = "**Uusia TV-esityksiä**\n{{#programs}}**{{title}}**\n{{#broadcasts}}- {{broadcast.date}}{{#broadcast.time}} klo {{broadcast.time}}{{/broadcast.time}}{{#channel.name}} – {{channel.name}}{{/channel.name}}{{#broadcast.episode}} · {{broadcast.episode}}{{/broadcast.episode}}{{#broadcast.urls.broadcast}} · {{broadcast.urls.broadcast}}{{/broadcast/urls.broadcast}}\n{{/broadcasts}}{{/programs}}";
-                if ($row['event_type'] === 'tv-broadcast-created' && $template === $legacyTvBroadcast) {
+                $legacyTvBroadcastMarkdown = "**Uusia TV-esityksiä**\n{{#programs}}**{{title}}**\n{{#broadcasts}}- {{broadcast.date}}{{#broadcast.time}} klo {{broadcast.time}}{{/broadcast.time}}{{#channel.name}} – *{{channel.name}}*{{/channel.name}}{{#broadcast.episode}} · {{broadcast.episode}}{{/broadcast.episode}}{{#broadcast.urls.broadcast}} · [Ohjelmatiedot]({{broadcast.urls.broadcast}}){{/broadcast.urls.broadcast}}\n{{/broadcasts}}{{/programs}}";
+                if ($row['event_type'] === 'tv-broadcast-created' && ($template === $legacyTvBroadcast || $template === $legacyTvBroadcastMarkdown)) {
                     continue;
                 }
                 if ($row['event_type'] === 'publication-created') {
