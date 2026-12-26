@@ -61,8 +61,7 @@ function sampleTemplateContext(kind){
   const screening={date:"24.12.2026",time:"18:30",room:"Sali 2",urls:{screening:"https://example.com/naytos"}};
   const venue={name:"Elokuvateatteri",city:"Helsinki"};
   const film={title:"Esimerkkielokuva"};
-  if(kind==="tv-streaming-created")return {programs:[{title:"Esimerkkiohjelma",items:[{service:{name:"Yle Areena"},streaming:{episode:"Jakso 1",available_from_display:"2.1.2027 klo 18:00",available_until_display:"2.2.2027 klo 18:00",urls:{program:"https://areena.yle.fi/esimerkki"}}}]}]};
-  if(kind==="tv-broadcast-created")return {programs:[{title:"Esimerkkiohjelma",broadcasts:[{channel:{name:"Yle TV1"},broadcast:{date:"2.1.2027",time:"18:00",episode:"Jakso 1",urls:{broadcast:"https://example.com/ohjelma"}}},{channel:{name:"Yle TV1"},broadcast:{date:"3.1.2027",time:"18:00",episode:"Jakso 2",urls:{broadcast:"https://example.com/ohjelma"}}}]}]};
+  if(kind==="tv-broadcast-created")return {programs:[{title:"Esimerkkiohjelma",broadcasts:[{channel:{name:"Yle TV1"},broadcast:{date:"2.1.2027",time:"18:00",episode:"Jakso 1",urls:{broadcast:"https://example.com/ohjelma"}}}],streaming_items:[{service:{name:"Yle Areena"},streaming:{episode:"Jakso 1",available_from_display:"2.1.2027 klo 18:00",available_until_display:"2.2.2027 klo 18:00",urls:{program:"https://areena.yle.fi/esimerkki"}}}]}]};
   if(kind==="movie-first-screening"||kind==="screening-cancelled"||kind==="screening-unconfirmed")return {film,screening,venue};
   if(kind==="screening-created")return {movies:[{title:film.title,cities:[{name:"Helsinki",screenings:[{date:screening.date,time:screening.time,room:screening.room,venue_name:venue.name,city:venue.city}]}]}]};
   return {title:"Esimerkki-ilmoitus",link:"https://example.com",topic_id:"esimerkkiaihe",task_type_id:"news-report",film,screening,venue};
@@ -76,7 +75,7 @@ async function loadTemplates(){
   notificationTemplates=data.templates||{};
   notificationTemplateDefaults=data.defaults||{};
   const previousKind=templateKind.value;
-  const labels={"publication-created":"Uusi julkaisu","tv-broadcast-created":"Uusi TV-esitys","tv-streaming-created":"Uusi suoratoistosisältö","screening-created":"Uusi näytös","movie-first-screening":"Uuden elokuvan ensimmäinen näytös","screening-cancelled":"Näytös peruttu","screening-unconfirmed":"Näytös muuttui vahvistamattomaksi"};
+  const labels={"publication-created":"Uusi julkaisu","tv-broadcast-created":"Uusi TV-esitys","screening-created":"Uusi näytös","movie-first-screening":"Uuden elokuvan ensimmäinen näytös","screening-cancelled":"Näytös peruttu","screening-unconfirmed":"Näytös muuttui vahvistamattomaksi"};
   const eventTypes=data.event_types||{};
   const ids=new Set([...Object.keys(notificationTemplateDefaults),...Object.keys(notificationTemplates)]);
   kinds=Array.from(ids,id=>[id,eventTypes[id]?.label||labels[id]||id]);
