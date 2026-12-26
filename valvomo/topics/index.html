@@ -5,8 +5,7 @@
   <script src="../../js/account-core.js?v=__ASSET_VERSION__" defer></script><script src="../../js/account-ui.js?v=__ASSET_VERSION__" defer></script><script src="../../js/back-to-top.js?v=__ASSET_VERSION__" defer></script><script type="module" src="app.js?v=__ASSET_VERSION__"></script></head>
 <body data-section="Valvomo"><a class="skip-link" href="#main">Siirry sisältöön</a>
 <header class="site-topbar"><div class="site-account-placeholder" data-account-ui aria-label="Käyttäjätili"></div></header>
-<nav class="app-subnav" aria-label="Valvomon sivut"></nav>
-<script src="../js/navigation.js?v=__ASSET_VERSION__" defer></script>
+<nav class="app-subnav" aria-label="Valvomon sivut" data-valvomo-navigation></nav>
 <main id="main" class="valvomo-main"><header class="page-heading"><h1>Aiheet</h1><p>Raportintuottajan aiheohjeet.</p></header>
 <section><div class="section-heading"><h2>Aiheet</h2><button id="new" type="button">Luo uusi aihe</button></div><div id="topics" aria-live="polite"></div></section>
 <section id="editor" hidden><h2 id="editor-title"></h2><form id="topic-form"><p><label for="topic-id">Aiheen tunniste</label><input id="topic-id" required maxlength="100" pattern="[a-z0-9]+(-[a-z0-9]+)*"></p><p><label for="content">Aiheohje (Markdown)</label><textarea id="content" rows="20" required style="width:100%"></textarea></p><button id="save" type="submit">Tallenna</button> <button id="cancel" type="button">Peruuta</button></form></section><p id="message" role="status" aria-live="polite"></p></main><footer class="valvomo-footer">Aiheseurain · Valvomo</footer></body></html>
