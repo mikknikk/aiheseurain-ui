@@ -8,21 +8,16 @@
   <title>Aiheseurain – Lukija</title>
   <link rel="stylesheet" href="../css/lukija.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="../css/common.css?v=__ASSET_VERSION__">
+  <script src="../js/site-navigation.js?v=__ASSET_VERSION__" defer></script>
   <script src="../js/account-core.js?v=__ASSET_VERSION__" defer></script>
   <script src="../js/account-ui.js?v=__ASSET_VERSION__" defer></script>
   <script src="../js/back-to-top.js?v=__ASSET_VERSION__" defer></script>
   <script src="app.js?v=__ASSET_VERSION__" defer></script>
 </head>
-<body>
+<body data-section="Lukija">
   <a class="skip-link" href="#main-content">Siirry sisältöön</a>
-  <header class="site-topbar">
-    <a class="site-brand" href="../"><span class="site-brand-mark" aria-hidden="true">A</span><span><strong>Aiheseurain</strong><small>Lukija</small></span></a>
-    <nav class="site-nav" aria-label="Päänavigaatio">
-      <a href="../">Etusivu</a><a href="./" aria-current="page">Lukija</a><a href="../valvomo/">Valvomo</a>
-    </nav>
-    <div class="site-account-placeholder" data-account-ui aria-label="Käyttäjätili"></div>
-  </header>
-  <nav class="app-subnav" aria-label="Lukijan sivut"><a href="../lukija/" aria-current="page">Julkaisut</a><a href="../lukija/screenings/">Näytösdata</a></nav>
+  <header class="site-topbar"><div class="site-account-placeholder" data-account-ui aria-label="Käyttäjätili"></div></header>
+  <nav class="app-subnav" aria-label="Lukijan sivut" data-reader-navigation></nav>
   <div class="app-layout">
     <aside class="sidebar">
       <details id="topic-disclosure" class="topic-disclosure">
