@@ -448,7 +448,7 @@ function monitorAllowedIds(string $directory): array
     [, $repository] = monitorRepositorySettings();
     $entries = monitorGithubRequest(
         'GET',
-        '/repos/' . $repository . '/contents/docs/' . $directory . '?ref=main'
+        '/repos/' . $repository . '/contents/instructions/' . $directory . '?ref=main'
     );
     if (!is_array($entries) || !array_is_list($entries)) {
         Response::json(['error' => 'monitor_options_unavailable'], 502);
