@@ -11,7 +11,6 @@
     const brand = document.createElement("a");
     brand.className = "site-brand";
     brand.href = root.href;
-    brand.setAttribute("aria-label", "Aiheseurain – " + section);
     const mark = document.createElement("span");
     mark.className = "site-brand-mark";
     mark.setAttribute("aria-hidden", "true");
