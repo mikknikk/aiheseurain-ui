@@ -23,6 +23,7 @@ function notificationTemplateDefaults(): array
 {
     return [
         'publication-created' => "**{{title}}**\n{{#description}}{{description}}\n{{/description}}**Aihe:** {{topic_id}} · **Tehtävätyyppi:** {{task_type_id}}\n{{#published_at_fi}}**Julkaistu:** {{published_at_fi}}\n{{/published_at_fi}}{{#author}}**Tekijä:** {{author}}\n{{/author}}{{#creator}}**Laatija:** {{creator}}\n{{/creator}}{{#profiles_text}}**Profiilit:** {{profiles_text}}\n{{/profiles_text}}{{#categories_text}}**Kategoriat:** {{categories_text}}\n{{/categories_text}}{{#link}}[Avaa julkaisu]({{link}})\n{{/link}}{{#reader_url}}[Avaa julkaisu Lukijassa]({{reader_url}}){{/reader_url}}\n{{#enclosures}}**Liite:** {{url}}{{#type}} ({{type}}){{/type}}{{#length}} · {{length}} tavua{{/length}}\n{{/enclosures}}{{#metadata_fields}}- **{{name}}:** {{value}}\n{{/metadata_fields}}",
+        'tv-broadcast-created' => "**Uusi TV-esitys: {{program.title}}**\n{{broadcast.starts_at}} – {{channel.name}}\n{{#broadcast.episode}}Jakso: {{broadcast.episode}}\n{{/broadcast.episode}}{{#broadcast.urls.broadcast}}{{broadcast.urls.broadcast}}{{/broadcast.urls.broadcast}}",
         'screening-created' => "**Uusia elokuvanäytöksiä**\n{{#movies}}**{{title}}**\n{{#cities}}*{{name}}*\n{{#screenings}}- {{date}}{{#time}} klo {{time}}{{/time}} – {{venue_name}}{{#room}}, {{room}}{{/room}}\n{{/screenings}}{{/cities}}{{/movies}}",
         'movie-first-screening' => "**Uusi elokuva: {{film.title}}**\n{{screening.date}}{{#screening.time}} klo {{screening.time}}{{/screening.time}} – {{venue.name}}, {{venue.city}}{{#screening.room}}, {{screening.room}}{{/screening.room}}",
         'screening-cancelled' => "**Näytös peruttu: {{film.title}}**\n{{screening.date}}{{#screening.time}} klo {{screening.time}}{{/screening.time}} – {{venue.name}}, {{venue.city}}{{#screening.room}}, {{screening.room}}{{/screening.room}}\n{{#screening.urls.screening}}{{screening.urls.screening}}{{/screening.urls.screening}}",
@@ -107,7 +108,7 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'D
         ? substr($channel, strlen('discord:'))
         : '';
     $configured = isset($webhooks[$channelName]) && is_string($webhooks[$channelName]) && $webhooks[$channelName] !== '';
-    if (!in_array($kind, ['publication-created','screening-created','movie-first-screening','screening-cancelled','screening-unconfirmed'], true)
+    if (!in_array($kind, ['publication-created','tv-broadcast-created','screening-created','movie-first-screening','screening-cancelled','screening-unconfirmed'], true)
         || !$configured
         || !preg_match('/^[a-z0-9_-]{1,64}$/D', $channelName)
         || ($topic !== null && (!is_string($topic) || !preg_match('/^[a-z0-9_-]{1,100}$/', $topic)))
