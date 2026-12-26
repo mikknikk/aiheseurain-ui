@@ -8,25 +8,14 @@
   <title>Aiheseurain</title>
   <link rel="stylesheet" href="css/lukija.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="css/common.css?v=__ASSET_VERSION__">
+  <script src="js/site-navigation.js?v=__ASSET_VERSION__" defer></script>
   <script src="js/account-core.js?v=__ASSET_VERSION__" defer></script>
   <script src="js/account-ui.js?v=__ASSET_VERSION__" defer></script>
   <script src="js/back-to-top.js?v=__ASSET_VERSION__" defer></script>
 </head>
-<body>
+<body data-section="Etusivu">
   <a class="skip-link" href="#main-content">Siirry sisältöön</a>
-  <header class="site-topbar">
-    <a class="site-brand" href="./" aria-label="Aiheseurain – Etusivu">
-      <span class="site-brand-mark" aria-hidden="true">A</span>
-      <span><strong>Aiheseurain</strong><small>Etusivu</small></span>
-    </a>
-    <nav class="site-nav" aria-label="Päänavigaatio">
-      <a href="./" aria-current="page">Etusivu</a>
-      <a href="lukija/">Lukija</a>
-      <a href="valvomo/">Valvomo</a>
-    </nav>
-    <!-- Yhteinen käyttäjätilanäkymä; toiminta tulee account-adapter.js-sovittimesta. -->
-    <div class="site-account-placeholder" data-account-ui aria-label="Käyttäjätili"></div>
-  </header>
+  <header class="site-topbar"><div class="site-account-placeholder" data-account-ui aria-label="Käyttäjätili"></div></header>
   <main id="main-content" class="home-page">
     <header class="home-intro">
       <p class="eyebrow">SEURANTA JA JULKAISUT</p>
