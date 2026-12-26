@@ -33,8 +33,35 @@
       }
       article.append(list);results.append(article);
     }
-    if(!count)results.append(el("p","Haulla ei löytynyt esityksiä.","empty-state"));
-    status.textContent="Esityksiä "+count+" · Ohjelmia "+groups.size;
+    const streamingGroups=new Map();
+    for(const item of Object.values(registry.streaming||{})){
+      const p=registry.programs?.[item.program_id]||{}, service=registry.streaming_services?.[item.service_id]||{};
+      if(q&&![p.title,p.original_title,service.name,JSON.stringify(item.episode||"")].join(" ").toLocaleLowerCase("fi").includes(q))continue;
+      if(!streamingGroups.has(item.program_id))streamingGroups.set(item.program_id,{p,rows:[]});
+      streamingGroups.get(item.program_id).rows.push({item,service});
+    }
+    if(streamingGroups.size){
+      results.append(el("h2","Suoratoistopalveluissa"));
+      for(const {p,rows} of [...streamingGroups.values()].sort((a,b)=>(a.p.title||"").localeCompare(b.p.title||"","fi"))){
+        const article=el("article",null,"screening-film"),head=el("header",null,"screening-film-heading");
+        head.append(el("h2",p.title||"Tuntematon ohjelma"));article.append(head);
+        const list=el("div",null,"screening-cards");
+        rows.sort((a,b)=>String(a.item.available_from||"").localeCompare(String(b.item.available_from||"")));
+        for(const {item,service} of rows){
+          count++;const card=el("section",null,"screening-card");
+          card.append(el("p",service.name||"Suoratoistopalvelu","screening-place"));
+          if(item.episode)card.append(el("p",typeof item.episode==="string"?item.episode:JSON.stringify(item.episode)));
+          if(item.available_from)card.append(el("p","Saataville: "+date(item.available_from)));
+          if(item.available_until)card.append(el("p","Poistuu saatavilta: "+date(item.available_until)));
+          const url=item.urls?.program||item.urls?.streaming||item.sources?.[0]?.url,a=link(url);
+          if(a){a.textContent="Avaa suoratoistopalvelussa";card.append(a)}
+          list.append(card);
+        }
+        article.append(list);results.append(article);
+      }
+    }
+    if(!count)results.append(el("p","Haulla ei löytynyt TV-esityksiä tai suoratoistosisältöjä.","empty-state"));
+    status.textContent="TV-esityksiä ja suoratoistosisältöjä "+count+" · Lähetysohjelmia "+groups.size+" · Suoratoisto-ohjelmia "+streamingGroups.size;
   }
   async function load(){
     if(!active)return;const n=++generation;registry=null;refresh.disabled=true;error.hidden=true;results.replaceChildren();status.textContent="Ladataan TV-dataa…";
