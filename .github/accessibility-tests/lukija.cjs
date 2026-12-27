@@ -309,7 +309,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
       await page.keyboard.press("Tab");
       reportFocused = await page.evaluate(() => {
         const active = document.activeElement;
-        return !!active && active.matches(".article-summary");
+        return !!active && active.matches(".article-toggle");
       });
       if (reportFocused) break;
     }
