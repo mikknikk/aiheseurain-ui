@@ -175,10 +175,14 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     assert.equal(await page.locator("#unread-filter-count").textContent(), "(3)");
     await page.locator("#topic-list a[data-topic='testi']").click();
     await page.locator("#topic-list a[data-type='review']").click();
-    assert.equal(await page.locator("#topic-list a[data-monitor='testi-review']").count(), 1,
-      "A task type with exactly one monitor must still expose the third navigation level.");
-    await page.locator("#topic-list a[data-monitor='testi-review']").click();
-    await page.waitForFunction(() => new URL(location.href).searchParams.get("monitor") === "testi-review");
+    assert.equal(await page.locator("#topic-list a[data-type='review']").count(), 1,
+      "A task type with exactly one monitor must remain visible.");
+    assert.equal(await page.locator("#topic-list a[data-monitor='testi-review']").count(), 0,
+      "A task type with exactly one monitor must not expose a separate monitor level.");
+    await page.locator("#topic-list a[data-type='review']").click();
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("type") === "review");
+    assert.equal(new URL(page.url()).searchParams.has("monitor"), false,
+      "The task type link must not navigate directly to its only monitor.");
     assert.equal(await page.locator(".article-card").count(), 1);
     assert.equal(await page.locator(".article-title").first().textContent(), "Yhden monitorin arvostelu");
     await page.locator("#topic-list a[data-type='news-report']").click();
