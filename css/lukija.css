@@ -634,3 +634,9 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 .topic-type-button { font-size: 13px; }
 .topic-type-button .topic-label { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .topic-type-list { margin-right: 0; } }
+
+/* The article title is a heading; its button remains keyboard accessible. */
+.article-title { margin: 0; }
+.article-title-button { font: inherit; letter-spacing: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
+.article-title-button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.article-summary { cursor: pointer; }
