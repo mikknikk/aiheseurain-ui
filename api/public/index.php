@@ -545,7 +545,7 @@ if ($method === 'GET' && $route === '/v1/reader/bookmark-changes') {
     }
 }
 
-if (in_array($method, ['POST', 'PUT'], true) && preg_match('#^/v1/reader/bookmarks/([a-zA-Z0-9._:-]{1,160})$#', $route, $matches)) {
+if (in_array($method, ['POST', 'PUT'], true) && preg_match('#^/v1/reader/bookmarks/(.{1,160})$#', $route, $matches)) {
     $user = requireUser($pdo, 'reader.sync');
     requireWriteCsrf($user);
     $body = Response::body();
@@ -607,7 +607,7 @@ if (in_array($method, ['POST', 'PUT'], true) && preg_match('#^/v1/reader/bookmar
     }
 }
 
-if (in_array($method, ['POST', 'PUT'], true) && preg_match('#^/v1/reader/states/([a-zA-Z0-9._:-]{1,160})$#', $route, $matches)) {
+if (in_array($method, ['POST', 'PUT'], true) && preg_match('#^/v1/reader/states/(.{1,160})$#', $route, $matches)) {
     $user = requireUser($pdo, 'reader.sync');
     requireWriteCsrf($user);
     $body = Response::body();
