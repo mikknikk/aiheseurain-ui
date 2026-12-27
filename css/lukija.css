@@ -640,3 +640,22 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 .article-title-button { font: inherit; letter-spacing: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
 .article-title-button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .article-summary { cursor: pointer; }
+
+/* The disclosure control is separate from the article heading. */
+.article-toggle.article-title-button {
+  display: flex;
+  width: 100%;
+  max-width: 850px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 13px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #245c3e;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
