@@ -901,14 +901,12 @@
             .filter(feed => feed.topic_id === topic && (feed.task_type_id || "rss") === type)
             .slice()
             .sort((a, b) => a.monitor_id.localeCompare(b.monitor_id, "fi"));
-          const singleMonitor = monitors.length === 1 ? monitors[0] : null;
           sublist.append(makeTopicButton(
             topic,
             taskTypeLabel(type),
             articles.filter(article => !state.readIds.has(article.id)).length,
             articles.length,
-            type,
-            singleMonitor ? singleMonitor.monitor_id : ""
+            type
           ));
           if (state.activeType === type && monitors.length > 1) {
             const monitorList = document.createElement("div");
@@ -916,7 +914,7 @@
             monitorList.setAttribute("aria-label", "Monitorit: " + taskTypeLabel(type));
             for (const feed of monitors) {
               const items = articles.filter(article => article.monitorId === feed.monitor_id);
-              monitorList.append(makeTopicButton(topic, feed.monitor_name || feed.monitor_id, items.filter(article => !state.readIds.has(article.id)).length, items.length, type, feed.monitor_id));
+              monitorList.append(makeTopicButton(topic, feed.display_name || feed.monitor_name || feed.monitor_id, items.filter(article => !state.readIds.has(article.id)).length, items.length, type, feed.monitor_id));
             }
             sublist.append(monitorList);
           }
