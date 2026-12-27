@@ -897,13 +897,24 @@
         sublist.setAttribute("aria-label", "Tehtävätyypit: " + topicLabel(topic));
         for (const type of types) {
           const articles = state.articles.filter(article => article.topicId === topic && article.taskTypeId === type);
-          sublist.append(makeTopicButton(topic, taskTypeLabel(type), articles.filter(article => !state.readIds.has(article.id)).length, articles.length, type));
-          const monitors = state.monitorFeeds.filter(feed => feed.topic_id === topic && (feed.task_type_id || "rss") === type);
-          if (state.activeType === type && monitors.length > 0) {
+          const monitors = state.monitorFeeds
+            .filter(feed => feed.topic_id === topic && (feed.task_type_id || "rss") === type)
+            .slice()
+            .sort((a, b) => a.monitor_id.localeCompare(b.monitor_id, "fi"));
+          const singleMonitor = monitors.length === 1 ? monitors[0] : null;
+          sublist.append(makeTopicButton(
+            topic,
+            taskTypeLabel(type),
+            articles.filter(article => !state.readIds.has(article.id)).length,
+            articles.length,
+            type,
+            singleMonitor ? singleMonitor.monitor_id : ""
+          ));
+          if (state.activeType === type && monitors.length > 1) {
             const monitorList = document.createElement("div");
             monitorList.className = "topic-type-list";
             monitorList.setAttribute("aria-label", "Monitorit: " + taskTypeLabel(type));
-            for (const feed of monitors.slice().sort((a, b) => a.monitor_id.localeCompare(b.monitor_id, "fi"))) {
+            for (const feed of monitors) {
               const items = articles.filter(article => article.monitorId === feed.monitor_id);
               monitorList.append(makeTopicButton(topic, feed.monitor_name || feed.monitor_id, items.filter(article => !state.readIds.has(article.id)).length, items.length, type, feed.monitor_id));
             }
