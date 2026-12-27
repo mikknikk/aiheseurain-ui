@@ -550,6 +550,7 @@
       "news-report": "Uutisraportit",
       "event-monitor": "Tapahtumaseuranta",
       "screening-monitor": "Näytösseuranta",
+      "tv-monitor": "TV-seuranta",
       "review": "Arviot",
       "guide": "Oppaat",
       "practical-guide": "Käytännön oppaat",
