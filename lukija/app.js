@@ -1207,13 +1207,9 @@
 
     const title = document.createElement("h2");
     title.className = "article-title";
-    const titleButton = document.createElement("button");
-    titleButton.type = "button";
-    titleButton.className = "article-title-button";
-    titleButton.textContent = article.title;
-    titleButton.setAttribute("aria-expanded", String(expanded));
-    titleButton.setAttribute("aria-controls", panelId);
-    title.append(titleButton);
+    const titleText = document.createElement("span");
+    titleText.textContent = article.title;
+    title.append(titleText);
 
     const readStatus = document.createElement("span");
     readStatus.className = "article-read-status" + (state.readIds.has(article.id) ? " is-read" : " is-unread");
@@ -1225,8 +1221,12 @@
     preview.className = "article-preview";
     preview.textContent = article.preview;
 
-    const toggle = document.createElement("span");
-    toggle.className = "article-toggle";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "article-toggle article-title-button";
+    toggle.setAttribute("aria-expanded", String(expanded));
+    toggle.setAttribute("aria-controls", panelId);
+    toggle.setAttribute("aria-label", (expanded ? "Sulje julkaisu: " : "Lue julkaisu: ") + article.title);
     const toggleText = document.createElement("span");
     toggleText.textContent = expanded ? "Sulje julkaisu" : "Lue julkaisu";
     const chevron = document.createElement("span");
