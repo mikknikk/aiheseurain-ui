@@ -131,7 +131,7 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 .article-summary { display: block; width: 100%; min-height: 44px; padding: 19px 22px 18px; border: 0; background: transparent; color: inherit; text-align: left; }
 .article-summary:hover { background: #fbfdfb; }
 /* The article card clips outer outlines; keep the keyboard indicator inside the button. */
-.article-summary:focus-visible {
+.article-toggle.article-title-button:focus-visible {
   position: relative;
   z-index: 1;
   outline: 4px solid var(--focus);
