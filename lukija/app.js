@@ -1182,15 +1182,14 @@
     const isRead = state.readIds.has(article.id);
     card.className = "article-card" + (expanded ? " expanded" : "") + (isRead ? " is-read" : " is-unread");
 
-    const heading = document.createElement("h2");
+    const heading = document.createElement("div");
     heading.className = "article-heading";
     heading.id = headingId;
 
-    const summary = document.createElement("button");
-    summary.type = "button";
+    const summary = document.createElement("div");
     summary.className = "article-summary";
-    summary.setAttribute("aria-expanded", String(expanded));
-    summary.setAttribute("aria-controls", panelId);
+    titleButton.setAttribute("aria-expanded", String(expanded));
+    titleButton.setAttribute("aria-controls", panelId);
 
     const meta = document.createElement("span");
     meta.className = "article-meta";
@@ -1208,9 +1207,13 @@
     metaToggle.setAttribute("aria-controls", panelId);
     metaToggle.append(topic, date);
 
-    const title = document.createElement("span");
+    const title = document.createElement("h2");
     title.className = "article-title";
-    title.textContent = article.title;
+    const titleButton = document.createElement("button");
+    titleButton.type = "button";
+    titleButton.className = "article-title-button";
+    titleButton.textContent = article.title;
+    title.append(titleButton);
 
     const readStatus = document.createElement("span");
     readStatus.className = "article-read-status" + (state.readIds.has(article.id) ? " is-read" : " is-unread");
@@ -1240,7 +1243,7 @@
       render();
       const updatedCard = Array.from(el.list.querySelectorAll(".article-card"))
         .find(item => item.dataset.articleId === article.id);
-      const updatedButton = updatedCard?.querySelector(".article-summary");
+      const updatedButton = updatedCard?.querySelector(".article-title-button");
       if (updatedButton) {
         updatedButton.focus({ preventScroll: true });
         if (!expanded) {
@@ -1272,7 +1275,7 @@
       const updatedCard = Array.from(el.list.querySelectorAll(".article-card"))
         .find(item => item.dataset.articleId === article.id);
       const focusTarget = updatedCard?.querySelector(".mark-unread-button") ||
-        updatedCard?.querySelector(".article-summary") ||
+        updatedCard?.querySelector(".article-title-button") ||
         el.showAll;
       focusTarget.focus({ preventScroll: true });
     });
@@ -1331,7 +1334,7 @@
         render();
         const updatedCard = Array.from(el.list.querySelectorAll(".article-card"))
           .find(item => item.dataset.articleId === article.id);
-        const updatedSummary = updatedCard?.querySelector(".article-summary");
+        const updatedSummary = updatedCard?.querySelector(".article-title-button");
         if (updatedSummary) {
           updatedSummary.focus({ preventScroll: true });
           if (!cardTopVisible) {
