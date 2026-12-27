@@ -1188,8 +1188,6 @@
 
     const summary = document.createElement("div");
     summary.className = "article-summary";
-    titleButton.setAttribute("aria-expanded", String(expanded));
-    titleButton.setAttribute("aria-controls", panelId);
 
     const meta = document.createElement("span");
     meta.className = "article-meta";
@@ -1213,6 +1211,8 @@
     titleButton.type = "button";
     titleButton.className = "article-title-button";
     titleButton.textContent = article.title;
+    titleButton.setAttribute("aria-expanded", String(expanded));
+    titleButton.setAttribute("aria-controls", panelId);
     title.append(titleButton);
 
     const readStatus = document.createElement("span");
