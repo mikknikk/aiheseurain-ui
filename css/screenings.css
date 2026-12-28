@@ -7,7 +7,7 @@
 .screening-topic-button[aria-current=true]{border-color:#b7cdbb;background:#e3eee5;color:#173f2b;font-weight:750;box-shadow:inset 3px 0 0 #34764a}
 .screenings-main{min-width:0;padding:36px clamp(18px,4vw,54px) 28px}
 .screenings-heading{display:flex;align-items:end;justify-content:space-between;gap:22px;flex-wrap:wrap;margin-bottom:20px}
-.screenings-heading h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,4vw,42px);font-weight:550;line-height:1.15}
+
 .screenings-heading .eyebrow{margin:0 0 10px;color:#526158;font-size:11px;font-weight:700;letter-spacing:.12em}
 .screenings-tools{display:grid;grid-template-columns:minmax(180px,300px) auto;align-items:end;gap:8px 10px}
 .screenings-tools label{grid-column:1/-1;color:#405047;font-size:13px;font-weight:650}
