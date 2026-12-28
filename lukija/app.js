@@ -42,7 +42,6 @@
     description: document.querySelector("#page-description"),
     search: document.querySelector("#search-input"),
     sort: document.querySelector("#sort-select"),
-    monitor: document.querySelector("#monitor-filter"),
     readFilter: document.querySelector("#read-filter"),
     showUnread: document.querySelector("#show-unread"),
     summary: document.querySelector("#result-summary"),
@@ -1021,35 +1020,6 @@
     return articles;
   }
 
-  function renderMonitorOptions() {
-    const monitorIds = Array.from(new Set(state.monitorFeeds.filter(feed =>
-      (state.activeTopic === "all" || feed.topic_id === state.activeTopic) &&
-      (state.activeType === "all" || (feed.task_type_id || "rss") === state.activeType)
-    ).map(feed => feed.monitor_id))).sort((a, b) => a.localeCompare(b, "fi"));
-
-    el.monitor.replaceChildren();
-    const allOption = document.createElement("option");
-    allOption.value = "";
-    allOption.textContent = "Kaikki seurannat";
-    el.monitor.append(allOption);
-
-    for (const monitorId of monitorIds) {
-      const option = document.createElement("option");
-      option.value = monitorId;
-      option.textContent = monitorId;
-      el.monitor.append(option);
-    }
-
-    if (state.activeMonitor && !monitorIds.includes(state.activeMonitor)) {
-      const missingOption = document.createElement("option");
-      missingOption.value = state.activeMonitor;
-      missingOption.textContent = "Ei nykyisessä syötteessä: " + state.activeMonitor;
-      el.monitor.append(missingOption);
-    }
-    el.monitor.value = state.activeMonitor;
-    el.monitor.parentElement.hidden = true;
-  }
-
   function syncReadFilterControls() {
     const unreadActive = state.readFilter === "unread";
     el.showUnread.checked = unreadActive;
@@ -1057,7 +1027,6 @@
   }
 
   function render() {
-    renderMonitorOptions();
     renderTopics();
     syncReadFilterControls();
     const articles = getVisibleArticles();
@@ -1392,13 +1361,6 @@
     state.search = event.target.value;
     state.expandedId = null;
     updateFilterUrl("replaceState");
-    render();
-  });
-  el.monitor.addEventListener("change", () => {
-    state.retainedIds.clear();
-    state.activeMonitor = el.monitor.value;
-    state.expandedId = null;
-    updateFilterUrl("pushState");
     render();
   });
   el.sort.addEventListener("change", event => {
