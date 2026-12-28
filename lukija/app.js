@@ -789,6 +789,10 @@
       : null;
 
     state.expandedId = requestedArticle ? requestedArticle.id : null;
+    // Opening a direct report link counts as reading it, just like opening a card.
+    if (requestedArticle && !state.readIds.has(requestedArticle.id)) {
+      setRead(requestedArticle.id, true);
+    }
   }
 
   function updateFilterUrl(method = "replaceState") {
