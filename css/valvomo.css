@@ -76,3 +76,26 @@
 .notification-template-preview{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#f8faf8}
 .notification-template-preview h3{margin:0 0 8px;color:#405047;font-size:13px}
 .notification-template-preview pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+
+
+/* GitHub Actions status overview */
+.workflow-section{margin-top:8px}
+.workflow-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+.workflow-repo{min-width:0;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(26,47,34,.025)}
+.workflow-repo-heading,.workflow-run-line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.workflow-repo-heading{padding-bottom:10px;border-bottom:1px solid #e4eae5}
+.workflow-repo h3{margin:0;color:var(--ink);font-size:16px}
+.workflow-repo-heading>a,.workflow-run-line>a{color:#175c36;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;overflow-wrap:anywhere}
+.workflow-repo-heading>a{font-size:12px;white-space:nowrap}
+.workflow-list{display:grid;gap:11px;margin:12px 0 0;padding:0;list-style:none}
+.workflow-list li{min-width:0}
+.workflow-run-line{align-items:flex-start}
+.workflow-run-line>a{font-size:13px;font-weight:650}
+.workflow-badge{flex:none;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:750;white-space:nowrap}
+.workflow-success{background:#e5f1e7;color:#245c3e}
+.workflow-failure{background:#fff0eb;color:#913e29}
+.workflow-running{background:#fff3dc;color:#765016}
+.workflow-neutral{background:#edf1ed;color:#405047}
+.workflow-date{margin:3px 0 0;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.workflow-error{margin:12px 0 0;color:#913e29;font-size:13px}
+.workflow-footnote{margin:10px 0 0;color:var(--muted);font-size:12px}
