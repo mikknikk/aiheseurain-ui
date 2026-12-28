@@ -23,3 +23,112 @@ async function start(){if(loading)return;loading=true;refreshButton.disabled=tru
 
 
 refreshButton.addEventListener("click",start);start();
+
+
+// GitHub Actions overview: read-only status for the project's public repositories.
+const workflowRepos = [
+  ["aiheseurain", "Aiheseurain"],
+  ["aiheseurain-inbox", "Saapuneet"],
+  ["aiheseurain-archive", "Arkisto"],
+  ["aiheseurain-publications", "Julkaisut"],
+  ["aiheseurain-ui", "Käyttöliittymä"]
+];
+const workflowContainer = document.querySelector("#workflow-status");
+const workflowSummary = document.querySelector("#workflow-summary");
+function workflowState(run) {
+  if (run.status !== "completed") return ["Käynnissä", "workflow-running"];
+  if (run.conclusion === "success") return ["Onnistui", "workflow-success"];
+  if (run.conclusion === "failure") return ["Epäonnistui", "workflow-failure"];
+  if (run.conclusion === "cancelled") return ["Peruttu", "workflow-neutral"];
+  if (run.conclusion === "skipped") return ["Ohitettu", "workflow-neutral"];
+  return [run.conclusion || "Valmis", "workflow-neutral"];
+}
+function workflowDate(value) {
+  if (!value) return "Aika ei tiedossa";
+  return new Intl.DateTimeFormat("fi-FI", {dateStyle:"medium", timeStyle:"short", timeZone:"Europe/Helsinki"}).format(new Date(value));
+}
+async function loadWorkflowStatuses() {
+  workflowSummary.textContent = "Päivitetään…";
+  workflowContainer.replaceChildren();
+  const results = await Promise.all(workflowRepos.map(async ([repo, label]) => {
+    try {
+      const response = await fetch("https://api.github.com/repos/mikknikk/" + repo + "/actions/runs?per_page=30", {
+        headers: {Accept:"application/vnd.github+json"},
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("GitHub API HTTP " + response.status);
+      const data = await response.json();
+      const latest = new Map();
+      for (const run of data.workflow_runs || []) {
+        const previous = latest.get(run.workflow_id);
+        if (!previous || new Date(run.updated_at) > new Date(previous.updated_at)) latest.set(run.workflow_id, run);
+      }
+      return {repo, label, runs:[...latest.values()].sort((a,b)=>a.name.localeCompare(b.name,"fi")), error:null};
+    } catch (error) {
+      return {repo, label, runs:[], error:error instanceof Error ? error.message : "Lataus epäonnistui"};
+    }
+  }));
+  workflowContainer.replaceChildren();
+  let failures = 0, running = 0, errors = 0;
+  for (const result of results) {
+    const card = document.createElement("article");
+    card.className = "workflow-repo";
+    const heading = document.createElement("div");
+    heading.className = "workflow-repo-heading";
+    const title = document.createElement("h3");
+    title.textContent = result.label;
+    const repoLink = document.createElement("a");
+    repoLink.href = "https://github.com/mikknikk/" + result.repo + "/actions";
+    repoLink.target = "_blank";
+    repoLink.rel = "noopener noreferrer";
+    repoLink.textContent = "Kaikki ajot ↗";
+    heading.append(title, repoLink);
+    card.append(heading);
+    if (result.error) {
+      errors++;
+      const message = document.createElement("p");
+      message.className = "workflow-error";
+      message.textContent = "Tilaa ei voitu hakea: " + result.error;
+      card.append(message);
+    } else if (!result.runs.length) {
+      const message = document.createElement("p");
+      message.className = "muted";
+      message.textContent = "Ei workflow-ajoja.";
+      card.append(message);
+    } else {
+      const list = document.createElement("ul");
+      list.className = "workflow-list";
+      for (const run of result.runs) {
+        const [label, stateClass] = workflowState(run);
+        if (run.status !== "completed") running++;
+        if (run.conclusion === "failure") failures++;
+        const item = document.createElement("li");
+        const line = document.createElement("div");
+        line.className = "workflow-run-line";
+        const name = document.createElement("a");
+        name.href = run.html_url;
+        name.target = "_blank";
+        name.rel = "noopener noreferrer";
+        name.textContent = run.name;
+        const badge = document.createElement("span");
+        badge.className = "workflow-badge " + stateClass;
+        badge.textContent = label;
+        line.append(name, badge);
+        const date = document.createElement("p");
+        date.className = "workflow-date";
+        date.textContent = workflowDate(run.updated_at);
+        item.append(line, date);
+        list.append(item);
+      }
+      card.append(list);
+    }
+    workflowContainer.append(card);
+  }
+  const attention = failures + running + errors;
+  workflowSummary.textContent = attention
+    ? failures + " epäonnistunutta · " + running + " käynnissä · " + errors + " latausvirhettä"
+    : "Kaikkien näkyvien workflow’iden viimeisimmät ajot kunnossa";
+}
+const workflowRefresh = document.querySelector("#refresh-button");
+workflowRefresh?.addEventListener("click", loadWorkflowStatuses);
+loadWorkflowStatuses();
