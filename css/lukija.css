@@ -111,7 +111,6 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .main-content { width: 100%; max-width: 1100px; padding: 48px clamp(24px, 5vw, 72px) 28px; outline-offset: -5px; }
 .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 25px; }
 .eyebrow { margin: 0 0 12px; color: #526158; font-size: 12px; font-weight: 700; letter-spacing: .12em; }
-h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(32px, 4vw, 43px); font-weight: 500; letter-spacing: -.025em; line-height: 1.2; }
 .page-description { max-width: 65ch; margin: 10px 0 0; color: #526158; font-size: 15px; line-height: 1.6; }
 .search-wrap { display: grid; gap: 5px; width: min(280px, 36%); color: #3f4e45; font-size: 13px; font-weight: 650; }
 .search-wrap input { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid #89978e; border-radius: 8px; background: #fff; color: var(--ink); font-size: 16px; }
