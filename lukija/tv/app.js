@@ -4,7 +4,7 @@
   const topicsEl=$("#screening-topics"), results=$("#screening-results"), status=$("#screening-status"), error=$("#screening-error"), search=$("#screening-search"), refresh=$("#screening-refresh"), heading=$("#screenings-title"), updated=$("#screening-updated");
   let topics=[], registry=null, active=new URLSearchParams(location.search).get("topic")||"", generation=0;
   const states={scheduled:"Tulossa",completed:"Mennyt",cancelled:"Peruttu",unknown:"Epäselvä"};
-  const labels={fi:"suomi",sv:"ruotsi",en:"englanti",ja:"japani",hi:"hindi",ta:"tamili"};
+  const labels={fi:"suomi",sv:"ruotsi",en:"englanti",ja:"japani",hi:"hindi",ta:"tamili",te:"telugu",ml:"malajalam",kn:"kannada",bn:"bengali",mr:"marathi",ur:"urdu",ko:"korea",fr:"ranska",de:"saksa",es:"espanja"};
   function el(tag,txt,cls){const n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n}
   function date(v){if(!v)return "Aika ei tiedossa";const d=new Date(v);return Number.isNaN(d.getTime())?v:new Intl.DateTimeFormat("fi-FI",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Helsinki"}).format(d)}
   function link(url){try{const u=new URL(url);if(!["http:","https:"].includes(u.protocol))return null;const a=el("a","Esityksen lähde");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";return a}catch{return null}}
@@ -53,6 +53,8 @@
           if(item.episode)card.append(el("p",typeof item.episode==="string"?item.episode:JSON.stringify(item.episode)));
           if(item.available_from)card.append(el("p","Saataville: "+date(item.available_from)));
           if(item.available_until)card.append(el("p","Poistuu saatavilta: "+date(item.available_until)));
+          const lang=item.language||{}, subs=Array.isArray(lang.subtitles)?lang.subtitles:[];
+          card.append(el("p","Puhekieli: "+(labels[lang.dialogue]||lang.dialogue||"ei tiedossa")+" · Tekstitys: "+(subs.map(x=>labels[x]||x).join(", ")||"ei ilmoitettu"),"screening-language"));
           const url=item.urls?.program||item.urls?.streaming||item.sources?.[0]?.url,a=link(url);
           if(a){a.textContent="Avaa suoratoistopalvelussa";card.append(a)}
           list.append(card);
