@@ -1,5 +1,6 @@
 async function getJson(filename) {
-  return request("/v1/valvomo/data", { query: { name: filename.replace(/\\.json$/i, "") } });
+  const name = filename.toLowerCase().endsWith(".json") ? filename.slice(0, -5) : filename;
+  return request("/v1/valvomo/data", { query: { name } });
 }
 
 async function request(route, options = {}) {
