@@ -99,3 +99,14 @@
 .workflow-date{margin:3px 0 0;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
 .workflow-error{margin:12px 0 0;color:#913e29;font-size:13px}
 .workflow-footnote{margin:10px 0 0;color:var(--muted);font-size:12px}
+
+
+/* Mobile-friendly profile multi-select for monitor creation and editing. */
+.monitor-profiles-field{grid-column:1/-1}
+.monitor-profiles-count{margin:0;color:var(--ink);font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+.monitor-profile-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:300px;overflow-y:auto;padding:8px;border:1px solid #a4afa7;border-radius:8px;background:#fff}
+.monitor-profile-option{display:flex;align-items:center;gap:9px;min-width:0;min-height:44px;padding:7px 9px;border:1px solid #e1e8e2;border-radius:7px;background:#fff;color:#405047;font-size:13px;font-weight:500;overflow-wrap:anywhere;cursor:pointer}
+.monitor-profile-option:has(input:checked){border-color:#9bbba1;background:#edf5ee;color:#173f2b}
+.monitor-profile-option input{flex:none;width:20px;height:20px;min-height:0;margin:0;accent-color:#315f40}
+.monitor-profile-option:focus-within{outline:3px solid #155eef;outline-offset:2px}
+@media(max-width:600px){.monitor-profile-options{grid-template-columns:1fr;max-height:360px}.monitor-profile-option{min-height:48px}}
