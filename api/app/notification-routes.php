@@ -122,7 +122,7 @@ if ($route === '/v1/notifications/rules' && in_array($method, ['GET', 'POST', 'D
         || !$configured
         || !preg_match('/^[a-z0-9_-]{1,64}$/D', $channelName)
         || ($topic !== null && (!is_string($topic) || !preg_match('/^[a-z0-9_-]{1,100}$/', $topic)))
-        || ($monitor !== null && (!is_string($monitor) || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $monitor) || strlen($monitor) > 80))
+        || ($monitor !== null && (!is_string($monitor) || !preg_match('/^[a-z0-9]+(?:[_-][a-z0-9]+)*$/D', $monitor) || strlen($monitor) > 80))
         || !is_bool($body['enabled'] ?? null)) {
         Response::json(['error' => 'invalid_notification_rule'], 422);
     }
