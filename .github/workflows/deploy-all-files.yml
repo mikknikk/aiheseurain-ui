@@ -54,6 +54,8 @@ jobs:
         run: node .github/accessibility-tests/monitors.cjs
       - name: Test screening data reader
         run: node .github/accessibility-tests/screenings.cjs
+      - name: Test bingo data reader
+        run: node .github/accessibility-tests/bingo.cjs
 
   deploy:
     name: Deploy UI
@@ -73,6 +75,8 @@ jobs:
           sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/js/app.js
           sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/notifications/index.html
           sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/screenings/index.html
+          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/tv/index.html
+          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/bingo/index.html
       - name: Set up SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
