@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17251f">
+  <meta name="description" content="Tulevaisuusbingojen tapahtumien seuranta monitorikohtaisesti">
+  <title>Aiheseurain – Lukija – Tulevaisuusbingot</title>
+  <link rel="stylesheet" href="../../css/lukija.css?v=__ASSET_VERSION__">
+  <link rel="stylesheet" href="../../css/common.css?v=__ASSET_VERSION__">
+  <link rel="stylesheet" href="../../css/bingo.css?v=__ASSET_VERSION__">
+  <script src="../../js/site-navigation.js?v=__ASSET_VERSION__" defer></script>
+  <script src="../../js/account-core.js?v=__ASSET_VERSION__" defer></script>
+  <script src="../../js/account-ui.js?v=__ASSET_VERSION__" defer></script>
+  <script src="app.js?v=__ASSET_VERSION__" defer></script>
+</head>
+<body data-section="Lukija">
+  <a class="skip-link" href="#bingo-main">Siirry sisältöön</a>
+  <header class="site-topbar"><div class="site-account-placeholder" data-account-ui aria-label="Käyttäjätili"></div></header>
+  <nav class="app-subnav" aria-label="Lukijan sivut" data-reader-navigation></nav>
+  <div class="screenings-layout">
+    <aside class="screenings-sidebar">
+      <h2>Seurannat</h2>
+      <nav id="bingo-monitors" class="screening-topic-list" aria-label="Valitse bingo-monitori"><p class="muted">Ladataan seurantoja…</p></nav>
+    </aside>
+    <main id="bingo-main" class="screenings-main" tabindex="-1">
+      <header class="screenings-heading">
+        <div><p class="eyebrow">TULEVAISUUSBINGOT</p><h1 id="bingo-title">Tulevaisuusbingot</h1><p class="page-description">Tarkastele ennusteiden toteutumista ja lähteitä erikseen jokaisessa bingomonitorissa.</p></div>
+        <div class="screenings-tools"><label for="bingo-search">Hae tapahtumista</label><input id="bingo-search" type="search" placeholder="Kirjoita hakusana…" autocomplete="off"><button id="bingo-refresh" class="content-refresh-button" type="button">↻ Päivitä</button></div>
+      </header>
+      <p id="bingo-status" class="screening-status" role="status" aria-live="polite">Ladataan bingotietoja…</p>
+      <div id="bingo-error" class="error-card" role="alert" hidden></div>
+      <section id="bingo-summary" class="bingo-summary" aria-label="Monitorin yhteenveto" hidden></section>
+      <section id="bingo-results" class="screening-results" aria-label="Bingon tapahtumat" aria-busy="true"><p class="loading-card">Ladataan tapahtumia…</p></section>
+      <footer class="page-footer">Aiheseurain · <span id="bingo-updated">Päivitysaika ei tiedossa</span></footer>
+    </main>
+  </div>
+</body>
+</html>
