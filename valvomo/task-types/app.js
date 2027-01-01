@@ -22,7 +22,7 @@ async function load() {
       try {
         const data = await request("/" + encodeURIComponent(topic.task_type_id));
         editing = topic.task_type_id; sha = data.sha; id.value = editing; id.readOnly = true;
-        content.value = data.content; $("#editor-title").textContent = "Muokkaa tehtävätyyppia";
+        content.value = data.content; $("#editor-title").textContent = "Muokkaa tehtävätyyppiä";
         editor.hidden = false; content.focus();
       } catch (e) { report(e); } finally { busy = false; }
     });
@@ -40,10 +40,10 @@ form.addEventListener("submit", async event => {
   busy = true; save.disabled = true; message.textContent = "";
   try {
     const topic = id.value.trim();
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic)) throw new Error("Virheellinen kohteen tunniste.");
-    await request("/" + encodeURIComponent(topic), { method: editing ? "PUT" : "POST", csrf: true,
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic)) throw new Error("Virheellinen tehtävätyypin tunniste.");
+    await request("/" + encodeURIComponent(topic), { method: "POST", csrf: true,
       body: { content: content.value, ...(editing ? { sha } : {}) } });
-    close(); message.textContent = "Tehtävätyypit tallennettu."; await load();
+    close(); message.textContent = "Tehtävätyyppi tallennettu."; await load();
   } catch (e) { report(e); } finally { busy = false; save.disabled = false; }
 });
 load().catch(report);
