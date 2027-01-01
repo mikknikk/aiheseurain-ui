@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17251f">
+  <title>Aiheseurain – Kirjaudu</title>
+  <link rel="stylesheet" href="../css/lukija.css">
+  <link rel="stylesheet" href="../css/common.css">
+  <script src="../js/account-core.js" defer></script>
+  <script src="../js/account-ui.js" defer></script>
+</head>
+<body data-section="Kirjautuminen">
+  <main class="home-page">
+    <header class="home-intro"><p class="eyebrow">KÄYTTÄJÄTILI</p><h1>Aiheseurain</h1><p>Kirjaudu sisään jatkaaksesi.</p></header>
+    <p><button type="button" id="login-open">Kirjaudu sisään</button></p>
+  </main>
+  <script>
+    const returnPath = new URLSearchParams(location.search).get("return");
+    function continueAfterLogin(user) {
+      if (!user) return;
+      let destination = "/";
+      if (returnPath && returnPath.startsWith("/") && !returnPath.startsWith("//")) {
+        try {
+          const candidate = new URL(returnPath, location.origin);
+          if (candidate.origin === location.origin) destination = candidate.pathname + candidate.search + candidate.hash;
+        } catch {}
+      }
+      location.replace(destination);
+    }
+    window.addEventListener("aiheseurain:account-change", event => continueAfterLogin(event.detail?.user));
+    document.getElementById("login-open").addEventListener("click", () => window.AiheseurainAccount?.openLogin());
+    window.addEventListener("DOMContentLoaded", () => {
+      const account = window.AiheseurainAccount;
+      if (account?.getCurrentUser()) continueAfterLogin(account.getCurrentUser());
+      else account?.openLogin();
+    });
+  </script></body>
+</html>

@@ -15,6 +15,7 @@ const registry = {
  const page=await context.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/api/**",route=>{
    const url=new URL(route.request().url()),endpoint=url.searchParams.get("r");
+   if(endpoint==="/v1/topics/labels")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({"intialaiset-elokuvat":"Intialaiset elokuvat"})});
    if(endpoint==="/v1/screenings/topics")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({topics:[{topic_id:"intialaiset-elokuvat"}]})});
    if(endpoint==="/v1/screenings")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(registry)});
    if(endpoint==="/v1/auth/me")return route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({error:"authentication_required"})});

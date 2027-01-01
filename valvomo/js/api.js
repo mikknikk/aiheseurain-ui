@@ -1,9 +1,6 @@
-const DATA_BASE = "./data";
-
 async function getJson(filename) {
-  const response = await fetch(`${DATA_BASE}/${filename}`, { cache: "no-store" });
-  if (!response.ok) throw new Error(`Tietojen lataus epäonnistui (${filename}): HTTP ${response.status}`);
-  return response.json();
+  const name = filename.toLowerCase().endsWith(".json") ? filename.slice(0, -5) : filename;
+  return request("/v1/valvomo/data", { query: { name } });
 }
 
 async function request(route, options = {}) {

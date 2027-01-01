@@ -28,6 +28,8 @@ jobs:
           extensions: pdo_sqlite, sqlite3
       - name: Check PHP syntax
         run: find api tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Test access configuration defaults and validation
+        run: php tests/page-access-config.php
       - name: Test SQLite schema, role permissions and reader-state storage
         run: php tests/api-database-smoke.php
       - name: Test monitor registry validation
@@ -40,9 +42,26 @@ jobs:
         run: npm install --no-save playwright @axe-core/playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Prepare static browser-test site
+        run: |
+          python3 - <<'PY'
+          import json, shutil
+          from pathlib import Path
+          site = Path('/tmp/aiheseurain-test-site')
+          site.mkdir(parents=True, exist_ok=True)
+          for name in ('css', 'js', 'lukija', 'valvomo', 'login'):
+              source = Path(name)
+              if source.exists():
+                  shutil.copytree(source, site / name, dirs_exist_ok=True)
+          templates = json.loads(Path('private-pages/templates.json').read_text(encoding='utf-8'))
+          for name, content in templates.items():
+              target = site / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_text(content, encoding='utf-8')
+          PY
       - name: Start local web server
         run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/aiheseurain-ui-http.log 2>&1 &
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory /tmp/aiheseurain-test-site > /tmp/aiheseurain-ui-http.log 2>&1 &
           echo $! > /tmp/aiheseurain-ui-http.pid
       - name: Test Lukija accessibility and behavior
         run: node .github/accessibility-tests/lukija.cjs
@@ -65,18 +84,8 @@ jobs:
     steps:
       - name: Checkout tested commit
         uses: actions/checkout@v5
-      - name: Add cache-busting version to static assets
-        run: |
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/monitors/index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/monitors/app.js
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/js/app.js
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/notifications/index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/screenings/index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/tv/index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/bingo/index.html
+      - name: Add cache-busting version to private page templates
+        run: sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" private-pages/templates.json
       - name: Set up SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -106,22 +115,33 @@ jobs:
           esac
 
           REMOTE_PUBLIC="$REMOTE_PATH/public"
+          REMOTE_API="$REMOTE_PATH/api"
           RSYNC_RSH="ssh -i ~/.ssh/id_ed25519 -p $REMOTE_PORT"
-          ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_PUBLIC/lukija' '$REMOTE_PUBLIC/valvomo' '$REMOTE_PUBLIC/css' '$REMOTE_PUBLIC/js'"
+          SSH="ssh -i ~/.ssh/id_ed25519 -p $REMOTE_PORT"
+
+          $SSH "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_PUBLIC/lukija' '$REMOTE_PUBLIC/valvomo' '$REMOTE_PUBLIC/css' '$REMOTE_PUBLIC/js' '$REMOTE_PUBLIC/login' '$REMOTE_PUBLIC/api' '$REMOTE_PATH/private-pages' '$REMOTE_PATH/private' '$REMOTE_PATH/config'"
+
+          # Prepare private templates and topic labels before exposing the new PHP entry points.
+          rsync -avz --delete -e "$RSYNC_RSH" private-pages/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/private-pages/"
+          rsync -avz -e "$RSYNC_RSH" private-data/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/private/"
+
+          # Do not switch the UI until all externally generated private data is present.
+          $SSH "$REMOTE_USER@$REMOTE_HOST" "test -f '$REMOTE_PATH/private/feeds/index.json' && test -f '$REMOTE_PATH/private/valvomo-data/overview.json' && test -f '$REMOTE_PATH/private/valvomo-data/tasks.json' && test -f '$REMOTE_PATH/private/valvomo-data/topics.json'"
+
+          # The API configuration and database are server-owned and must already exist.
+          $SSH "$REMOTE_USER@$REMOTE_HOST" "test -f '$REMOTE_API/config.local.php'"
+          rsync -avz --delete --exclude='/public/' --exclude='/config.local.php' -e "$RSYNC_RSH" api/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_API/"
+          rsync -avz --delete -e "$RSYNC_RSH" api/public/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/api/"
+
+          # Remove direct public copies and old static entry points before deploying the guarded pages.
+          $SSH "$REMOTE_USER@$REMOTE_HOST" "rm -f '$REMOTE_PUBLIC/index.html' '$REMOTE_PUBLIC/lukija/index.html' '$REMOTE_PUBLIC/lukija/screenings/index.html' '$REMOTE_PUBLIC/lukija/tv/index.html' '$REMOTE_PUBLIC/lukija/bingo/index.html' '$REMOTE_PUBLIC/valvomo/index.html' '$REMOTE_PUBLIC/valvomo/monitors/index.html' '$REMOTE_PUBLIC/valvomo/notifications/index.html' '$REMOTE_PUBLIC/valvomo/profiles/index.html' '$REMOTE_PUBLIC/valvomo/task-types/index.html' '$REMOTE_PUBLIC/valvomo/topics/index.html'; rm -rf '$REMOTE_PUBLIC/feeds' '$REMOTE_PUBLIC/valvomo/data'"
 
           rsync -avz --delete -e "$RSYNC_RSH" lukija/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/lukija/"
+          rsync -avz --delete -e "$RSYNC_RSH" login/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/login/"
           rsync -avz --delete --exclude='/data/' -e "$RSYNC_RSH" valvomo/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/valvomo/"
           rsync -avz --delete -e "$RSYNC_RSH" css/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/css/"
           rsync -avz --delete -e "$RSYNC_RSH" js/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/js/"
-          rsync -avz -e "$RSYNC_RSH" index.html "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/index.html"
+          rsync -avz -e "$RSYNC_RSH" index.php "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/index.php"
 
-          # Deploy the API only after its private server-side configuration exists.
-          # The private config and SQLite database are never copied from GitHub.
-          REMOTE_API="$REMOTE_PATH/api"
-          if ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "test -f '$REMOTE_API/config.local.php'"; then
-            ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_API' '$REMOTE_PUBLIC/api'"
-            rsync -avz --delete --exclude='/public/' --exclude='/config.local.php' -e "$RSYNC_RSH" api/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_API/"
-            rsync -avz --delete -e "$RSYNC_RSH" api/public/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/api/"
-          else
-            echo "Skipping API deployment: create $REMOTE_API/config.local.php first."
-          fi
+          # A missing switch defaults to requiring login. Preserve any existing administrator setting.
+          $SSH "$REMOTE_USER@$REMOTE_HOST" "if [ ! -f '$REMOTE_PATH/config/access.php' ]; then printf '%s' 'PD9waHAKcmV0dXJuIFsncmVxdWlyZV9sb2dpbicgPT4gdHJ1ZV07Cg==' | base64 -d > '$REMOTE_PATH/config/access.php'; chmod 600 '$REMOTE_PATH/config/access.php'; fi; printf '%s' 'ready' > '$REMOTE_PATH/config/private-data-ready'; chmod 600 '$REMOTE_PATH/config/private-data-ready'"

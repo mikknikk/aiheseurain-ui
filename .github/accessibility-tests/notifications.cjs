@@ -12,10 +12,6 @@ const assert = require("node:assert/strict");
   let rules = [{ id: 1, enabled: 1, event_type: "screening-created", topic_id: "topic-two", channel: "discord:elokuvat" }];
   page.on("dialog", dialog => dialog.accept());
   page.on("pageerror", error => errors.push(error.message));
-  await page.route("**/data/topics.json", route => route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify({ topics: [{ topic_id: "topic-one", label: "Ensimmäinen aihe" }, { topic_id: "topic-two", label: "Toinen aihe" }] })
-  }));
   await page.route("**/api/**", async route => {
     const url = new URL(route.request().url());
     const endpoint = url.searchParams.get("r");
@@ -23,6 +19,8 @@ const assert = require("node:assert/strict");
       user: { id: 1, username: "admin", display_name: "Ylläpitäjä", roles: ["admin"], permissions: ["system.manage"] },
       csrf_token: "test-token"
     }) });
+    if (endpoint === "/v1/valvomo/data" && url.searchParams.get("name") === "topics") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ topics: [{ topic_id: "topic-one" }, { topic_id: "topic-two" }] }) });
+    if (endpoint === "/v1/topics/labels") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ "topic-one": "Ensimmäinen aihe", "topic-two": "Toinen aihe" }) });
     if (endpoint === "/v1/notifications/templates" && route.request().method() === "GET") return route.fulfill({
       status: 200, contentType: "application/json",
       body: JSON.stringify({ templates: {}, defaults: {

@@ -73,6 +73,18 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
         csrf_token: "test-csrf-token"
       }) });
     }
+    if (endpoint === "/v1/topics/labels") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ testi: "Testiaihe oikein" }) });
+    if (endpoint === "/v1/publications/index") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(index) });
+    if (endpoint === "/v1/publications/feed") {
+      const feedPath = url.searchParams.get("path") || "";
+      const reviewFeed = feedPath.includes("review");
+      const body = reviewFeed ? `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Arvostelusyöte</title><item>
+<title>Yhden monitorin arvostelu</title><guid>review-guid-1</guid><pubDate>Sun, 13 Dec 2026 09:00:00 +0200</pubDate>
+<category domain="monitor">testi-review</category><description><![CDATA[<p>Arvostelun kuvaus.</p>]]></description><content:encoded><![CDATA[<p>Arvostelun sisältö.</p>]]></content:encoded>
+</item></channel></rss>` : rss;
+      return route.fulfill({ status: 200, contentType: "application/rss+xml", body });
+    }
     if (endpoint === "/v1/reader/states" && method === "GET") {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
         states: Array.from(serverStates, ([article_guid, is_read]) => ({ article_guid, is_read, updated_at: "2026-12-19 00:00:00" })),

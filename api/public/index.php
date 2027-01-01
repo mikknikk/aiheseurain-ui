@@ -11,6 +11,7 @@ set_exception_handler(static function (Throwable $error): void {
 });
 
 require_once dirname(__DIR__, 2) . '/api/app/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/api/app/PageAccess.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -686,6 +687,7 @@ function screeningRegistryRoot(): string
 }
 
 if ($method === 'GET' && $route === '/v1/screenings/topics') {
+    PageAccess::requireReaderData($pdo);
     $root = realpath(screeningRegistryRoot());
     $topics = [];
     if ($root !== false && is_dir($root)) {
@@ -705,6 +707,7 @@ if ($method === 'GET' && $route === '/v1/screenings/topics') {
 }
 
 if ($method === 'GET' && $route === '/v1/screenings') {
+    PageAccess::requireReaderData($pdo);
     $topicId = $_GET['topic'] ?? '';
     if (!is_string($topicId) || !preg_match('/^[a-zA-Z0-9_-]{1,100}$/D', $topicId)) {
         Response::json(['error' => 'invalid_topic'], 400);
@@ -734,6 +737,7 @@ function tvRegistryRoot(): string
 }
 
 if ($method === 'GET' && $route === '/v1/tv-broadcasts/topics') {
+    PageAccess::requireReaderData($pdo);
     $root = realpath(tvRegistryRoot());
     $topics = [];
     if ($root !== false && is_dir($root)) {
@@ -753,6 +757,7 @@ if ($method === 'GET' && $route === '/v1/tv-broadcasts/topics') {
 }
 
 if ($method === 'GET' && $route === '/v1/tv-broadcasts') {
+    PageAccess::requireReaderData($pdo);
     $topicId = $_GET['topic'] ?? '';
     if (!is_string($topicId) || !preg_match('/^[a-zA-Z0-9_-]{1,100}$/D', $topicId)) {
         Response::json(['error' => 'invalid_topic'], 400);
@@ -782,6 +787,7 @@ function bingoRegistryRoot(): string
 }
 
 if ($method === 'GET' && $route === '/v1/bingo-events/topics') {
+    PageAccess::requireReaderData($pdo);
     $root = realpath(bingoRegistryRoot());
     $topics = [];
     if ($root !== false && is_dir($root)) {
@@ -801,6 +807,7 @@ if ($method === 'GET' && $route === '/v1/bingo-events/topics') {
 }
 
 if ($method === 'GET' && $route === '/v1/bingo-events') {
+    PageAccess::requireReaderData($pdo);
     $topicId = $_GET['topic'] ?? '';
     if (!is_string($topicId) || !preg_match('/^[a-zA-Z0-9_-]{1,100}$/D', $topicId)) {
         Response::json(['error' => 'invalid_topic'], 400);
@@ -829,6 +836,67 @@ if ($method === 'GET' && $route === '/v1/bingo-events') {
     }
     $registry['generated_at'] = gmdate('c', (int) filemtime($file));
     Response::json($registry);
+}
+
+
+/* Private read-only application data. */
+function privateApplicationRoot(): string
+{
+    $databasePath = AppConfig::values()['database_path'];
+    return dirname(dirname($databasePath));
+}
+
+function privateJsonResponse(string $file, string $errorCode): void
+{
+    $root = realpath(privateApplicationRoot() . '/private');
+    $path = $root === false ? false : realpath($root . '/' . $file);
+    if ($root === false || $path === false || strpos($path, $root . DIRECTORY_SEPARATOR) !== 0 || !is_file($path)) {
+        Response::json(['error' => $errorCode], 503);
+    }
+    $raw = file_get_contents($path);
+    $value = $raw === false ? null : json_decode($raw, true);
+    if (!is_array($value)) Response::json(['error' => $errorCode], 500);
+    Response::json($value);
+}
+
+if ($method === 'GET' && $route === '/v1/topics/labels') {
+    PageAccess::requireReaderData($pdo);
+    privateJsonResponse('topics.json', 'topic_labels_unavailable');
+}
+
+if ($method === 'GET' && $route === '/v1/publications/index') {
+    PageAccess::requireReaderData($pdo);
+    privateJsonResponse('feeds/index.json', 'publication_index_unavailable');
+}
+
+if ($method === 'GET' && $route === '/v1/publications/feed') {
+    PageAccess::requireReaderData($pdo);
+    $relative = $_GET['path'] ?? '';
+    if (!is_string($relative)
+        || !preg_match('#^(?:[a-z0-9-]+/[a-z0-9-]+\\.xml|monitors/[a-z0-9_-]+/feed\\.xml)$#D', $relative)) {
+        Response::json(['error' => 'invalid_feed_path'], 400);
+    }
+    $root = realpath(privateApplicationRoot() . '/private/feeds');
+    $file = $root === false ? false : realpath($root . '/' . $relative);
+    if ($root === false || $file === false || strpos($file, $root . DIRECTORY_SEPARATOR) !== 0 || !is_file($file)) {
+        Response::json(['error' => 'feed_not_found'], 404);
+    }
+    $xml = file_get_contents($file);
+    if (!is_string($xml)) Response::json(['error' => 'feed_unavailable'], 503);
+    header('Content-Type: application/rss+xml; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    echo $xml;
+    exit;
+}
+
+if ($method === 'GET' && $route === '/v1/valvomo/data') {
+    requireUser($pdo, 'users.manage');
+    $name = $_GET['name'] ?? '';
+    if (!is_string($name) || !in_array($name, ['overview', 'tasks', 'topics'], true)) {
+        Response::json(['error' => 'invalid_valvomo_data_name'], 400);
+    }
+    privateJsonResponse('valvomo-data/' . $name . '.json', 'valvomo_data_unavailable');
 }
 
 require __DIR__ . '/../../api/app/monitor-routes.php';
