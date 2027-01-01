@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17251f">
+  <title>Aiheseurain – Kirjaudu</title>
+  <link rel="stylesheet" href="../css/lukija.css">
+  <link rel="stylesheet" href="../css/common.css">
+  <script src="../js/account-core.js" defer></script>
+  <script src="../js/account-ui.js" defer></script>
+</head>
+<body data-section="Kirjautuminen">
+  <main class="home-page">
+    <header class="home-intro"><p class="eyebrow">KÄYTTÄJÄTILI</p><h1>Aiheseurain</h1><p>Kirjaudu sisään jatkaaksesi.</p></header>
+    <p><button type="button" id="login-open">Kirjaudu sisään</button></p>
+  </main>
+  <script>
+    document.getElementById("login-open").addEventListener("click", () => window.AiheseurainAccount?.openLogin());
+    window.addEventListener("DOMContentLoaded", () => window.AiheseurainAccount?.openLogin());
+  </script>
+</body>
+</html>
