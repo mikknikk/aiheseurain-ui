@@ -145,3 +145,14 @@ jobs:
 
           # A missing switch defaults to requiring login. Preserve any existing administrator setting.
           $SSH "$REMOTE_USER@$REMOTE_HOST" "if [ ! -f '$REMOTE_PATH/config/access.php' ]; then printf '%s' 'PD9waHAKcmV0dXJuIFsncmVxdWlyZV9sb2dpbicgPT4gdHJ1ZV07Cg==' | base64 -d > '$REMOTE_PATH/config/access.php'; chmod 600 '$REMOTE_PATH/config/access.php'; fi; printf '%s' 'ready' > '$REMOTE_PATH/config/private-data-ready'; chmod 600 '$REMOTE_PATH/config/private-data-ready'"
+
+      - name: Check production homepage response
+        run: |
+          set -eu
+          curl --silent --show-error --location --max-time 30 --output /tmp/homepage.html --write-out 'Homepage HTTP %{http_code}, bytes %{size_download}, URL %{url_effective}\n' https://aiheseurain.mikko.click/
+          wc -c /tmp/homepage.html
+          if ! grep -qi 'Aiheseurain' /tmp/homepage.html; then
+            echo 'Homepage response does not contain expected application title.'
+            head -c 1000 /tmp/homepage.html
+            exit 1
+          fi
