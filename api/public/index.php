@@ -811,7 +811,15 @@ if ($method === 'GET' && $route === '/v1/bingo-events') {
     }
     $file = realpath($root . DIRECTORY_SEPARATOR . $topicId . DIRECTORY_SEPARATOR . 'bingo-events.json');
     if ($file === false || strpos($file, $root . DIRECTORY_SEPARATOR) !== 0 || !is_file($file)) {
-        Response::json(['error' => 'bingo_data_not_found'], 404);
+        // A bingo registry is created by the first completed monitor run.
+        // An empty registry is a normal initial state, not an API error.
+        Response::json([
+            'schema_version' => '1.0',
+            'topic_id' => $topicId,
+            'status' => 'not_initialized',
+            'generated_at' => null,
+            'monitors' => (object) [],
+        ]);
     }
     $raw = file_get_contents($file);
     $registry = $raw === false ? null : json_decode($raw, true);
