@@ -23,6 +23,7 @@ function monitorError(error){
 }
 
 function setSelectOptions(select,values,{placeholder=null,selected=[],keepUnknown=false}={}){
+  if(!select)throw new Error("Seurantalomakkeen valintakenttä puuttuu. Päivitä sivu.");
   const wanted=new Set(Array.isArray(selected)?selected:[selected]);
   const options=[...values];
   if(keepUnknown)for(const value of wanted)if(value&&!options.includes(value))options.push(value);
@@ -82,11 +83,11 @@ function populateProfileOptions(selected=[]){
 }
 
 function populateMonitorOptionFields(monitor=null){
-  setSelectOptions(monitorForm.elements.topic_id,monitorOptions.topics,{
+  setSelectOptions(monitorForm.querySelector('select[name="topic_id"]'),monitorOptions.topics,{
     placeholder:"Valitse aihe",
     selected:monitor?.topic_id||""
   });
-  setSelectOptions(monitorForm.elements.task_type_id,monitorOptions.task_types,{
+  setSelectOptions(monitorForm.querySelector('select[name="task_type_id"]'),monitorOptions.task_types,{
     placeholder:"Valitse tehtävätyyppi",
     selected:monitor?.task_type_id||""
   });
