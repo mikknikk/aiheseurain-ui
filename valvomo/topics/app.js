@@ -41,7 +41,7 @@ form.addEventListener("submit", async event => {
   try {
     const topic = id.value.trim();
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic)) throw new Error("Virheellinen aiheen tunniste.");
-    await request("/" + encodeURIComponent(topic), { method: editing ? "PUT" : "POST", csrf: true,
+    await request("/" + encodeURIComponent(topic), { method: "POST", csrf: true,
       body: { content: content.value, ...(editing ? { sha } : {}) } });
     close(); message.textContent = "Aihe tallennettu."; await load();
   } catch (e) { report(e); } finally { busy = false; save.disabled = false; }
