@@ -6,7 +6,7 @@ if ($documentRoot === false) {
     exit('Sovelluksen juurihakemistoa ei löytynyt.');
 }
 try {
-    require_once $documentRoot . '/api/app/PageRenderer.php';
+    require_once dirname($documentRoot) . '/api/app/PageRenderer.php';
     PageRenderer::dispatch();
 } catch (Throwable $error) {
     $log = dirname($documentRoot) . '/page-render-error.log';
