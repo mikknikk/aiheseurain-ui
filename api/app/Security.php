@@ -62,6 +62,13 @@ final class Security
             return null;
         }
 
+        // Migrate sessions created before the cookie path was widened from /api/ to /.
+        // Reissuing the same token also expires the legacy path-scoped cookie.
+        $expiresTimestamp = strtotime((string) $row['expires_at'] . ' UTC');
+        if ($expiresTimestamp !== false) {
+            self::setCookie($token, $expiresTimestamp);
+        }
+
         $roles = $pdo->prepare(
             'SELECT r.name FROM roles r
              JOIN user_roles ur ON ur.role_id = r.id
