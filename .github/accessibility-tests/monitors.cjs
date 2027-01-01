@@ -85,6 +85,8 @@ const assert = require("node:assert/strict");
     assert.equal(await page.locator('select[name="topic_id"]').count(), 1);
     assert.equal(await page.locator('select[name="task_type_id"]').count(), 1);
     assert.equal(await page.locator('input[name="profiles"][type="checkbox"]').count(), 4);
+    assert.equal(await page.locator("#monitor-profiles-options").isVisible(), true, "Profile choices must be visible.");
+    assert.equal(await page.locator('input[name="profiles"][type="checkbox"]').first().isVisible(), true, "Profile checkboxes must be visible.");
     assert.deepEqual(await page.locator('select[name="topic_id"] option').evaluateAll(options => options.map(option => option.value)), ["", "tokusatsu", "uutiset"]);
     assert.deepEqual(await page.locator('select[name="task_type_id"] option').evaluateAll(options => options.map(option => option.value)), ["", "news-report", "review"]);
     await rows.nth(0).getByRole("button", { name: "Muokkaa" }).click();
