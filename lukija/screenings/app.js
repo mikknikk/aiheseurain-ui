@@ -24,7 +24,7 @@
     if(!response.ok)throw new Error("Aiheiden lataus epäonnistui (HTTP "+response.status+").");
     const data=await response.json();topics=Array.isArray(data.topics)?data.topics:[];try{const labelsResponse=await fetch("../../api/?r="+encodeURIComponent("/v1/topics/labels"),{cache:"no-store"});if(labelsResponse.ok)topicLabels=await labelsResponse.json()}catch{}topics=topics.map(topic=>({...topic,label:topic.label||topicLabels[topic.topic_id]||topic.topic_id}));
     topicsEl.replaceChildren();
-    for(const topic of topics){const button=document.createElement("button");button.type="button";button.className="screening-topic-button";button.dataset.topic=topic.topic_id;button.textContent=topic.label||topic.name||topic.topic_id;button.addEventListener("click",()=>setTopic(topic.topic_id));topicsEl.append(button)}
+    for(const topic of topics){const button=document.createElement("button");button.type="button";button.className="reader-data-topic-button";button.dataset.topic=topic.topic_id;button.textContent=topic.label||topic.name||topic.topic_id;button.addEventListener("click",()=>setTopic(topic.topic_id));topicsEl.append(button)}
     if(!topics.length){topicsEl.textContent="Näytösdataa ei ole vielä saatavilla.";return}
     if(!topics.some(topic=>topic.topic_id===activeTopic))activeTopic=topics[0].topic_id;
     setTopic(activeTopic);
