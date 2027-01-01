@@ -72,6 +72,12 @@ function populateProfileOptions(selected=[]){
     label.append(checkbox,text);
     container.append(label);
   }
+  if(!values.length){
+    const message=document.createElement("p");
+    message.textContent="Profiileja ei saatu ladattua. Päivitä sivu ja yritä uudelleen.";
+    message.setAttribute("role","alert");
+    container.append(message);
+  }
   updateProfileSelectionCount();
 }
 
@@ -216,6 +222,10 @@ async function loadMonitorDefinitions(){
   monitorQueuePositions=data.queue_positions&&typeof data.queue_positions==="object"?data.queue_positions:{};
   currentTaskMonitorId=typeof data.current_task_monitor_id==="string"?data.current_task_monitor_id:null;
   queueAvailable=data.queue_available===true;
+  // Include profiles already used by monitors if the options endpoint omits them.
+  const knownProfiles=monitorDefinitions.flatMap(monitor=>Array.isArray(monitor.profiles)?monitor.profiles:[]);
+  monitorOptions.profiles=[...new Set([...monitorOptions.profiles,...knownProfiles])].sort();
+  populateProfileOptions(selectedProfileValues());
   renderMonitorDefinitions();
   monitorForm.hidden=!data.can_edit;
   monitorStatus.textContent="Rekisterissä "+monitorDefinitions.length+" seurantaa."+(data.can_edit?"":" Muokkaus edellyttää palvelimelle määritettyä GitHub-kirjoitustunnistetta.");
