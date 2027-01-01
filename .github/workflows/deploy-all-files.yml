@@ -65,18 +65,8 @@ jobs:
     steps:
       - name: Checkout tested commit
         uses: actions/checkout@v5
-      - name: Add cache-busting version to static assets
-        run: |
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/monitors/index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/monitors/app.js
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/js/app.js
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" valvomo/notifications/index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/screenings/index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/tv/index.html
-          sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" lukija/bingo/index.html
+      - name: Add cache-busting version to private page templates
+        run: sed -i "s/__ASSET_VERSION__/${GITHUB_SHA}/g" private-pages/templates.json
       - name: Set up SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -107,11 +97,12 @@ jobs:
 
           REMOTE_PUBLIC="$REMOTE_PATH/public"
           RSYNC_RSH="ssh -i ~/.ssh/id_ed25519 -p $REMOTE_PORT"
-          ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_PUBLIC/lukija' '$REMOTE_PUBLIC/valvomo' '$REMOTE_PUBLIC/css' '$REMOTE_PUBLIC/js' '$REMOTE_PUBLIC/login' '$REMOTE_PATH/private-pages' '$REMOTE_PATH/config'; if [ ! -f '$REMOTE_PATH/config/access.php' ]; then printf '%s\\n' '<?php' 'return ["require_login" => true];' > '$REMOTE_PATH/config/access.php'; chmod 600 '$REMOTE_PATH/config/access.php'; fi"
+          ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_PUBLIC/lukija' '$REMOTE_PUBLIC/valvomo' '$REMOTE_PUBLIC/css' '$REMOTE_PUBLIC/js' '$REMOTE_PUBLIC/login' '$REMOTE_PATH/private-pages' '$REMOTE_PATH/private' '$REMOTE_PATH/config'; if [ ! -f '$REMOTE_PATH/config/access.php' ]; then printf '%s' 'PD9waHAKcmV0dXJuIFsncmVxdWlyZV9sb2dpbicgPT4gdHJ1ZV07Cg==' | base64 -d > '$REMOTE_PATH/config/access.php'; chmod 600 '$REMOTE_PATH/config/access.php'; fi"
 
           rsync -avz --delete -e "$RSYNC_RSH" lukija/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/lukija/"
           rsync -avz --delete -e "$RSYNC_RSH" login/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/login/"
           rsync -avz --delete -e "$RSYNC_RSH" private-pages/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/private-pages/"
+          rsync -avz --delete -e "$RSYNC_RSH" private-data/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/private/"
           rsync -avz --delete --exclude='/data/' -e "$RSYNC_RSH" valvomo/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/valvomo/"
           rsync -avz --delete -e "$RSYNC_RSH" css/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/css/"
           rsync -avz --delete -e "$RSYNC_RSH" js/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/js/"
