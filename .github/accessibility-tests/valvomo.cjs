@@ -53,15 +53,20 @@ const topics = {
     if (new URL(request.url()).pathname.startsWith("/api/")) apiRequests.push(request.url());
   });
 
-  await page.route("**/data/overview.json", route => route.fulfill({
-    status: 200, contentType: "application/json", body: JSON.stringify(overview)
-  }));
-  await page.route("**/data/tasks.json", route => route.fulfill({
-    status: 200, contentType: "application/json", body: JSON.stringify(tasks)
-  }));
-  await page.route("**/data/topics.json", route => route.fulfill({
-    status: 200, contentType: "application/json", body: JSON.stringify(topics)
-  }));
+  await page.route("**/api/**", async route => {
+    const url = new URL(route.request().url());
+    const endpoint = url.searchParams.get("r");
+    if (endpoint === "/v1/auth/me") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      user: { id: 1, username: "admin", display_name: "Ylläpitäjä", roles: ["admin"], permissions: ["users.manage", "system.manage"] },
+      csrf_token: "test-token"
+    }) });
+    if (endpoint === "/v1/valvomo/data") {
+      const name = url.searchParams.get("name");
+      const value = name === "overview" ? overview : name === "tasks" ? tasks : name === "topics" ? topics : {};
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(value) });
+    }
+    return route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
+  });
 
   try {
     await page.goto("http://127.0.0.1:4173/valvomo/", { waitUntil: "networkidle" });
@@ -70,14 +75,8 @@ const topics = {
     assert.equal(await page.locator("#monitor-management").count(), 0, "Monitor management must not be embedded in the overview page.");
     await page.getByText("Tiedot päivitetty").waitFor();
 
-    // A public page may check whether an optional account session exists.
-    // It must not call any endpoint that requires authentication to render public data.
-    const requiredSessionApiRequests = apiRequests.filter(requestUrl => {
-      const url = new URL(requestUrl);
-      return url.searchParams.get("r") !== "/v1/auth/me";
-    });
-    assert.deepEqual(requiredSessionApiRequests, [],
-      "Public Valvomo must render without authenticated API data; only the optional /v1/auth/me check is allowed.");
+    const privateDataRequests = apiRequests.filter(requestUrl => new URL(requestUrl).searchParams.get("r") === "/v1/valvomo/data");
+    assert.equal(privateDataRequests.length, 3, "Valvomo must load its three private data resources through the authenticated API.");
 
     await page.getByRole("button", { name: "testiaihe", exact: true }).waitFor();
     assert.equal(await page.locator("#metrics .metric").count(), 7,

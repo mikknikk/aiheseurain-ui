@@ -40,9 +40,26 @@ jobs:
         run: npm install --no-save playwright @axe-core/playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Prepare static browser-test site
+        run: |
+          python3 - <<'PY'
+          import json, shutil
+          from pathlib import Path
+          site = Path('/tmp/aiheseurain-test-site')
+          site.mkdir(parents=True, exist_ok=True)
+          for name in ('css', 'js', 'lukija', 'valvomo', 'login'):
+              source = Path(name)
+              if source.exists():
+                  shutil.copytree(source, site / name, dirs_exist_ok=True)
+          templates = json.loads(Path('private-pages/templates.json').read_text(encoding='utf-8'))
+          for name, content in templates.items():
+              target = site / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_text(content, encoding='utf-8')
+          PY
       - name: Start local web server
         run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/aiheseurain-ui-http.log 2>&1 &
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory /tmp/aiheseurain-test-site > /tmp/aiheseurain-ui-http.log 2>&1 &
           echo $! > /tmp/aiheseurain-ui-http.pid
       - name: Test Lukija accessibility and behavior
         run: node .github/accessibility-tests/lukija.cjs
