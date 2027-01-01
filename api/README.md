@@ -82,6 +82,8 @@ Do not put the database or private configuration under `public/`.
 - `PUT /api/?r=%2Fv1%2Fmonitors%2F{monitor_id}` and `PATCH /api/?r=%2Fv1%2Fmonitors%2F{monitor_id}` (requires `tasks.edit`)
 - `GET /api/?r=%2Fv1%2Fscreenings%2Ftopics`: list topics with screening registries.
 - `GET /api/?r=%2Fv1%2Fscreenings&topic={topic_id}`: read one public screening registry. Topic IDs are validated; files remain outside the web root and are served read-only.
+- `GET /api/?r=%2Fv1%2Fbingo-events%2Ftopics`: list topics with bingo event registries.
+- `GET /api/?r=%2Fv1%2Fbingo-events&topic={topic_id}`: read one topic-level registry with independent monitor sections. Files remain outside the web root and are served read-only.
 - `POST /api/?r=%2Fv1%2Fauth%2Flogin`
 - `POST /api/?r=%2Fv1%2Fauth%2Flogout`
 - `POST /api/?r=%2Fv1%2Fauth%2Flogout-all`
