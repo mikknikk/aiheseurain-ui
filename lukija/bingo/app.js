@@ -21,7 +21,7 @@
     const entries=monitorEntries();
     if(!entries.length){monitorsEl.append(el("p","Yhtään bingomonitoria ei ole vielä rekisterissä.","muted"));return}
     for(const [id,monitor] of entries){
-      const button=el("button",monitorLabel(id,monitor),"screening-topic-button");
+      const button=el("button",monitorLabel(id,monitor),"reader-data-topic-button");
       button.type="button";button.dataset.monitor=id;button.setAttribute("aria-current",String(id===activeMonitor));
       button.addEventListener("click",()=>selectMonitor(id));monitorsEl.append(button);
     }
