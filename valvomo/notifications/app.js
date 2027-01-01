@@ -128,7 +128,7 @@ function editor(rule={}){
   const topicField=topicChoices(rule.topic_id||"");
   const monitorField=document.createElement("label");monitorField.className="notification-field";
   const monitorCaption=document.createElement("span");monitorCaption.textContent="Seurantatunniste (tyhjä = kaikki seurannat)";
-  const monitorInput=document.createElement("input");monitorInput.type="text";monitorInput.value=rule.monitor_id||"";monitorInput.maxLength=80;monitorInput.pattern="[a-z0-9]+(-[a-z0-9]+)*";monitorInput.placeholder="uutiset-eurooppa";monitorInput.setAttribute("aria-label","Seurantatunniste");
+  const monitorInput=document.createElement("input");monitorInput.type="text";monitorInput.value=rule.monitor_id||"";monitorInput.maxLength=80;monitorInput.pattern="[a-z0-9]+([_-][a-z0-9]+)*";monitorInput.placeholder="uutiset-eurooppa";monitorInput.setAttribute("aria-label","Seurantatunniste");
   monitorField.append(monitorCaption,monitorInput);
   fieldset.append(topicField,monitorField,screeningCutoff,publicationCutoff);
   for(const [name,control] of [["Tapahtuma",kind],["Discord-webhookin tunnus",channel]]){
