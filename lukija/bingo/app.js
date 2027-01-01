@@ -35,7 +35,15 @@
   function render(){
     if(!registry)return;
     const entries=monitorEntries();
-    if(!entries.length){renderNavigation();resultsEl.replaceChildren(el("p","Bingomonitorien tietoja ei ole vielä saatavilla.","empty-state"));statusEl.textContent="Ei bingomonitorien tietoja";summaryEl.hidden=true;return}
+    if(!entries.length){
+      renderNavigation();
+      titleEl.textContent="Tulevaisuusbingot";
+      resultsEl.replaceChildren(el("p","Bingorekisteriä ei ole vielä luotu. Se muodostuu automaattisesti, kun ensimmäinen bingomonitori on suorittanut ajon. Tämän jälkeen monitorikohtaiset bingot näkyvät tässä.","empty-state"));
+      statusEl.textContent="Bingot eivät ole vielä käytettävissä";
+      summaryEl.hidden=true;
+      updatedEl.textContent="";
+      return;
+    }
     if(!entries.some(([id])=>id===activeMonitor))activeMonitor=entries[0][0];
     const monitor=registry.monitors[activeMonitor],events=Array.isArray(monitor.events)?monitor.events:[];
     const query=searchEl.value.trim().toLocaleLowerCase("fi");
@@ -72,7 +80,11 @@
     const current=++generation;refreshEl.disabled=true;errorEl.hidden=true;statusEl.textContent="Ladataan bingotietoja…";resultsEl.setAttribute("aria-busy","true");
     try{
       const response=await fetch(API+encodeURIComponent("/v1/bingo-events")+"&topic="+encodeURIComponent(TOPIC),{cache:"no-store"});
-      if(!response.ok)throw new Error("HTTP "+response.status);
+      if(!response.ok){
+        if(response.status===404)throw new Error("Bingorekisteriä ei vielä löydy. Se ilmestyy ensimmäisen bingomonitorin ajon jälkeen.");
+        if(response.status===503)throw new Error("Bingotietojen tallennus ei ole tällä hetkellä käytettävissä. Yritä myöhemmin uudelleen.");
+        throw new Error("Palvelin palautti virheen (HTTP "+response.status+"). Yritä päivittää näkymä myöhemmin.");
+      }
       const data=await response.json();if(current!==generation)return;
       if(data.topic_id!==TOPIC||!data.monitors||typeof data.monitors!=="object")throw new Error("Rekisterin rakenne ei ole kelvollinen");
       registry=data;render();
