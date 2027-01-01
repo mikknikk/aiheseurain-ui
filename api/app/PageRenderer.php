@@ -7,7 +7,8 @@ final class PageRenderer
     {
         require_once __DIR__ . '/PageAccess.php';
         $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
-        $path = '/' . trim($path, '/') . '/';
+        $path = trim($path, '/');
+        $path = $path === '' ? '/' : '/' . $path . '/';
         $routes = [
             '/' => ['index.html', null],
             '/lukija/' => ['lukija/index.html', null],
