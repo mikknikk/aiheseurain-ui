@@ -130,9 +130,17 @@ final class Security
 
     public static function setCookie(string $token, int $expires): void
     {
+        // Remove the former API-only cookie before issuing the site-wide cookie.
+        setcookie(self::COOKIE_NAME, '', [
+            'expires' => time() - 3600,
+            'path' => '/api/',
+            'secure' => true,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
         setcookie(self::COOKIE_NAME, $token, [
             'expires' => $expires,
-            'path' => '/api/',
+            'path' => '/',
             'secure' => true,
             'httponly' => true,
             'samesite' => 'Lax',
@@ -141,13 +149,15 @@ final class Security
 
     public static function clearCookie(): void
     {
-        setcookie(self::COOKIE_NAME, '', [
-            'expires' => time() - 3600,
-            'path' => '/api/',
-            'secure' => true,
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
+        foreach (['/', '/api/'] as $path) {
+            setcookie(self::COOKIE_NAME, '', [
+                'expires' => time() - 3600,
+                'path' => $path,
+                'secure' => true,
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
     }
 
     public static function passwordAlgorithm(): string|int|null

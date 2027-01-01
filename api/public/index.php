@@ -11,6 +11,7 @@ set_exception_handler(static function (Throwable $error): void {
 });
 
 require_once dirname(__DIR__, 2) . '/api/app/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/api/app/PageAccess.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -686,6 +687,7 @@ function screeningRegistryRoot(): string
 }
 
 if ($method === 'GET' && $route === '/v1/screenings/topics') {
+    PageAccess::requireReaderData($pdo);
     $root = realpath(screeningRegistryRoot());
     $topics = [];
     if ($root !== false && is_dir($root)) {
@@ -705,6 +707,7 @@ if ($method === 'GET' && $route === '/v1/screenings/topics') {
 }
 
 if ($method === 'GET' && $route === '/v1/screenings') {
+    PageAccess::requireReaderData($pdo);
     $topicId = $_GET['topic'] ?? '';
     if (!is_string($topicId) || !preg_match('/^[a-zA-Z0-9_-]{1,100}$/D', $topicId)) {
         Response::json(['error' => 'invalid_topic'], 400);
@@ -734,6 +737,7 @@ function tvRegistryRoot(): string
 }
 
 if ($method === 'GET' && $route === '/v1/tv-broadcasts/topics') {
+    PageAccess::requireReaderData($pdo);
     $root = realpath(tvRegistryRoot());
     $topics = [];
     if ($root !== false && is_dir($root)) {
@@ -753,6 +757,7 @@ if ($method === 'GET' && $route === '/v1/tv-broadcasts/topics') {
 }
 
 if ($method === 'GET' && $route === '/v1/tv-broadcasts') {
+    PageAccess::requireReaderData($pdo);
     $topicId = $_GET['topic'] ?? '';
     if (!is_string($topicId) || !preg_match('/^[a-zA-Z0-9_-]{1,100}$/D', $topicId)) {
         Response::json(['error' => 'invalid_topic'], 400);
@@ -782,6 +787,7 @@ function bingoRegistryRoot(): string
 }
 
 if ($method === 'GET' && $route === '/v1/bingo-events/topics') {
+    PageAccess::requireReaderData($pdo);
     $root = realpath(bingoRegistryRoot());
     $topics = [];
     if ($root !== false && is_dir($root)) {
@@ -801,6 +807,7 @@ if ($method === 'GET' && $route === '/v1/bingo-events/topics') {
 }
 
 if ($method === 'GET' && $route === '/v1/bingo-events') {
+    PageAccess::requireReaderData($pdo);
     $topicId = $_GET['topic'] ?? '';
     if (!is_string($topicId) || !preg_match('/^[a-zA-Z0-9_-]{1,100}$/D', $topicId)) {
         Response::json(['error' => 'invalid_topic'], 400);
