@@ -63,12 +63,12 @@ const assert = require("node:assert/strict");
       queuePositions[monitorId] = 1;
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monitor_id: monitorId, queued: true, queue_position: 1 }) });
     }
-    if (endpoint === "/v1/monitors/uutiset-eurooppa" && method === "PUT") {
+    if (endpoint === "/v1/monitors/uutiset-eurooppa" && method === "POST") {
       savedPayload = route.request().postDataJSON();
       monitors[0] = { ...monitors[0], ...savedPayload };
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monitor: monitors[0] }) });
     }
-    if (endpoint === "/v1/monitors/uutiset-eurooppa" && method === "PATCH") {
+    if (endpoint === "/v1/monitors/uutiset-eurooppa" && method === "POST") {
       savedPayload = route.request().postDataJSON();
       monitors[0].active = savedPayload.active;
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monitor: monitors[0] }) });
