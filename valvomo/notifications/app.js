@@ -176,7 +176,7 @@ async function initialize(){
     const webhookData=await account.request("/v1/notifications/webhooks");
     webhookIdentifiers=Array.isArray(webhookData.webhooks)?webhookData.webhooks:[];
     if(!webhookIdentifiers.length)throw new Error("Asetustiedostossa ei ole määritelty Discord-webhookeja.");
-    const topicResponse=await fetch("../data/topics.json",{cache:"no-store"});if(!topicResponse.ok)throw new Error("Aiheiden lataus epäonnistui (HTTP "+topicResponse.status+").");const topicData=await topicResponse.json();topics=Array.isArray(topicData.topics)?topicData.topics:[];try{const labelsResponse=await fetch("../../lukija/topics.json",{cache:"no-store"});if(labelsResponse.ok)topicLabels=await labelsResponse.json()}catch{}
+    const topicResponse=await fetch("../../api/?r="+encodeURIComponent("/v1/valvomo/data")+"&name=topics",{cache:"no-store"});if(!topicResponse.ok)throw new Error("Aiheiden lataus epäonnistui (HTTP "+topicResponse.status+").");const topicData=await topicResponse.json();topics=Array.isArray(topicData.topics)?topicData.topics:[];try{const labelsResponse=await fetch("../../api/?r="+encodeURIComponent("/v1/topics/labels"),{cache:"no-store"});if(labelsResponse.ok)topicLabels=await labelsResponse.json()}catch{}
     section.hidden=false;
     await loadTemplates();
     await loadRules();

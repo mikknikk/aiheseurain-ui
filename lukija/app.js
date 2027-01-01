@@ -1,7 +1,8 @@
 (() => {
   "use strict";
 
-  const INDEX_URL = new URL("../feeds/index.json", window.location.href);
+  const API_BASE = new URL("../api/", window.location.href);
+  const INDEX_URL = new URL("?r=" + encodeURIComponent("/v1/publications/index"), API_BASE);
   const state = {
     feeds: [],
     monitorFeeds: [],
@@ -643,7 +644,7 @@
 
     try {
       try {
-        const labels = JSON.parse(await fetchText(new URL("topics.json", window.location.href)));
+        const labels = JSON.parse(await fetchText(new URL("?r=" + encodeURIComponent("/v1/topics/labels"), API_BASE)));
         if (labels && typeof labels === "object" && !Array.isArray(labels)) {
           state.topicLabels = Object.fromEntries(
             Object.entries(labels).filter(([key, value]) =>
@@ -670,11 +671,8 @@
 
       const results = await Promise.all(state.feeds.map(async feed => {
         try {
-          const url = new URL(feed.path, INDEX_URL);
-          if (url.origin !== INDEX_URL.origin || !url.pathname.startsWith(new URL("../feeds/", INDEX_URL).pathname)) {
-            throw new Error("Syötteen polku ei kuulu julkaisualueeseen.");
-          }
-          const extension = url.pathname.split(".").pop().toLowerCase();
+          const url = new URL("?r=" + encodeURIComponent("/v1/publications/feed") + "&path=" + encodeURIComponent(feed.path), API_BASE);
+          const extension = feed.path.split(".").pop().toLowerCase();
           const parser = parserRegistry[extension];
           if (!parser) throw new Error("Tiedostomuotoa ei tueta: " + extension);
           return parser(await fetchText(url), feed);
@@ -743,7 +741,7 @@
       el.errors.hidden = false;
       const box = document.createElement("p");
       box.className = "error-card";
-      box.textContent = "Julkaisuja ei voitu ladata. Tarkista, että lukijaan ja /feeds/index.json-tiedostoon pääsee selaimella. " + error.message;
+      box.textContent = "Julkaisuja ei voitu ladata. Tarkista kirjautuminen ja julkaisutietojen rajapinnan saatavuus. " + error.message;
       el.errors.append(box);
     } finally {
       el.refresh.disabled = false;
