@@ -631,7 +631,7 @@ if (preg_match('#^/v1/monitors/([a-z0-9_-]{1,80})/queue-first$#D', $route, $matc
 }
 
 if (preg_match('#^/v1/monitors/([a-z0-9_-]{1,80})$#D', $route, $matches)
-    && in_array($method, ['PUT', 'PATCH'], true)) {
+    && in_array($method, ['POST', 'PUT', 'PATCH'], true)) {
     $actor = requireUser($pdo, 'tasks.edit');
     requireWriteCsrf($actor);
     $monitorId = $matches[1];
@@ -642,7 +642,14 @@ if (preg_match('#^/v1/monitors/([a-z0-9_-]{1,80})$#D', $route, $matches)
     }
     if ($index === null) Response::json(['error' => 'monitor_not_found'], 404);
     $body = Response::body();
-    if ($method === 'PUT') {
+    $isActiveChange = array_key_exists('active', $body)
+        && !array_key_exists('display_name', $body) && !array_key_exists('profiles', $body);
+    if ($isActiveChange || $method === 'PATCH') {
+        if (!is_bool($body['active'] ?? null)) Response::json(['error' => 'active_must_be_boolean'], 422);
+        $registry['monitors'][$index]['active'] = $body['active'];
+        $action = $body['active'] ? 'monitor.activate' : 'monitor.deactivate';
+        $message = ($body['active'] ? 'Activate monitor ' : 'Deactivate monitor ') . $monitorId;
+    } else {
         $displayName = trim((string) ($body['display_name'] ?? ''));
         $profiles = monitorInputProfiles($body['profiles'] ?? null);
         if ($displayName === '' || strlen($displayName) > 160 || $profiles === null) {
@@ -652,11 +659,6 @@ if (preg_match('#^/v1/monitors/([a-z0-9_-]{1,80})$#D', $route, $matches)
         $registry['monitors'][$index]['profiles'] = $profiles;
         $action = 'monitor.update';
         $message = 'Update monitor ' . $monitorId;
-    } else {
-        if (!is_bool($body['active'] ?? null)) Response::json(['error' => 'active_must_be_boolean'], 422);
-        $registry['monitors'][$index]['active'] = $body['active'];
-        $action = $body['active'] ? 'monitor.activate' : 'monitor.deactivate';
-        $message = ($body['active'] ? 'Activate monitor ' : 'Deactivate monitor ') . $monitorId;
     }
     $commit = monitorRegistryWrite($registry, (string) $sha, $repository, $message);
     audit($pdo, (int) $actor['user_id'], $action, 'monitor', $monitorId, ['commit' => $commit]);
@@ -701,16 +703,20 @@ if (preg_match('#^/v1/(topics|task-types|profiles)(?:/([a-z0-9]+(?:-[a-z0-9]+)*)
         if (!is_string($content) || trim($content) === '' || strlen($content) > 200000) {
             Response::json(['error' => 'invalid_instruction_content'], 422);
         }
-        $payload = ['message' => ($method === 'POST' ? 'Create' : 'Update') . ' ' . $kind . ' ' . $id,
+        // POST is used for both create and update so the hosting layer never
+        // needs to pass PUT through to PHP. A SHA identifies an update and
+        // prevents overwriting a file changed since it was loaded.
+        $isUpdate = $method === 'PUT' || ($method === 'POST' && array_key_exists('sha', $body));
+        $payload = ['message' => ($isUpdate ? 'Update' : 'Create') . ' ' . $kind . ' ' . $id,
             'content' => base64_encode($content), 'branch' => 'main'];
-        if ($method === 'PUT') {
+        if ($isUpdate) {
             if (!is_string($body['sha'] ?? null) || !preg_match('/^[a-f0-9]{40}$/D', $body['sha'])) {
                 Response::json(['error' => 'invalid_instruction_sha'], 422);
             }
             $payload['sha'] = $body['sha'];
         }
         $result = monitorGithubRequest('PUT', $path, $payload);
-        audit($pdo, (int) $actor['user_id'], 'instruction.' . ($method === 'POST' ? 'create' : 'update'), $kind, $id);
-        Response::json([$definition['id'] => $id, 'sha' => $result['content']['sha'] ?? null], $method === 'POST' ? 201 : 200);
+        audit($pdo, (int) $actor['user_id'], 'instruction.' . ($isUpdate ? 'update' : 'create'), $kind, $id);
+        Response::json([$definition['id'] => $id, 'sha' => $result['content']['sha'] ?? null], $isUpdate ? 200 : 201);
     }
 }
