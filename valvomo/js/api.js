@@ -1,5 +1,5 @@
 async function getJson(filename) {
-  return request("/v1/valvomo/data?name=" + encodeURIComponent(filename.replace(/\\.json$/i, "")));
+  return request("/v1/valvomo/data", { query: { name: filename.replace(/\\.json$/i, "") } });
 }
 
 async function request(route, options = {}) {
