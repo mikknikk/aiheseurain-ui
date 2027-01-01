@@ -65,12 +65,8 @@ const assert = require("node:assert/strict");
     }
     if (endpoint === "/v1/monitors/uutiset-eurooppa" && method === "POST") {
       savedPayload = route.request().postDataJSON();
-      monitors[0] = { ...monitors[0], ...savedPayload };
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monitor: monitors[0] }) });
-    }
-    if (endpoint === "/v1/monitors/uutiset-eurooppa" && method === "POST") {
-      savedPayload = route.request().postDataJSON();
-      monitors[0].active = savedPayload.active;
+      if (typeof savedPayload.active === "boolean") monitors[0].active = savedPayload.active;
+      else monitors[0] = { ...monitors[0], ...savedPayload };
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monitor: monitors[0] }) });
     }
     return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "not_found" }) });
