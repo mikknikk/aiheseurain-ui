@@ -107,7 +107,7 @@ jobs:
 
           REMOTE_PUBLIC="$REMOTE_PATH/public"
           RSYNC_RSH="ssh -i ~/.ssh/id_ed25519 -p $REMOTE_PORT"
-          ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_PUBLIC/lukija' '$REMOTE_PUBLIC/valvomo' '$REMOTE_PUBLIC/css' '$REMOTE_PUBLIC/js' '$REMOTE_PUBLIC/login' '$REMOTE_PATH/private-pages' '$REMOTE_PATH/config'; if [ ! -f '$REMOTE_PATH/config/access.php' ]; then printf '%s\\n' '<?php' 'return [\\x27require_login\\x27 => true];' > '$REMOTE_PATH/config/access.php'; chmod 600 '$REMOTE_PATH/config/access.php'; fi"
+          ssh -i ~/.ssh/id_ed25519 -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST" "mkdir -p '$REMOTE_PUBLIC/lukija' '$REMOTE_PUBLIC/valvomo' '$REMOTE_PUBLIC/css' '$REMOTE_PUBLIC/js' '$REMOTE_PUBLIC/login' '$REMOTE_PATH/private-pages' '$REMOTE_PATH/config'; if [ ! -f '$REMOTE_PATH/config/access.php' ]; then printf '%s\\n' '<?php' 'return ["require_login" => true];' > '$REMOTE_PATH/config/access.php'; chmod 600 '$REMOTE_PATH/config/access.php'; fi"
 
           rsync -avz --delete -e "$RSYNC_RSH" lukija/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/lukija/"
           rsync -avz --delete -e "$RSYNC_RSH" login/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PUBLIC/login/"
