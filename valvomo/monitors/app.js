@@ -43,6 +43,38 @@ function setSelectOptions(select,values,{placeholder=null,selected=[],keepUnknow
   if(!select.multiple&&wanted.size)select.value=[...wanted][0];
 }
 
+function selectedProfileValues(){
+  return [...monitorForm.querySelectorAll('input[name="profiles"]:checked')].map(input=>input.value);
+}
+
+function updateProfileSelectionCount(){
+  const count=selectedProfileValues().length;
+  const label=count===1?"profiili":"profiilia";
+  monitorForm.querySelector("#monitor-profiles-count").textContent=count+" "+label+" valittu";
+}
+
+function populateProfileOptions(selected=[]){
+  const wanted=new Set(Array.isArray(selected)?selected:[selected]);
+  const values=[...monitorOptions.profiles];
+  for(const value of wanted)if(value&&!values.includes(value))values.push(value);
+  const container=monitorForm.querySelector("#monitor-profiles-options");
+  container.replaceChildren();
+  for(const value of values){
+    const label=document.createElement("label");
+    label.className="monitor-profile-option";
+    const checkbox=document.createElement("input");
+    checkbox.type="checkbox";
+    checkbox.name="profiles";
+    checkbox.value=value;
+    checkbox.checked=wanted.has(value);
+    const text=document.createElement("span");
+    text.textContent=value+(monitorOptions.profiles.includes(value)?"":" (ei nykyisessä tunnisteluettelossa)");
+    label.append(checkbox,text);
+    container.append(label);
+  }
+  updateProfileSelectionCount();
+}
+
 function populateMonitorOptionFields(monitor=null){
   setSelectOptions(monitorForm.elements.topic_id,monitorOptions.topics,{
     placeholder:"Valitse aihe",
@@ -52,10 +84,7 @@ function populateMonitorOptionFields(monitor=null){
     placeholder:"Valitse tehtävätyyppi",
     selected:monitor?.task_type_id||""
   });
-  setSelectOptions(monitorForm.elements.profiles,monitorOptions.profiles,{
-    selected:monitor?.profiles||[],
-    keepUnknown:true
-  });
+  populateProfileOptions(monitor?.profiles||[]);
 }
 
 function toHelsinkiDateTimeInput(value){
@@ -120,10 +149,6 @@ function editMonitor(monitor){
   populateMonitorOptionFields(monitor);
   monitorForm.elements.monitor_id.value=monitor.monitor_id;
   monitorForm.elements.display_name.value=monitor.display_name;
-  monitorForm.elements.profiles.value=monitor.profiles||[];
-  for(const option of monitorForm.elements.profiles.options){
-    option.selected=(monitor.profiles||[]).includes(option.value);
-  }
   monitorForm.elements.initial_period_start.value=toHelsinkiDateTimeInput(monitor.initial_period_start);
   monitorForm.elements.active.checked=Boolean(monitor.active);
   monitorForm.elements.monitor_id.disabled=true;
@@ -230,7 +255,7 @@ monitorForm.addEventListener("submit",async event=>{
   event.preventDefault();
   const button=monitorForm.querySelector('button[type="submit"]');
   button.disabled=true;monitorStatus.textContent="Tallennetaan…";
-  const profiles=[...monitorForm.elements.profiles.selectedOptions].map(option=>option.value);
+  const profiles=selectedProfileValues();
   const body={display_name:monitorForm.elements.display_name.value.trim(),profiles};
   try{
     if(editingMonitorId){
@@ -251,6 +276,7 @@ monitorForm.addEventListener("submit",async event=>{
   finally{button.disabled=false}
 });
 
+monitorForm.querySelector("#monitor-profiles-options").addEventListener("change",updateProfileSelectionCount);
 monitorCancel.addEventListener("click",resetMonitorForm);
 monitorForm.querySelector("#monitor-initial-period-clear").addEventListener("click",()=>{
   monitorForm.elements.initial_period_start.value="";
