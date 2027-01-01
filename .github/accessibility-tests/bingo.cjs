@@ -25,7 +25,7 @@ let responseRegistry={schema_version:"1.0",topic_id:"tulevaisuus",updated_at:"20
   const mobileAxe=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]).analyze();
   assert.equal(mobileAxe.violations.length,0,"Mobile Axe violations: "+mobileAxe.violations.map(v=>v.id+": "+v.help).join("; "));
   responseRegistry={schema_version:"1.0",topic_id:"tulevaisuus",status:"not_initialized",generated_at:null,monitors:{}};
-  await page.getByRole("button",{name:"Päivitä"}).click();
+  await page.getByRole("button",{name:/Päivitä/}).click();
   await page.getByText("Bingorekisteriä ei ole vielä luotu.",{exact:false}).waitFor();
   assert.equal(await page.locator("#bingo-error").isVisible(),false,"Missing bingo data must be shown as an empty state, not an error.");
   assert.deepEqual(errors,[],"Browser runtime errors: "+errors.join("; "));
