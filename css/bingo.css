@@ -1,0 +1,15 @@
+.bingo-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.bingo-summary-total{margin-right:8px;color:#24382c;font-size:14px}.bingo-summary-total strong{font-size:20px}
+.bingo-count{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:20px;background:#edf1ed;color:#405047;font-size:12px}.bingo-count strong{font-size:14px}
+.bingo-event-card{min-width:0;padding:18px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(26,47,34,.025)}
+.bingo-event-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bingo-event-heading h2{flex:1 1 300px;margin:0;font-family:Georgia,"Times New Roman",serif;font-size:21px;line-height:1.4;font-weight:600;color:var(--ink)}
+.bingo-state{display:inline-flex;align-items:center;min-height:26px;padding:4px 9px;border-radius:20px;background:#edf1ed;color:#405047;font-size:11px;font-weight:750}
+.bingo-state-fulfilled{background:#e5f1e7;color:#245c3e}.bingo-state-partially_fulfilled{background:#fff5df;color:#79531b}.bingo-state-candidate{background:#eaf1fa;color:#31547c}.bingo-state-not_fulfilled{background:#f4eeee;color:#764343}
+.bingo-assessment{margin:12px 0 0;color:#26382d;font-size:14px;line-height:1.65}
+.bingo-event-meta{display:flex;flex-wrap:wrap;gap:10px 24px;margin:14px 0 0;padding-top:12px;border-top:1px solid #e6ebe6}
+.bingo-event-meta div{min-width:130px}.bingo-event-meta dt{color:#647168;font-size:11px;font-weight:650}.bingo-event-meta dd{margin:3px 0 0;color:#35473b;font-size:13px}
+.bingo-notes{margin:12px 0 0;padding:10px 12px;border-left:3px solid #c5d4c8;background:#f7faf7;color:#526158;font-size:13px;line-height:1.6}
+.bingo-sources{margin-top:14px}.bingo-sources h3{margin:0 0 6px;color:#526158;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.bingo-sources ul{display:grid;gap:5px;margin:0;padding-left:19px}.bingo-sources a{color:#245c3e;font-size:13px;text-underline-offset:3px;overflow-wrap:anywhere}
+@media(max-width:760px){.bingo-event-card{padding:14px}.bingo-event-heading h2{font-size:19px}.bingo-event-meta{gap:10px 14px}.bingo-event-meta div{min-width:calc(50% - 10px)}}
