@@ -774,6 +774,55 @@ if ($method === 'GET' && $route === '/v1/tv-broadcasts') {
     Response::json($registry);
 }
 
+/* Public, read-only bingo event registry. Files remain outside the web root. */
+function bingoRegistryRoot(): string
+{
+    $databasePath = AppConfig::values()['database_path'];
+    return dirname(dirname($databasePath)) . '/data-repository';
+}
+
+if ($method === 'GET' && $route === '/v1/bingo-events/topics') {
+    $root = realpath(bingoRegistryRoot());
+    $topics = [];
+    if ($root !== false && is_dir($root)) {
+        foreach (scandir($root) ?: [] as $topicId) {
+            if (!preg_match('/^[a-zA-Z0-9_-]{1,100}$/D', $topicId)) {
+                continue;
+            }
+            $file = $root . DIRECTORY_SEPARATOR . $topicId . DIRECTORY_SEPARATOR . 'bingo-events.json';
+            if (!is_file($file)) {
+                continue;
+            }
+            $topics[] = ['topic_id' => $topicId];
+        }
+    }
+    usort($topics, static fn(array $a, array $b): int => strcasecmp($a['topic_id'], $b['topic_id']));
+    Response::json(['topics' => $topics]);
+}
+
+if ($method === 'GET' && $route === '/v1/bingo-events') {
+    $topicId = $_GET['topic'] ?? '';
+    if (!is_string($topicId) || !preg_match('/^[a-zA-Z0-9_-]{1,100}$/D', $topicId)) {
+        Response::json(['error' => 'invalid_topic'], 400);
+    }
+    $root = realpath(bingoRegistryRoot());
+    if ($root === false || !is_dir($root)) {
+        Response::json(['error' => 'bingo_data_unavailable'], 503);
+    }
+    $file = realpath($root . DIRECTORY_SEPARATOR . $topicId . DIRECTORY_SEPARATOR . 'bingo-events.json');
+    if ($file === false || strpos($file, $root . DIRECTORY_SEPARATOR) !== 0 || !is_file($file)) {
+        Response::json(['error' => 'bingo_data_not_found'], 404);
+    }
+    $raw = file_get_contents($file);
+    $registry = $raw === false ? null : json_decode($raw, true);
+    if (!is_array($registry) || ($registry['schema_version'] ?? null) !== '1.0'
+        || ($registry['topic_id'] ?? null) !== $topicId || !is_array($registry['monitors'] ?? null)) {
+        Response::json(['error' => 'invalid_bingo_data'], 500);
+    }
+    $registry['generated_at'] = gmdate('c', (int) filemtime($file));
+    Response::json($registry);
+}
+
 require __DIR__ . '/../../api/app/monitor-routes.php';
 
 require __DIR__ . '/../../api/app/notification-routes.php';
