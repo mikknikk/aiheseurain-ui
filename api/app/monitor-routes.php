@@ -469,10 +469,19 @@ function monitorAllowedIds(string $directory): array
 
 function monitorAllowedOptions(): array
 {
+    $privateRoot = privateApplicationRoot() . '/private/';
+    $readLabels = static function (string $file) use ($privateRoot): array {
+        $raw = @file_get_contents($privateRoot . $file);
+        $labels = is_string($raw) ? json_decode($raw, true) : null;
+        return is_array($labels) ? $labels : [];
+    };
     return [
         'topics' => monitorAllowedIds('topics'),
         'task_types' => monitorAllowedIds('task-types'),
         'profiles' => monitorAllowedIds('profiles'),
+        'topic_labels' => $readLabels('topics.json'),
+        'task_type_labels' => $readLabels('task-types.json'),
+        'profile_labels' => $readLabels('profiles.json'),
     ];
 }
 
