@@ -5,7 +5,7 @@ Aiheseuraimen käyttöliittymärepo sisältää kaksi erillistä sovellusta:
 - `lukija/`: `lukija/` julkaistujen raporttien lukemiseen ja `lukija/screenings/` näytösdatan selaamiseen.
 - `valvomo/`: `valvomo/` arkiston tehtävien seurantaan ja `valvomo/notifications/` ilmoitussääntöjen hallintaan.
 
-Repositorion juuren `index.html` on yhteinen etusivu. Sovellusten JavaScript pysyy erillisenä. Tyylit sijaitsevat yhteisessä `css/`-hakemistossa: `common.css` sisältää etusivun tyylit ja sovelluskohtaiset tyylit ovat omissa tiedostoissaan.
+Repositorion juuren `index.php` on yhteinen etusivu. Sovellusten JavaScript pysyy erillisenä. Tyylit sijaitsevat yhteisessä `css/`-hakemistossa: `common.css` sisältää etusivun tyylit ja sovelluskohtaiset tyylit ovat omissa tiedostoissaan.
 
 ## Palvelinpolut
 
