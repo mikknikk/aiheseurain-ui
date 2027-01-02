@@ -248,7 +248,7 @@ async function initMonitorManager(){
   }
   monitorSection.hidden=false;
   try{
-    monitorOptions=await api.getMonitorOptions();
+    monitorOptions={...monitorOptions,...await api.getMonitorOptions()};
     for(const key of ["topics","task_types","profiles"]){
       if(!Array.isArray(monitorOptions[key]))throw new Error("Seurantalomakkeen tunnisteluettelo on virheellinen.");
     }
