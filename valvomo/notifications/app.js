@@ -92,7 +92,7 @@ function select(options,value){
   element.value=value;return element;
 }
 function topicLabel(topicId){
-  return String(topicId||"");
+  return String(topicLabels[topicId]||topics.find(t=>t.topic_id===topicId)?.name||topicId||"");
 }
 function topicChoices(value){
   const sortedTopics=[...topics].sort((a,b)=>String(a.topic_id||"").localeCompare(String(b.topic_id||""),"fi"));
@@ -132,6 +132,12 @@ function editor(rule={}){
   const monitorInput=document.createElement("input");monitorInput.type="text";monitorInput.value=rule.monitor_id||"";monitorInput.maxLength=80;monitorInput.pattern="[a-z0-9]+([_-][a-z0-9]+)*";monitorInput.placeholder="uutiset-eurooppa";monitorInput.setAttribute("aria-label","Seurantatunniste");
   monitorField.append(monitorCaption,monitorInput);
   fieldset.append(topicField,monitorField,screeningCutoff,publicationCutoff);
+  function updateCutoffs(){
+    screeningCutoff.hidden=!["screening-created","movie-first-screening","screening-cancelled","screening-unconfirmed"].includes(kind.value);
+    publicationCutoff.hidden=kind.value!=="publication-created";
+  }
+  kind.addEventListener("change",updateCutoffs);
+  updateCutoffs();
   for(const [name,control] of [["Tapahtuma",kind],["Discord-webhookin tunnus",channel]]){
     const label=document.createElement("label");label.className="notification-field";label.append(document.createTextNode(name),control);fieldset.append(label);
   }
@@ -212,10 +218,10 @@ async function loadQueue(){
       const labels={pending:"Jonossa",test:"Testiesikatselu",failed:"Epäonnistunut"};
       const channel=String(item.channel||"").replace(/^discord:/,"");
       const when=item.sent_at||item.created_at||"";
-      summary.textContent=[labels[item.status]||item.status,when,channel,item.topic_id||"Kaikki aiheet",item.event_count+" tapahtumaa"].filter(Boolean).join(" · ");
+      summary.textContent=[labels[item.status]||item.status,when,channel,item.topic_id?topicLabel(item.topic_id):"Kaikki aiheet",item.event_count+" tapahtumaa"].filter(Boolean).join(" · ");
       const metadata=document.createElement("p");
       metadata.className="muted";
-      metadata.textContent="Tapahtumatyyppi: "+(item.event_type||"")+" · Yrityksiä: "+(item.attempts||0);
+      metadata.textContent="Tapahtumatyyppi: "+(kinds.find(([id])=>id===item.event_type)?.[1]||item.event_type||"")+" · Yrityksiä: "+(item.attempts||0);
       const body=document.createElement("pre");
       body.className="notification-message-content";
       body.textContent=item.content||"(Tyhjä viesti)";
@@ -238,6 +244,13 @@ async function loadQueue(){
   }
   renderMessages(queueList,outgoing,"Ei lähteviä viestejä.");
   renderMessages(sentList,sent,"Ei vielä lähetettyjä viestejä.");
+  for(const [target,count,label] of [[queueList,outgoing.length,"Lähtevät viestit"],[sentList,sent.length,"Lähetetyt viestit"]]){
+    let counter=target.previousElementSibling;
+    if(!counter||!counter.classList.contains("notification-message-count")){
+      counter=document.createElement("p");counter.className="muted notification-message-count";target.before(counter);
+    }
+    counter.textContent=label+": "+count;
+  }
 }
 refreshQueue.addEventListener("click",()=>loadQueue().catch(e=>status.textContent="Lataus epäonnistui: "+e.message));
 
