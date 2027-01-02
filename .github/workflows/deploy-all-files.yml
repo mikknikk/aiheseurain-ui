@@ -123,7 +123,7 @@ jobs:
 
           # Prepare private templates and topic labels before exposing the new PHP entry points.
           rsync -avz --delete -e "$RSYNC_RSH" private-pages/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/private-pages/"
-          rsync -avz --exclude='/topics.json' -e "$RSYNC_RSH" private-data/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/private/"
+          rsync -avz --exclude='/topics.json' --exclude='/task-types.json' --exclude='/profiles.json' -e "$RSYNC_RSH" private-data/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/private/"
 
           # Do not switch the UI until all externally generated private data is present.
           $SSH "$REMOTE_USER@$REMOTE_HOST" "test -f '$REMOTE_PATH/private/feeds/index.json' && test -f '$REMOTE_PATH/private/valvomo-data/overview.json' && test -f '$REMOTE_PATH/private/valvomo-data/tasks.json' && test -f '$REMOTE_PATH/private/valvomo-data/topics.json'"
