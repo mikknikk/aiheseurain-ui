@@ -6,10 +6,10 @@
   const monitorsEl=$("#bingo-monitors"),resultsEl=$("#bingo-results"),statusEl=$("#bingo-status"),errorEl=$("#bingo-error");
   const titleEl=$("#bingo-title"),searchEl=$("#bingo-search"),refreshEl=$("#bingo-refresh"),summaryEl=$("#bingo-summary"),updatedEl=$("#bingo-updated");
   const statusNames={open:"Avoin",candidate:"Mahdollinen toteutuminen",partially_fulfilled:"Osittain toteutunut",fulfilled:"Toteutunut",not_fulfilled:"Ei toteutunut"};
-  let registry=null,activeMonitor=new URLSearchParams(location.search).get("monitor")||"",generation=0;
+  let registry=null,activeMonitor=new URLSearchParams(location.search).get("monitor")||"",generation=0,profileLabels={};
   function el(tag,text,className){const node=document.createElement(tag);if(text!==undefined&&text!==null)node.textContent=text;if(className)node.className=className;return node}
   function formatDate(value){if(!value)return "Ei tiedossa";const date=new Date(value);return Number.isNaN(date.getTime())?value:new Intl.DateTimeFormat("fi-FI",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Helsinki"}).format(date)}
-  function monitorLabel(monitorId,monitor){const year=(monitor.profile_id||"").match(/(20\d{2})$/);return year?"Vuoden "+year[1]+" bingo":(monitor.display_name||monitor.profile_id||monitorId)}
+  function monitorLabel(monitorId,monitor){const year=(monitor.profile_id||"").match(/(20\d{2})$/);return monitor.display_name||profileLabels[monitor.profile_id]||(year?"Vuoden "+year[1]+" bingo":(monitor.profile_id||monitorId))}
   function monitorEntries(){return Object.entries(registry?.monitors||{}).sort((a,b)=>monitorLabel(a[0],a[1]).localeCompare(monitorLabel(b[0],b[1]),"fi"))}
   function selectMonitor(id){
     activeMonitor=id;
@@ -72,13 +72,14 @@
       resultsEl.append(card);
     }
     if(!filtered.length)resultsEl.append(el("p",query?"Haulla ei löytynyt tapahtumia tästä bingosta.":"Tässä bingossa ei ole vielä tapahtumatietoja.","empty-state"));
-    statusEl.textContent=filtered.length+" / "+events.length+" tapahtumaa · "+monitor.profile_id+" · Monitori "+activeMonitor;
+    statusEl.textContent=filtered.length+" / "+events.length+" tapahtumaa · "+(profileLabels[monitor.profile_id]||monitor.profile_id)+" · Monitori "+activeMonitor;
     updatedEl.textContent="Rekisteri päivitetty "+formatDate(registry.updated_at||registry.generated_at||monitor.generated_at);
     monitorsEl.querySelectorAll("button").forEach(button=>button.setAttribute("aria-current",String(button.dataset.monitor===activeMonitor)));
   }
   async function load(){
     const current=++generation;refreshEl.disabled=true;errorEl.hidden=true;statusEl.textContent="Ladataan bingotietoja…";resultsEl.setAttribute("aria-busy","true");
     try{
+      try{const labelsResponse=await fetch(API+encodeURIComponent("/v1/profiles/labels"),{cache:"no-store"});if(labelsResponse.ok)profileLabels=await labelsResponse.json()}catch{profileLabels={}}
       const response=await fetch(API+encodeURIComponent("/v1/bingo-events")+"&topic="+encodeURIComponent(TOPIC),{cache:"no-store"});
       if(!response.ok){
         if(response.status===404)throw new Error("Bingorekisteriä ei vielä löydy. Se ilmestyy ensimmäisen bingomonitorin ajon jälkeen.");
