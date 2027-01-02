@@ -3,7 +3,7 @@
   const root = new URL("../", document.currentScript.src);
   const pages = [["", "Etusivu"], ["lukija/", "Lukija"], ["valvomo/", "Valvomo"]];
   const readerPages = [["lukija/", "Julkaisut"], ["lukija/screenings/", "Näytösdata"], ["lukija/tv/", "TV-data"], ["lukija/bingo/", "Tulevaisuusbingot"]];
-  const valvomoPages = [["valvomo/", "Etusivu"], ["valvomo/monitors/", "Seurantakohteet"], ["valvomo/topics/", "Aiheet"], ["valvomo/task-types/", "Tehtävätyypit"], ["valvomo/profiles/", "Profiilit"], ["valvomo/notifications/", "Ilmoitukset"]];
+  const valvomoPages = [["valvomo/", "Etusivu"], ["valvomo/tasks/", "Tehtävät"], ["valvomo/monitors/", "Seurantakohteet"], ["valvomo/topics/", "Aiheet"], ["valvomo/task-types/", "Tehtävätyypit"], ["valvomo/profiles/", "Profiilit"], ["valvomo/notifications/", "Ilmoitukset"]];
   const current = normalize(location.pathname);
   const section = document.body.dataset.section;
   const header = document.querySelector(".site-topbar");
