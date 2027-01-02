@@ -876,7 +876,7 @@ if ($method === 'POST' && $route === '/v1/topics/labels') {
     try {
         if (!flock($handle, LOCK_EX)) throw new RuntimeException('Cannot lock topic labels');
         $labels = json_decode(stream_get_contents($handle), true);
-        if (!is_array($labels) || !array_key_exists($id, $labels)) {
+        if (!is_array($labels)) {
             flock($handle, LOCK_UN);
             fclose($handle);
             Response::json(['error' => 'topic_label_not_found'], 404);
