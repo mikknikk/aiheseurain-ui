@@ -17,7 +17,7 @@
     errors: [],
     generatedAt: null,
     topicLabels: {},
-    taskTypeLabels: {}
+    taskTypeLabels: {},
     readIds: new Set(),
     bookmarkIds: new Set(),
     bookmarkFilter: false,
