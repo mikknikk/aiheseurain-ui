@@ -79,7 +79,10 @@ async function loadTemplates(){
   const labels={"bingo-event-fulfilled":"Havaittu uusi tapahtuma","publication-created":"Uusi julkaisu","tv-broadcast-created":"Uusi TV-esitys","screening-created":"Uusi näytös","movie-first-screening":"Uuden elokuvan ensimmäinen näytös","screening-cancelled":"Näytös peruttu","screening-unconfirmed":"Näytös muuttui vahvistamattomaksi"};
   const eventTypes=data.event_types||{};
   const ids=new Set([...Object.keys(notificationTemplateDefaults),...Object.keys(notificationTemplates)]);
-  kinds=Array.from(ids,id=>[id,eventTypes[id]?.label||labels[id]||id]);
+  kinds=Array.from(ids,id=>{
+    const label=String(eventTypes[id]?.label||labels[id]||id);
+    return [id,label.charAt(0).toLocaleUpperCase("fi-FI")+label.slice(1)];
+  });
   templateKind.replaceChildren(...kinds.map(([id,label])=>{const option=document.createElement("option");option.value=id;option.textContent=label;return option}));
   if(kinds.some(([id])=>id===previousKind))templateKind.value=previousKind;
   templateSource.value=notificationTemplates[templateKind.value]||"";
