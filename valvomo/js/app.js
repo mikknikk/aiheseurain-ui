@@ -32,7 +32,7 @@ async function start(){
     const requests=[];
     if(metricsElement)requests.push(api.getOverview());
     if(tasksBody){requests.push(api.getTasks(),api.getTopics());}
-    if(tasksBody){requests.push(fetch("../api/?r="+encodeURIComponent("/v1/topics/labels"),{cache:"no-store"}),fetch("../api/?r="+encodeURIComponent("/v1/task-types/labels"),{cache:"no-store"}));}
+    if(tasksBody){requests.push(fetch("/api/?r="+encodeURIComponent("/v1/topics/labels"),{cache:"no-store"}),fetch("/api/?r="+encodeURIComponent("/v1/task-types/labels"),{cache:"no-store"}));}
     const values=await Promise.all(requests);
     let i=0;
     if(metricsElement)renderOverview(values[i++]);
