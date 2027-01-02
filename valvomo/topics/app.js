@@ -31,7 +31,7 @@ async function load() {
     const label = document.createElement("span");
     label.textContent = " — " + (labels[topic.topic_id] || "Ei suominimeä");
     row.append(label);
-    if (Object.prototype.hasOwnProperty.call(labels, topic.topic_id)) {
+    {
       const edit = document.createElement("button");
       edit.type = "button"; edit.textContent = "Muokkaa suominimeä";
       edit.addEventListener("click", () => {
@@ -40,7 +40,7 @@ async function load() {
         const caption = document.createElement("label");
         caption.textContent = "Suominimi ";
         const input = document.createElement("input");
-        input.value = labels[topic.topic_id]; input.required = true; input.maxLength = 100;
+        input.value = labels[topic.topic_id] || ""; input.required = true; input.maxLength = 100;
         caption.append(input);
         const submit = document.createElement("button"); submit.type = "submit"; submit.textContent = "Tallenna";
         const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Peruuta";
