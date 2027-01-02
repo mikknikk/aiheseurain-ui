@@ -13,6 +13,7 @@ async function load() {
   const list = $("#topics"); list.replaceChildren();
   const topics = Array.isArray(data.topics) ? data.topics : [];
   if (!topics.length) { list.textContent = "Ei aiheita."; return; }
+  const labels = await request("/labels");
   for (const topic of topics.sort((a,b) => a.topic_id.localeCompare(b.topic_id, "fi"))) {
     const row = document.createElement("p"), button = document.createElement("button");
     button.type = "button"; button.textContent = "Muokkaa: " + topic.topic_id;
@@ -26,7 +27,36 @@ async function load() {
         editor.hidden = false; content.focus();
       } catch (e) { report(e); } finally { busy = false; }
     });
-    row.append(button); list.append(row);
+    row.append(button);
+    const label = document.createElement("span");
+    label.textContent = " — " + (labels[topic.topic_id] || "Ei suominimeä");
+    row.append(label);
+    if (Object.prototype.hasOwnProperty.call(labels, topic.topic_id)) {
+      const edit = document.createElement("button");
+      edit.type = "button"; edit.textContent = "Muokkaa suominimeä";
+      edit.addEventListener("click", () => {
+        if (row.querySelector("form")) return;
+        const f = document.createElement("form");
+        const caption = document.createElement("label");
+        caption.textContent = "Suominimi ";
+        const input = document.createElement("input");
+        input.value = labels[topic.topic_id]; input.required = true; input.maxLength = 100;
+        caption.append(input);
+        const submit = document.createElement("button"); submit.type = "submit"; submit.textContent = "Tallenna";
+        const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Peruuta";
+        cancel.addEventListener("click", () => f.remove());
+        f.append(caption, submit, cancel); row.append(f); input.focus();
+        f.addEventListener("submit", async event => {
+          event.preventDefault(); submit.disabled = true;
+          try {
+            await request("/labels", {method:"POST", csrf:true, body:{topic_id:topic.topic_id, name:input.value.trim()}});
+            message.textContent = "Suominimi tallennettu."; await load();
+          } catch (e) { report(e); } finally { submit.disabled = false; }
+        });
+      });
+      row.append(edit);
+    }
+    list.append(row);
   }
 }
 $("#new").addEventListener("click", () => {
