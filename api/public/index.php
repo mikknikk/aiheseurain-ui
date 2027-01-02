@@ -830,7 +830,7 @@ if ($method === 'GET' && $route === '/v1/bingo-events') {
     }
     $raw = file_get_contents($file);
     $registry = $raw === false ? null : json_decode($raw, true);
-    if (!is_array($registry) || ($registry['schema_version'] ?? null) !== '1.0'
+    if (!is_array($registry) || !in_array(($registry['schema_version'] ?? null), ['1.0', '1.1'], true)
         || ($registry['topic_id'] ?? null) !== $topicId || !is_array($registry['monitors'] ?? null)) {
         Response::json(['error' => 'invalid_bingo_data'], 500);
     }
