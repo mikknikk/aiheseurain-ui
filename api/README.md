@@ -108,7 +108,7 @@ All state-changing authenticated requests require the `X-CSRF-Token` header retu
 
 ## Public Valvomo and permissions
 
-The current Valvomo is public. Its existing static application and read-only archive data are not behind a login screen and do not require a session. The `valvomo.view` permission is reserved for a future case where a specific Valvomo API resource itself needs to be restricted; it is not a gate for the current public page.
+Page access is controlled by the private server file `config/access.php` (`require_login`). The deployment workflow creates this file with `require_login => true` if it does not already exist, so a fresh deployment enables the login gate for pages. `PageAccess` also fails closed (login required) when the file is missing or invalid. Setting `require_login => false` makes pages and the read-only public registries accessible without a session; authenticated write APIs still enforce their own permissions, CSRF checks and authentication. The `valvomo.view` permission exists in the role model, but the current Valvomo page does not use it as a page-level gate.
 
 Future write endpoints (for example, task queue editing) must enforce the relevant permission on the server for each request. They must require an authenticated session, CSRF validation, and the narrow permission required by the operation (for example, `tasks.edit`). The browser may show or hide controls based on `GET /auth/me`, but browser-side checks are only presentation: the API is the security boundary. Successful changes must create an `audit_log` entry. No task-queue write endpoint is implemented yet; its data model and existing GitHub workflow must be reviewed before implementation.
 
@@ -116,6 +116,49 @@ Initial permission expectations:
 - `user`: personal Reader sync; no Valvomo write permissions.
 - `operator`: reserved for future restricted operational capabilities; currently has `valvomo.view` and `tasks.view`, but not `tasks.edit`.
 - `admin`: all current permissions, including `tasks.edit` and `users.manage`.
+
+## Additional implemented endpoints
+
+The following routes are implemented in addition to the core authentication and Reader routes listed above. All routes use the `r` query parameter described in the Routing section.
+
+### Read-only application data
+- `GET /v1/tv-broadcasts/topics` and `GET /v1/tv-broadcasts?topic={topic_id}`: TV-broadcast registries.
+- `GET /v1/bingo-events/topics` and `GET /v1/bingo-events?topic={topic_id}`: bingo-event registries. A topic without a generated registry returns an empty `not_initialized` response.
+- `GET /v1/topics/labels`, `GET /v1/task-types/labels`, `GET /v1/profiles/labels`: display-name maps.
+- `GET /v1/publications/index` and `GET /v1/publications/feed&path={relative_path}`: publication feed index and an allow-listed RSS feed.
+- `GET /v1/monitor-options`: available topic, task-type and profile identifiers.
+- `GET /v1/topics`, `GET /v1/task-types`, `GET /v1/profiles`: instruction documents; `GET /v1/{kind}/{id}` reads an individual instruction document.
+- `GET /v1/valvomo/data&name={overview|tasks|topics}`: Valvomo summary data (requires `users.manage`).
+
+### Monitor administration
+- `GET /v1/monitors`: monitor registry and edit/queue capability information.
+- `POST /v1/monitors`: create a monitor and provision its RSS feed.
+- `PUT /v1/monitors/{monitor_id}`: update monitor display name and profiles.
+- `PATCH /v1/monitors/{monitor_id}`: update active state.
+- `POST /v1/monitors/{monitor_id}/queue-first`: move/add the monitor task to the front of the queue.
+- `POST /v1/monitors/{monitor_id}/queue-remove`: remove the monitor's queued task.
+- `GET|PUT|POST /v1/{topics|task-types|profiles}/{id}`: read or update instruction Markdown.
+- `GET /v1/{topics|task-types|profiles}`: list instruction Markdown files.
+- `POST /v1/{topics|task-types|profiles}/labels`: update a display name in the UI repository and synchronize the server-side private copy.
+
+Monitor and instruction writes require `tasks.edit`, an authenticated session and CSRF validation. Monitor definitions are stored in the core Aiheseurain repository; instruction Markdown is stored there as well. Display-name maps are stored in the UI repository.
+
+### Notifications administration
+- `GET|POST|PUT /v1/notifications/templates`: read and update notification templates.
+- `GET /v1/notifications/webhooks`: list configured webhook destinations (secrets are not returned).
+- `GET|POST|DELETE /v1/notifications/rules`: list, create/update and delete notification rules.
+- `GET /v1/notifications/messages`: list outgoing and sent message records.
+- `GET /v1/notifications/queue`: inspect queued notification events.
+- `POST /v1/notifications/messages/retry`: retry a previously sent, failed or test message.
+- `POST /v1/notifications/queue/reset`: clear pending, test and failed queue entries and test-notification files.
+
+Notification administration requires `system.manage`, an authenticated session and CSRF validation for writes. Supported rule event types are `publication-created`, `tv-broadcast-created`, `screening-created`, `movie-first-screening`, `screening-cancelled`, `screening-unconfirmed` and `bingo-event-fulfilled`.
+
+### Authentication and account management
+- `GET /v1/users`, `POST /v1/users`, `PATCH /v1/users/{id}`, `DELETE /v1/users/{id}`: administrator user management. Deletion deactivates an account; it does not physically delete it.
+- `GET /v1/reader/bookmarks`, `GET /v1/reader/bookmark-changes?after={cursor}`, `POST|PUT /v1/reader/bookmarks/{guid}`: bookmark snapshot, incremental changes and updates.
+
+The implementation is authoritative when it differs from older planning documents. The workflow runs PHP syntax checks, database smoke tests, monitor-registry tests and browser accessibility/behavior tests before deployment.
 
 ## SQLite compatibility
 
