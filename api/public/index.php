@@ -859,6 +859,44 @@ function privateJsonResponse(string $file, string $errorCode): void
     Response::json($value);
 }
 
+// Finnish topic names are stored as a JSON object outside the public directory.
+if ($method === 'POST' && $route === '/v1/topics/labels') {
+    $actor = requireUser($pdo, 'tasks.edit');
+    requireWriteCsrf($actor);
+    $body = Response::body();
+    $id = $body['topic_id'] ?? null;
+    $name = $body['name'] ?? null;
+    if (!is_string($id) || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $id)
+        || strlen($id) > 100 || !is_string($name) || trim($name) === '' || strlen($name) > 200) {
+        Response::json(['error' => 'invalid_topic_label'], 422);
+    }
+    $path = privateApplicationRoot() . '/private/topics.json';
+    $handle = fopen($path, 'r+');
+    if ($handle === false) Response::json(['error' => 'topic_labels_unavailable'], 503);
+    try {
+        if (!flock($handle, LOCK_EX)) throw new RuntimeException('Cannot lock topic labels');
+        $labels = json_decode(stream_get_contents($handle), true);
+        if (!is_array($labels) || !array_key_exists($id, $labels)) {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+            Response::json(['error' => 'topic_label_not_found'], 404);
+        }
+        $labels[$id] = trim($name);
+        $json = json_encode((object) $labels, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (!is_string($json)) throw new RuntimeException('Cannot encode topic labels');
+        rewind($handle);
+        if (fwrite($handle, $json . "\n") === false || !ftruncate($handle, strlen($json . "\n"))) {
+            throw new RuntimeException('Cannot write topic labels');
+        }
+        fflush($handle);
+        flock($handle, LOCK_UN);
+    } finally {
+        if (is_resource($handle)) fclose($handle);
+    }
+    audit($pdo, (int) $actor['user_id'], 'topic.label.update', 'topic', $id);
+    Response::json(['topic_id' => $id, 'name' => trim($name)]);
+}
+
 if ($method === 'GET' && $route === '/v1/topics/labels') {
     PageAccess::requireReaderData($pdo);
     privateJsonResponse('topics.json', 'topic_labels_unavailable');
