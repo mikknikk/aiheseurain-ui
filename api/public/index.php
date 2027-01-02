@@ -859,6 +859,49 @@ function privateJsonResponse(string $file, string $errorCode): void
     Response::json($value);
 }
 
+// Finnish display names for task types and profiles use private JSON maps.
+function saveInstructionLabels(PDO $pdo, string $kind, array $body): void
+{
+    $actor = requireUser($pdo, 'tasks.edit');
+    requireWriteCsrf($actor);
+    $idField = $kind === 'task-types' ? 'task_type_id' : 'profile_id';
+    $id = $body[$idField] ?? null;
+    $name = $body['name'] ?? null;
+    if (!is_string($id) || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $id)
+        || strlen($id) > 100 || !is_string($name) || trim($name) === '' || strlen($name) > 200) {
+        Response::json(['error' => 'invalid_instruction_label'], 422);
+    }
+    $path = privateApplicationRoot() . '/private/' . $kind . '.json';
+    $handle = fopen($path, 'c+');
+    if ($handle === false) Response::json(['error' => 'instruction_labels_unavailable'], 503);
+    try {
+        if (!flock($handle, LOCK_EX)) throw new RuntimeException('Cannot lock instruction labels');
+        $raw = stream_get_contents($handle);
+        $labels = $raw === '' ? [] : json_decode((string) $raw, true);
+        if (!is_array($labels)) Response::json(['error' => 'instruction_labels_invalid'], 500);
+        $labels[$id] = trim($name);
+        $json = json_encode((object) $labels, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (!is_string($json)) throw new RuntimeException('Cannot encode instruction labels');
+        rewind($handle);
+        if (fwrite($handle, $json . "\n") === false || !ftruncate($handle, strlen($json . "\n"))) {
+            throw new RuntimeException('Cannot write instruction labels');
+        }
+        fflush($handle);
+        flock($handle, LOCK_UN);
+    } finally { fclose($handle); }
+    audit($pdo, (int) $actor['user_id'], 'instruction.label.update', $kind, $id);
+    Response::json([$idField => $id, 'name' => trim($name)]);
+}
+foreach (['task-types', 'profiles'] as $labelKind) {
+    $labelRoute = '/v1/' . $labelKind . '/labels';
+    if ($method === 'GET' && $route === $labelRoute) {
+        PageAccess::requireReaderData($pdo);
+        privateJsonResponse($labelKind . '.json', 'instruction_labels_unavailable');
+    }
+    if ($method === 'POST' && $route === $labelRoute) {
+        saveInstructionLabels($pdo, $labelKind, Response::body());
+    }
+}
 // Finnish topic names are stored as a JSON object outside the public directory.
 if ($method === 'POST' && $route === '/v1/topics/labels') {
     $actor = requireUser($pdo, 'tasks.edit');
