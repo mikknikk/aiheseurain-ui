@@ -28,9 +28,6 @@ async function load() {
       } catch (e) { report(e); } finally { busy = false; }
     });
     row.append(button);
-    const label = document.createElement("span");
-    label.textContent = " — " + (labels[topic.topic_id] || "Ei näyttönimeä");
-    row.append(label);
     list.append(row);
   }
 }
