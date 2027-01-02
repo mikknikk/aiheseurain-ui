@@ -8,7 +8,7 @@ const monitorForm=document.querySelector("#monitor-form");
 const monitorFormHeading=document.querySelector("#monitor-form-heading");
 const monitorCancel=document.querySelector("#monitor-form-cancel");
 let monitorDefinitions=[];
-let monitorOptions={topics:[],task_types:[],profiles:[]};
+let monitorOptions={topics:[],task_types:[],profiles:[],topic_labels:{},task_type_labels:{},profile_labels:{}};
 let monitorQueuePositions={};
 let currentTaskMonitorId=null;
 let queueAvailable=false;
@@ -37,7 +37,7 @@ function setSelectOptions(select,values,{placeholder=null,selected=[],keepUnknow
   for(const value of options){
     const option=document.createElement("option");
     option.value=value;
-    option.textContent=value+(monitorOptions.topics.includes(value)||monitorOptions.task_types.includes(value)||monitorOptions.profiles.includes(value)?"":" (ei nykyisessä tunnisteluettelossa)");
+    option.textContent=(monitorOptions.topic_labels[value]||monitorOptions.task_type_labels[value]||monitorOptions.profile_labels[value]||value)+(monitorOptions.topics.includes(value)||monitorOptions.task_types.includes(value)||monitorOptions.profiles.includes(value)?"":" (ei nykyisessä tunnisteluettelossa)");
     option.selected=wanted.has(value);
     select.append(option);
   }
@@ -69,7 +69,7 @@ function populateProfileOptions(selected=[]){
     checkbox.value=value;
     checkbox.checked=wanted.has(value);
     const text=document.createElement("span");
-    text.textContent=value+(monitorOptions.profiles.includes(value)?"":" (ei nykyisessä tunnisteluettelossa)");
+    text.textContent=(monitorOptions.profile_labels[value]||value)+(monitorOptions.profiles.includes(value)?"":" (ei nykyisessä tunnisteluettelossa)");
     label.append(checkbox,text);
     container.append(label);
   }
@@ -177,8 +177,8 @@ function renderMonitorDefinitions(){
   for(const monitor of monitorDefinitions){
     const row=document.createElement("tr");
     for(const value of [
-      monitor.display_name,monitor.monitor_id,monitor.topic_id+" / "+monitor.task_type_id,
-      (monitor.profiles||[]).join(", ")||"—",monitor.active?"Aktiivinen":"Tauotettu",
+      monitor.display_name,monitor.monitor_id,(monitorOptions.topic_labels[monitor.topic_id]||monitor.topic_id)+" / "+(monitorOptions.task_type_labels[monitor.task_type_id]||monitor.task_type_id),
+      (monitor.profiles||[]).map(id=>monitorOptions.profile_labels[id]||id).join(", ")||"—",monitor.active?"Aktiivinen":"Tauotettu",
       queueAvailable?(currentTaskMonitorId===monitor.monitor_id?"#0 (käynnissä)":(monitorQueuePositions[monitor.monitor_id]?"#"+monitorQueuePositions[monitor.monitor_id]:"Ei jonossa")):"Ei saatavilla"
     ]){
       const cell=document.createElement("td");cell.textContent=value;row.append(cell);
