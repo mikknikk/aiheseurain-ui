@@ -83,7 +83,7 @@ const topics = {
       "The overview should render all seven metric cards.");
 
     await page.goto("http://127.0.0.1:4173/valvomo/tasks/", { waitUntil: "networkidle" });
-    await page.getByRole("heading", { name: "Tehtävät" }).waitFor();
+    await page.getByRole("heading", { name: "Tehtävät", exact: true }).waitFor();
     await page.getByRole("button", { name: "testiaihe", exact: true }).waitFor();
     assert.equal(await page.locator("#metrics").count(), 0, "The task page must not render overview statistics.");
     assert.equal(await page.locator("#tasks-body tr").count(), 2,
