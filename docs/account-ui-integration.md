@@ -6,14 +6,14 @@ sivuilla samalla verkkotunnuksella.
 
 ## Käyttömalli
 
-- Kaikki kolme sivua ja niiden julkinen sisältö ovat käytettävissä ilman kirjautumista.
+- Sivujen kirjautumisvaatimus määräytyy palvelimen yksityisen `config/access.php`-asetuksen `require_login` mukaan. Deploy luo asetuksen oletuksella `true`, ja puuttuva tai virheellinen asetus sulkee sivut kirjautumisen taakse.
 - Yläpalkin käyttäjätilipainike ja kirjautumisdialogi ovat kaikilla sivuilla samat.
 - Kirjautuminen ja uloskirjautuminen tehdään yhteisen API-rajapinnan kautta.
-- Käyttäjätilan muutokset välitetään avoinna oleville Aiheseurain-välilehdille.
+- Käyttäjätilan muutokset välitetään avoinna oleville Aiheseurain-välilehdille `aiheseurain:account-change`-tapahtumalla.
 - Lukija käyttää samaa käyttäjätilaa lukutilan synkronointiin.
 - Käyttäjän roolit ja käyttöoikeudet saadaan yhteisestä `/v1/auth/me`-vastauksesta.
   Palvelin vastaa käyttöoikeuksien tarkistamisesta suojatuissa toiminnoissa.
-- Julkisten julkaisujen lukeminen ei edellytä käyttäjätiliä.
+- Kun `require_login` on `false`, julkisten julkaisujen ja rekisterien lukeminen ei edellytä käyttäjätiliä. Lukutilan synkronointi ja kirjanmerkit edellyttävät kirjautumista.
 
 ## Tiedostot
 
@@ -27,7 +27,7 @@ sivuilla samalla verkkotunnuksella.
 
 ## Käyttöönotto
 
-Yhteinen käyttäjätilikäyttöliittymä on aina käytössä kaikilla kolmella sivulla. Erillistä feature flag -asetusta ei ole. Julkisten sivujen käyttö ei edellytä kirjautumista.
+Yhteinen käyttäjätilikäyttöliittymä on käytössä kaikilla kolmella sivulla. Sivujen kirjautumisvaatimus ei ole käyttöliittymän feature flag, vaan palvelimen yksityinen `config/access.php`-asetus. Deploy luo asetuksen oletusarvolla `require_login => true`; vain palvelimen asetusta muuttamalla sivut voidaan avata ilman kirjautumista.
 
 ## Skriptien latausjärjestys
 
@@ -37,7 +37,7 @@ Kaikilla sivuilla ladataan tässä järjestyksessä:
 2. `account-ui.js`
 3. Sivun oma sovelluskoodi
 
-Yhteinen kirjautumisdialogi luodaan `account-core.js-tiedostossa, joten
+Yhteinen kirjautumisdialogi luodaan `account-core.js`-tiedostossa, joten
 sivukohtaisia kirjautumislomakkeita ei pidä lisätä.
 
 ## Käyttöoikeudet
@@ -57,5 +57,4 @@ tarkistavat oikeuden palvelimella.
 - [ ] Lukijan paikallinen lukutila säilyy uloskirjautumisen jälkeen.
 - [ ] Käyttöoikeudet tarkistetaan palvelimella, ei pelkästään käyttöliittymässä.
 
-Automaattista tai selaimessa tehtävää käyttötestausta ei ole tämän muutoksen
-yhteydessä vielä vahvistettu.
+GitHub Actions -deploy-työnkulku suorittaa ennen julkaisua PHP-syntaksitarkistukset, tietokannan smoke-testit, monitorirekisterin testit sekä Lukijan, Valvomon, ilmoitusten, seurantojen, näytösten ja bingon selaintestit. Testien läpäisy ei kuitenkaan yksin vastaa tuotantoympäristön käyttötestiä.
