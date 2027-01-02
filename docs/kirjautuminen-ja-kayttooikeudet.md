@@ -40,7 +40,7 @@ Toteutuksen aiemman kuvauksen perusteella järjestelmään kuuluvat:
 * Tapahtumien lokitus.
 * API-rajapinta käyttöliittymän ja palvelinlogiikan väliseen viestintään.
 
-Tämä luettelo kuvaa aiemmin dokumentoitua toteutusta. Se ei ole lähdekoodista varmennettu luettelo kaikista nykyisistä ominaisuuksista.
+Toteutuksen nykytila on varmennettu lähdekoodista: kirjautuminen, istunnot, roolit ja käyttöoikeudet, käyttäjäkohtainen lukutila, kirjanmerkit, kirjautumisyritysten rajoitus, CSRF-suojaus sekä audit-loki ovat toteutettuja. Täydellinen rajapintaluettelo ja asetuksista riippuva sivujen kirjautumiskäytäntö löytyvät [API-dokumentaatiosta](../api/README.md).
 
 5. Tietoturva-arvioinnin lähtöaineisto
 
