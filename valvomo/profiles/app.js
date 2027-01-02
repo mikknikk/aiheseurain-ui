@@ -23,7 +23,7 @@ async function load() {
         const data = await request("/" + encodeURIComponent(topic.profile_id));
         editing = topic.profile_id; sha = data.sha; id.value = editing; id.readOnly = true;
         content.value = data.content; $("#editor-title").textContent = "Muokkaa profiilia";
-        editor.hidden = false; content.focus();
+        editor.hidden = false; editor.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); content.focus();
       } catch (e) { report(e); } finally { busy = false; }
     });
     row.append(button); list.append(row);
