@@ -30,6 +30,7 @@ return [
     'app_key' => 'REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS',
     'github_repository' => 'mikknikk/aiheseurain',
     'github_publications_repository' => 'mikknikk/aiheseurain-publications',
+    'github_ui_repository' => 'mikknikk/aiheseurain-ui',
     'github_token' => 'REPLACE_WITH_A_FINE_GRAINED_TOKEN',
 ];
 ```
@@ -40,7 +41,7 @@ Generate the app key with PHP's cryptographically secure random generator, for e
 php83 -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
 ```
 
-Keep the config file out of Git and restrict its permissions (for example, mode 600). The data directory must exist and be writable by the PHP-FPM application user (directory mode 700 is a suitable starting point). The GitHub token must have Contents read and write access to both configured repositories: `github_repository` (normally `mikknikk/aiheseurain`) and `github_publications_repository` (normally `mikknikk/aiheseurain-publications`). These are the only repositories accessed by this API with `github_token`; the `aiheseurain-ui` repository is deployed by the separate GitHub Actions connection and does not need to be added to this server token. The topic, task-type and profile display-name maps (`topics.json`, `task-types.json` and `profiles.json`) are read from the API's server-side private data directory, not written to the UI repository through this token. Never expose the token to browser code. Creating a monitor provisions `feeds/monitors/{monitor_id}/feed.xml` and updates `feeds/index.json` in the publications repository before committing the monitor registry. The optional `feed_description` field is stored in the monitor registry and used as the new RSS channel description. Monitor-registry GitHub requests use PHP cURL when available, with HTTPS stream access as a fallback. Ensure the cURL extension is enabled for the PHP-FPM runtime, not only CLI.
+Keep the config file out of Git and restrict its permissions (for example, mode 600). The data directory must exist and be writable by the PHP-FPM application user (directory mode 700 is a suitable starting point). The GitHub token must have Contents read and write access to all three configured repositories: `github_repository` (normally `mikknikk/aiheseurain`), `github_publications_repository` (normally `mikknikk/aiheseurain-publications`), and `github_ui_repository` (normally `mikknikk/aiheseurain-ui`). The API uses the UI repository to read and update `private-data/topics.json`, `private-data/task-types.json`, and `private-data/profiles.json` when display names are edited in Valvomo; it also keeps the corresponding server-side private JSON files synchronized. Do not omit the UI repository from this server token. Never expose the token to browser code. Creating a monitor provisions `feeds/monitors/{monitor_id}/feed.xml` and updates `feeds/index.json` in the publications repository before committing the monitor registry. The optional `feed_description` field is stored in the monitor registry and used as the new RSS channel description. Monitor-registry GitHub requests use PHP cURL when available, with HTTPS stream access as a fallback. Ensure the cURL extension is enabled for the PHP-FPM runtime, not only CLI.
 
 ## Initial administrator
 
