@@ -16,6 +16,7 @@ final class PageRenderer
             '/lukija/tv/' => ['lukija/tv/index.html', null],
             '/lukija/bingo/' => ['lukija/bingo/index.html', null],
             '/valvomo/' => ['valvomo/index.html', 'users.manage'],
+            '/valvomo/tasks/' => ['valvomo/tasks/index.html', 'users.manage'],
             '/valvomo/monitors/' => ['valvomo/monitors/index.html', 'users.manage'],
             '/valvomo/notifications/' => ['valvomo/notifications/index.html', 'users.manage'],
             '/valvomo/profiles/' => ['valvomo/profiles/index.html', 'users.manage'],
