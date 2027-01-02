@@ -859,40 +859,61 @@ function privateJsonResponse(string $file, string $errorCode): void
     Response::json($value);
 }
 
-// Finnish display names for task types and profiles use private JSON maps.
+// Display-name maps are maintained in the UI repository and on the server.
 function saveInstructionLabels(PDO $pdo, string $kind, array $body): void
 {
     $actor = requireUser($pdo, 'tasks.edit');
     requireWriteCsrf($actor);
-    $idField = $kind === 'task-types' ? 'task_type_id' : 'profile_id';
+    $idField = ['topics' => 'topic_id', 'task-types' => 'task_type_id', 'profiles' => 'profile_id'][$kind];
     $id = $body[$idField] ?? null;
     $name = $body['name'] ?? null;
     if (!is_string($id) || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $id)
         || strlen($id) > 100 || !is_string($name) || trim($name) === '' || strlen($name) > 200) {
         Response::json(['error' => 'invalid_instruction_label'], 422);
     }
+
     $path = privateApplicationRoot() . '/private/' . $kind . '.json';
-    $handle = fopen($path, 'c+');
+    $handle = fopen($path, 'r+');
     if ($handle === false) Response::json(['error' => 'instruction_labels_unavailable'], 503);
     try {
         if (!flock($handle, LOCK_EX)) throw new RuntimeException('Cannot lock instruction labels');
-        $raw = stream_get_contents($handle);
-        $labels = $raw === '' ? [] : json_decode((string) $raw, true);
-        if (!is_array($labels)) Response::json(['error' => 'instruction_labels_invalid'], 500);
-        $labels[$id] = trim($name);
-        $json = json_encode((object) $labels, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if (!is_string($json)) throw new RuntimeException('Cannot encode instruction labels');
-        rewind($handle);
-        if (fwrite($handle, $json . "\n") === false || !ftruncate($handle, strlen($json . "\n"))) {
-            throw new RuntimeException('Cannot write instruction labels');
+        $labels = json_decode(stream_get_contents($handle), true);
+        if (!is_array($labels)) throw new RuntimeException('Invalid local instruction labels');
+
+        $config = AppConfig::values();
+        $repository = $config['github_ui_repository'] ?? 'mikknikk/aiheseurain-ui';
+        if (!is_string($repository) || !preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#D', $repository)) {
+            Response::json(['error' => 'instruction_labels_repository_unavailable'], 503);
         }
-        fflush($handle);
+        $filePath = '/repos/' . $repository . '/contents/private-data/' . $kind . '.json';
+        $file = monitorGithubRequest('GET', $filePath . '?ref=main');
+        $raw = isset($file['content']) && is_string($file['content']) ? base64_decode($file['content'], true) : false;
+        $remote = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($remote) || !is_string($file['sha'] ?? null)) {
+            Response::json(['error' => 'instruction_labels_repository_invalid'], 502);
+        }
+        // Preserve other locally edited labels when first synchronizing.
+        $remote = array_replace($remote, $labels);
+        $remote[$id] = trim($name);
+        $json = json_encode((object) $remote, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (!is_string($json)) throw new RuntimeException('Cannot encode instruction labels');
+        $json .= "\n";
+        monitorGithubRequest('PUT', $filePath, [
+            'message' => 'Update ' . $kind . ' display name: ' . $id,
+            'content' => base64_encode($json),
+            'sha' => $file['sha'],
+            'branch' => 'main',
+        ]);
+        rewind($handle);
+        if (fwrite($handle, $json) !== strlen($json) || !ftruncate($handle, strlen($json)) || !fflush($handle)) {
+            throw new RuntimeException('Cannot write instruction labels after GitHub update');
+        }
         flock($handle, LOCK_UN);
-    } finally { fclose($handle); }
+    } finally { if (is_resource($handle)) fclose($handle); }
     audit($pdo, (int) $actor['user_id'], 'instruction.label.update', $kind, $id);
     Response::json([$idField => $id, 'name' => trim($name)]);
 }
-foreach (['task-types', 'profiles'] as $labelKind) {
+foreach (['topics', 'task-types', 'profiles'] as $labelKind) {
     $labelRoute = '/v1/' . $labelKind . '/labels';
     if ($method === 'GET' && $route === $labelRoute) {
         PageAccess::requireReaderData($pdo);
@@ -901,48 +922,6 @@ foreach (['task-types', 'profiles'] as $labelKind) {
     if ($method === 'POST' && $route === $labelRoute) {
         saveInstructionLabels($pdo, $labelKind, Response::body());
     }
-}
-// Finnish topic names are stored as a JSON object outside the public directory.
-if ($method === 'POST' && $route === '/v1/topics/labels') {
-    $actor = requireUser($pdo, 'tasks.edit');
-    requireWriteCsrf($actor);
-    $body = Response::body();
-    $id = $body['topic_id'] ?? null;
-    $name = $body['name'] ?? null;
-    if (!is_string($id) || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $id)
-        || strlen($id) > 100 || !is_string($name) || trim($name) === '' || strlen($name) > 200) {
-        Response::json(['error' => 'invalid_topic_label'], 422);
-    }
-    $path = privateApplicationRoot() . '/private/topics.json';
-    $handle = fopen($path, 'r+');
-    if ($handle === false) Response::json(['error' => 'topic_labels_unavailable'], 503);
-    try {
-        if (!flock($handle, LOCK_EX)) throw new RuntimeException('Cannot lock topic labels');
-        $labels = json_decode(stream_get_contents($handle), true);
-        if (!is_array($labels)) {
-            flock($handle, LOCK_UN);
-            fclose($handle);
-            Response::json(['error' => 'topic_label_not_found'], 404);
-        }
-        $labels[$id] = trim($name);
-        $json = json_encode((object) $labels, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if (!is_string($json)) throw new RuntimeException('Cannot encode topic labels');
-        rewind($handle);
-        if (fwrite($handle, $json . "\n") === false || !ftruncate($handle, strlen($json . "\n"))) {
-            throw new RuntimeException('Cannot write topic labels');
-        }
-        fflush($handle);
-        flock($handle, LOCK_UN);
-    } finally {
-        if (is_resource($handle)) fclose($handle);
-    }
-    audit($pdo, (int) $actor['user_id'], 'topic.label.update', 'topic', $id);
-    Response::json(['topic_id' => $id, 'name' => trim($name)]);
-}
-
-if ($method === 'GET' && $route === '/v1/topics/labels') {
-    PageAccess::requireReaderData($pdo);
-    privateJsonResponse('topics.json', 'topic_labels_unavailable');
 }
 
 if ($method === 'GET' && $route === '/v1/publications/index') {
