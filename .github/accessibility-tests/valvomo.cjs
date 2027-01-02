@@ -72,7 +72,7 @@ const topics = {
     await page.goto("http://127.0.0.1:4173/valvomo/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Valvomo" }).waitFor();
     await page.getByRole("link", { name: "Seurantakohteet" }).waitFor();
-    await page.getByRole("link", { name: "Tehtävät" }).waitFor();
+    await page.getByRole("link", { name: "Tehtävät", exact: true }).waitFor();
     assert.equal(await page.locator("#monitor-management").count(), 0, "Monitor management must not be embedded in the overview page.");
     assert.equal(await page.locator("#tasks-body").count(), 0, "The task list must not be embedded in the overview page.");
     const sectionOrder = await page.locator("main section").evaluateAll(items => items.map(item => item.querySelector("h2")?.textContent || ""));
