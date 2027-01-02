@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s);
-const editor = $("#editor"), form = $("#topic-form"), id = $("#topic-id"), content = $("#content"), message = $("#message"), save = $("#save");
-let editing = null, sha = null, busy = false;
+const editor = $("#editor"), form = $("#topic-form"), id = $("#topic-id"), displayName = $("#display-name"), content = $("#content"), message = $("#message"), save = $("#save");
+let editing = null, sha = null, busy = false, labels = {};
 async function request(path, options = {}) {
   const account = window.AiheseurainAccount;
   if (!account) throw new Error("Käyttäjätilipalvelu ei ole käytettävissä.");
@@ -13,7 +13,7 @@ async function load() {
   const list = $("#topics"); list.replaceChildren();
   const topics = Array.isArray(data.topics) ? data.topics : [];
   if (!topics.length) { list.textContent = "Ei aiheita."; return; }
-  const labels = await request("/labels");
+  labels = await request("/labels");
   for (const topic of topics.sort((a,b) => a.topic_id.localeCompare(b.topic_id, "fi"))) {
     const row = document.createElement("p"), button = document.createElement("button");
     button.type = "button"; button.textContent = "Muokkaa: " + topic.topic_id;
@@ -23,39 +23,14 @@ async function load() {
       try {
         const data = await request("/" + encodeURIComponent(topic.topic_id));
         editing = topic.topic_id; sha = data.sha; id.value = editing; id.readOnly = true;
-        content.value = data.content; $("#editor-title").textContent = "Muokkaa aihetta";
+        content.value = data.content; displayName.value = labels[topic.topic_id] || ""; $("#editor-title").textContent = "Muokkaa aihetta";
         editor.hidden = false; content.focus();
       } catch (e) { report(e); } finally { busy = false; }
     });
     row.append(button);
     const label = document.createElement("span");
-    label.textContent = " — " + (labels[topic.topic_id] || "Ei suominimeä");
+    label.textContent = " — " + (labels[topic.topic_id] || "Ei näyttönimeä");
     row.append(label);
-    {
-      const edit = document.createElement("button");
-      edit.type = "button"; edit.textContent = "Muokkaa suominimeä";
-      edit.addEventListener("click", () => {
-        if (row.querySelector("form")) return;
-        const f = document.createElement("form");
-        const caption = document.createElement("label");
-        caption.textContent = "Suominimi ";
-        const input = document.createElement("input");
-        input.value = labels[topic.topic_id] || ""; input.required = true; input.maxLength = 100;
-        caption.append(input);
-        const submit = document.createElement("button"); submit.type = "submit"; submit.textContent = "Tallenna";
-        const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Peruuta";
-        cancel.addEventListener("click", () => f.remove());
-        f.append(caption, submit, cancel); row.append(f); input.focus();
-        f.addEventListener("submit", async event => {
-          event.preventDefault(); submit.disabled = true;
-          try {
-            await request("/labels", {method:"POST", csrf:true, body:{topic_id:topic.topic_id, name:input.value.trim()}});
-            message.textContent = "Suominimi tallennettu."; await load();
-          } catch (e) { report(e); } finally { submit.disabled = false; }
-        });
-      });
-      row.append(edit);
-    }
     list.append(row);
   }
 }
@@ -70,10 +45,18 @@ form.addEventListener("submit", async event => {
   busy = true; save.disabled = true; message.textContent = "";
   try {
     const topic = id.value.trim();
+    const name = displayName.value.trim();
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic)) throw new Error("Virheellinen aiheen tunniste.");
+    if (!name) throw new Error("Näyttönimi on pakollinen.");
     await request("/" + encodeURIComponent(topic), { method: "POST", csrf: true,
       body: { content: content.value, ...(editing ? { sha } : {}) } });
-    close(); message.textContent = "Aihe tallennettu."; await load();
+    try {
+      await request("/labels", { method: "POST", csrf: true, body: { topic_id: topic, name } });
+    } catch (labelError) {
+      close(); message.textContent = "Aiheohje tallennettiin, mutta näyttönimen tallennus epäonnistui: " + (labelError.message || labelError);
+      await load(); return;
+    }
+    close(); message.textContent = "Aihe ja näyttönimi tallennettu."; await load();
   } catch (e) { report(e); } finally { busy = false; save.disabled = false; }
 });
 load().catch(report);
