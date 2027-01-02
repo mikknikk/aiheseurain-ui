@@ -135,6 +135,8 @@ function editor(rule={}){
   function updateCutoffs(){
     screeningCutoff.hidden=!["screening-created","movie-first-screening","screening-cancelled","screening-unconfirmed"].includes(kind.value);
     publicationCutoff.hidden=kind.value!=="publication-created";
+    screeningCutoff.style.display=screeningCutoff.hidden?"none":"";
+    publicationCutoff.style.display=publicationCutoff.hidden?"none":"";
   }
   kind.addEventListener("change",updateCutoffs);
   updateCutoffs();
