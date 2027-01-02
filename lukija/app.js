@@ -17,6 +17,7 @@
     errors: [],
     generatedAt: null,
     topicLabels: {},
+    taskTypeLabels: {}
     readIds: new Set(),
     bookmarkIds: new Set(),
     bookmarkFilter: false,
@@ -556,7 +557,7 @@
       "practical-guide": "Käytännön oppaat",
       "rss": "RSS-julkaisut"
     };
-    return labels[type] || humanize(type);
+    return state.taskTypeLabels[type] || labels[type] || humanize(type);
   }
 
   function topicLabel(topicId) {
@@ -656,6 +657,14 @@
         state.topicLabels = {};
       }
 
+      try {
+        const labels = JSON.parse(await fetchText(new URL("?r=" + encodeURIComponent("/v1/task-types/labels"), API_BASE)));
+        if (labels && typeof labels === "object" && !Array.isArray(labels)) {
+          state.taskTypeLabels = Object.fromEntries(Object.entries(labels).filter(([id, name]) =>
+            typeof id === "string" && typeof name === "string" && name.trim()
+          ).map(([id, name]) => [id, name.trim()]));
+        }
+      } catch { state.taskTypeLabels = {}; }
       const index = JSON.parse(await fetchText(INDEX_URL));
       if (!index || !Array.isArray(index.feeds)) {
         throw new Error("feeds/index.json ei sisällä feeds-listaa.");
