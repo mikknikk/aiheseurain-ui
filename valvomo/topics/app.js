@@ -24,7 +24,7 @@ async function load() {
         const data = await request("/" + encodeURIComponent(topic.topic_id));
         editing = topic.topic_id; sha = data.sha; id.value = editing; id.readOnly = true;
         content.value = data.content; displayName.value = labels[topic.topic_id] || ""; $("#editor-title").textContent = "Muokkaa aihetta";
-        editor.hidden = false; content.focus();
+        editor.hidden = false; editor.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); content.focus();
       } catch (e) { report(e); } finally { busy = false; }
     });
     row.append(button);
