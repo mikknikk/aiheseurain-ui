@@ -72,19 +72,27 @@ const topics = {
     await page.goto("http://127.0.0.1:4173/valvomo/", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Valvomo" }).waitFor();
     await page.getByRole("link", { name: "Seurantakohteet" }).waitFor();
+    await page.getByRole("link", { name: "Tehtävät" }).waitFor();
     assert.equal(await page.locator("#monitor-management").count(), 0, "Monitor management must not be embedded in the overview page.");
+    assert.equal(await page.locator("#tasks-body").count(), 0, "The task list must not be embedded in the overview page.");
+    const sectionOrder = await page.locator("main section").evaluateAll(items => items.map(item => item.querySelector("h2")?.textContent || ""));
+    assert.ok(sectionOrder.indexOf("Automaatiot ja workflow’t") < sectionOrder.indexOf("Yleiskuva"),
+      "Workflow status must appear above overview statistics.");
     await page.getByText("Tiedot päivitetty").waitFor();
+    assert.equal(await page.locator("#metrics .metric").count(), 7,
+      "The overview should render all seven metric cards.");
+
+    await page.goto("http://127.0.0.1:4173/valvomo/tasks/", { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "Tehtävät" }).waitFor();
+    await page.getByRole("button", { name: "testiaihe", exact: true }).waitFor();
+    assert.equal(await page.locator("#metrics").count(), 0, "The task page must not render overview statistics.");
+    assert.equal(await page.locator("#tasks-body tr").count(), 2,
+      "Both fixture tasks should be rendered on the dedicated task page.");
+    assert.equal(await page.locator("#tasks-body tr:first-child td:nth-child(2)").textContent(), "uutiset-eurooppa",
+      "The task table should display its monitor identity.");
 
     const privateDataRequests = apiRequests.filter(requestUrl => new URL(requestUrl).searchParams.get("r") === "/v1/valvomo/data");
     assert.equal(privateDataRequests.length, 3, "Valvomo must load its three private data resources through the authenticated API.");
-
-    await page.getByRole("button", { name: "testiaihe", exact: true }).waitFor();
-    assert.equal(await page.locator("#metrics .metric").count(), 7,
-      "The overview should render all seven metric cards.");
-    assert.equal(await page.locator("#tasks-body tr").count(), 2,
-      "Both fixture tasks should be rendered.");
-    assert.equal(await page.locator("#tasks-body tr:first-child td:nth-child(2)").textContent(), "uutiset-eurooppa",
-      "The task table should display its monitor identity.");
 
     const initialAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
