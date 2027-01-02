@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s);
-const editor = $("#editor"), form = $("#topic-form"), id = $("#topic-id"), content = $("#content"), message = $("#message"), save = $("#save");
+const editor = $("#editor"), form = $("#topic-form"), id = $("#topic-id"), displayName = $("#display-name"), content = $("#content"), message = $("#message"), save = $("#save");
 let editing = null, sha = null, busy = false;
 async function request(path, options = {}) {
   const account = window.AiheseurainAccount;
@@ -10,19 +10,20 @@ function report(error) { message.textContent = error instanceof Error ? error.me
 function close() { editor.hidden = true; editing = null; sha = null; form.reset(); id.readOnly = false; }
 async function load() {
   const data = await request("");
+  const labels = await request("/labels");
   const list = $("#topics"); list.replaceChildren();
   const topics = Array.isArray(data.profiles) ? data.profiles : [];
   if (!topics.length) { list.textContent = "Ei kohteita."; return; }
   for (const topic of topics.sort((a,b) => a.profile_id.localeCompare(b.profile_id, "fi"))) {
     const row = document.createElement("p"), button = document.createElement("button");
-    button.type = "button"; button.textContent = "Muokkaa: " + topic.profile_id;
+    button.type = "button"; button.textContent = "Muokkaa: " + (labels[topic.profile_id] || topic.profile_id);
     button.addEventListener("click", async () => {
       if (busy) return;
       busy = true; message.textContent = "";
       try {
         const data = await request("/" + encodeURIComponent(topic.profile_id));
         editing = topic.profile_id; sha = data.sha; id.value = editing; id.readOnly = true;
-        content.value = data.content; $("#editor-title").textContent = "Muokkaa profiilia";
+        content.value = data.content; displayName.value = labels[topic.profile_id] || ""; $("#editor-title").textContent = "Muokkaa profiilia";
         editor.hidden = false; editor.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); content.focus();
       } catch (e) { report(e); } finally { busy = false; }
     });
@@ -40,10 +41,14 @@ form.addEventListener("submit", async event => {
   busy = true; save.disabled = true; message.textContent = "";
   try {
     const topic = id.value.trim();
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic)) throw new Error("Virheellinen kohteen tunniste.");
+    const name = displayName.value.trim();
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic)) throw new Error("Virheellinen tunniste.");
+    if (!name) throw new Error("Näyttönimi on pakollinen.");
     await request("/" + encodeURIComponent(topic), { method: "POST", csrf: true,
       body: { content: content.value, ...(editing ? { sha } : {}) } });
-    close(); message.textContent = "Profiili tallennettu."; await load();
+    try { await request("/labels", { method: "POST", csrf: true, body: { profile_id: topic, name } }); }
+    catch (labelError) { close(); message.textContent = "Ohje tallennettiin, mutta näyttönimen tallennus epäonnistui: " + labelError.message; await load(); return; }
+    close(); message.textContent = "Profiili ja näyttönimi tallennettu."; await load();
   } catch (e) { report(e); } finally { busy = false; save.disabled = false; }
 });
 load().catch(report);
