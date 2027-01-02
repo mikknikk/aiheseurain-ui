@@ -16,7 +16,7 @@ async function load() {
   labels = await request("/labels");
   for (const topic of topics.sort((a,b) => a.topic_id.localeCompare(b.topic_id, "fi"))) {
     const row = document.createElement("p"), button = document.createElement("button");
-    button.type = "button"; button.textContent = "Muokkaa: " + topic.topic_id;
+    button.type = "button"; button.textContent = "Muokkaa: " + (labels[topic.topic_id] || topic.topic_id);
     button.addEventListener("click", async () => {
       if (busy) return;
       busy = true; message.textContent = "";
